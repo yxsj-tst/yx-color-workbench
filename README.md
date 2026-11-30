@@ -113,6 +113,7 @@
 - [F03-01 owner顺序与单写者基线](docs/88-f03-owner-order-and-single-writer-baseline.md)
 - [F03-02 运行中失效与真实读取恢复](docs/89-f03-runtime-invalidation-and-read-recovery.md)
 - [F04-01 最小独立预览契约与帧门禁模型](docs/90-f04-minimal-preview-contract.md)
+- [F04-02 独立预览窗口候选与五类生命周期证据](docs/91-f04-preview-window-and-lifecycle-evidence.md)
 
 P2 当前已有 Y′CbCr→BT.2020 scene-linear RGB 的合成向量验证记录；新增原色转换矩阵与向量只证明矩阵数学和坐标录入，不证明真实输入链路、HLG OOTF 或最终 SDR 映射。验证命令：`python -B tools/verify_working_domain.py`。
 
