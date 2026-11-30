@@ -122,52 +122,37 @@ void present(int w, int h) {
 }
 
 void write_screenshot() {
+    // Evidence is the frame the window presented, not a desktop screenshot:
+    // a desktop BitBlt can capture whatever window is on top.
     if (captured || args.screenshot.empty()) return;
     captured = true;
-    RECT wr;
-    if (!GetWindowRect(hwnd, &wr)) { record("screenshot_failed", "{\"reason\":\"no_rect\"}"); return; }
-    int w = wr.right - wr.left, h = wr.bottom - wr.top;
-    HDC screen = GetDC(nullptr);
-    HDC mem = CreateCompatibleDC(screen);
-    HBITMAP bmp = CreateCompatibleBitmap(screen, w, h);
-    HGDIOBJ old = SelectObject(mem, bmp);
-    BOOL ok = BitBlt(mem, 0, 0, w, h, screen, wr.left, wr.top, SRCCOPY);
-    BITMAPINFO bi = {};
-    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bi.bmiHeader.biWidth = w;
-    bi.bmiHeader.biHeight = -h;
-    bi.bmiHeader.biPlanes = 1;
-    bi.bmiHeader.biBitCount = 32;
-    bi.bmiHeader.biCompression = BI_RGB;
-    void *bits = malloc((size_t)w * h * 4);
-    GetDIBits(mem, bmp, 0, h, bits, &bi, DIB_RGB_COLORS);
-    SelectObject(mem, old);
-    DeleteObject(bmp);
-    DeleteDC(mem);
-    ReleaseDC(nullptr, screen);
-    if (ok && bits) {
-        FILE *f = fopen(args.screenshot.c_str(), "wb");
-        if (f) {
-            BITMAPFILEHEADER fh = {};
-            BITMAPINFOHEADER ih = bi.bmiHeader;
-            fh.bfType = 0x4D42;
-            fh.bfOffBits = sizeof(fh) + sizeof(ih);
-            fh.bfSize = fh.bfOffBits + (DWORD)w * h * 4;
-            fwrite(&fh, sizeof(fh), 1, f);
-            fwrite(&ih, sizeof(ih), 1, f);
-            fwrite(bits, 1, (size_t)w * h * 4, f);
-            fclose(f);
-            char detail[512];
-            snprintf(detail, sizeof(detail), "{\"path\":\"%s\",\"w\":%d,\"h\":%d}",
-                     args.screenshot.c_str(), w, h);
-            record("screenshot", detail);
-        } else {
-            record("screenshot_failed", "{\"reason\":\"open_failed\"}");
-        }
-    } else {
-        record("screenshot_failed", "{\"reason\":\"bitblt_failed\"}");
+    if (!dib || !dib_bits || dib_w <= 0 || dib_h <= 0) {
+        record("screenshot_failed", "{\"reason\":\"no_frame_presented\"}");
+        return;
     }
-    free(bits);
+    int w = dib_w, h = dib_h;
+    FILE *f = fopen(args.screenshot.c_str(), "wb");
+    if (!f) { record("screenshot_failed", "{\"reason\":\"open_failed\"}"); return; }
+    BITMAPFILEHEADER fh = {};
+    BITMAPINFOHEADER ih = {};
+    ih.biSize = sizeof(BITMAPINFOHEADER);
+    ih.biWidth = w;
+    ih.biHeight = -h;
+    ih.biPlanes = 1;
+    ih.biBitCount = 32;
+    ih.biCompression = BI_RGB;
+    ih.biSizeImage = (DWORD)w * h * 4;
+    fh.bfType = 0x4D42;
+    fh.bfOffBits = sizeof(fh) + sizeof(ih);
+    fh.bfSize = fh.bfOffBits + ih.biSizeImage;
+    fwrite(&fh, sizeof(fh), 1, f);
+    fwrite(&ih, sizeof(ih), 1, f);
+    fwrite(dib_bits, 1, ih.biSizeImage, f);
+    fclose(f);
+    char detail[512];
+    snprintf(detail, sizeof(detail), "{\"path\":\"%s\",\"w\":%d,\"h\":%d}",
+             args.screenshot.c_str(), w, h);
+    record("screenshot", detail);
 }
 
 struct FrameLine {
