@@ -7,7 +7,7 @@
 1. 读[工程流程](docs/engineering/README.md)，找到一个Issue或`docs/engineering/tasks/`任务卡；写清验收条件、风险和验证范围后开工。
 2. 在当前检出使用`codex/<任务号>-<主题>`分支，一次推进一个任务。保护现有未提交工作；用户已于2026-11-30允许以后例行任务自主提交；推送/开PR依任务授权，合并/发布/安装另行授权。
 3. 对照任务卡设计并实现；按[测试与QA](docs/engineering/testing.md)运行本地检查，记录失败、原文和未测项。影响渲染/协议/持久化的改动须隔离OBS实测。
-4. 按[审查规则](docs/engineering/review.md)交付精确版本的diff与证据。作者自测、独立review、QA分别记录；缺一项就保持待审，不签完成。
+4. 按[审查规则](docs/engineering/review.md)交付精确版本的diff与证据。作者自测、独立review、QA分别记录；缺一项就保持待审，不签完成。合并前按[只读检查](docs/engineering/merge-preflight.md)用可信审定版本核对，脚本通过不自动执行合并。
 5. 提交交付时说明结果、验收命令、输出及限制。发布按[版本与交付](docs/engineering/releases.md)，客户OBS和安装动作须有明确授权。
 
 ## 守住的边界

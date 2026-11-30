@@ -1,0 +1,7 @@
+{
+  "tools/ci/merge_policy.py": "3e2a5dacf82bc01e971e41f8c271757c41e7695e2138add2a3e679d45ba41593",
+  "tools/ci/merge_preflight.py": "85e7b4122e197db52378ddce418a280111f2db56d50d0e23048cca2ae84e3600",
+  "tools/ci/test_merge_preflight.py": "d53f2deb6b95ebbd14baf6631865d35c0f15d850f8fce6c0503305aab03a6cce",
+  "docs/engineering/tasks/ENG-002-live-check.json": "a773b9e780d1cab04979e9e8755a3b7cc875af27382752108b6fd5f5c7a82c88",
+  "docs/engineering/tasks/ENG-002-verification.txt": "f3bd18c6825852dd5be16a7de7e8df81856b49dda594735229a1408504148a68"
+}

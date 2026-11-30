@@ -48,3 +48,8 @@ Done：AC逐条有证据；CI与所需实机测试通过；独立review/QA完成
 ### 2026-11-30 更新：云CI作业未启动
 
 工程分支已发布为 [草稿PR #1](https://github.com/1997deng-alt/yx-color-workbench/pull/1)。GitHub因账号付款或消费额度问题在runner启动前拒绝作业，云测试尚未执行；详情见 [ENG-001平台原文](tasks/ENG-001-cloud-attempt-2026-11-30.json)。此阻塞与分支保护套餐限制分别记录。本机验证通过仍有效，但不能代替云执行或独立review/QA；当前不具备Done/合并条件。
+
+
+### 2026-11-30 更新：CI恢复与ENG-002
+
+仓库已转移到组织 [yxsj-tst/yx-color-workbench](https://github.com/yxsj-tst/yx-color-workbench)，仓库ID未变。ENG-001当前head df84691的PR/push CI第2次尝试均5/5成功；前文账单失败是历史状态，分支保护套餐限制仍未解除。继续[ENG-002](tasks/ENG-002.md)建立[只读合并前检查](merge-preflight.md)，原有review/QA/用户合并授权不省略。
