@@ -1,0 +1,39 @@
+name: 工作任务 / BA
+description: 定义需求、设计与可验证出口
+title: "[Task] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 用户、问题与目标
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 范围、非目标、Gate与授权
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 带编号的验收条件与验证方法
+      description: 使用AC-01等编号，说明正常与异常出口。
+    validations:
+      required: true
+  - type: dropdown
+    id: risk
+    attributes:
+      label: 风险级别
+      options:
+        - G0 文档或流程配置
+        - G1 纯逻辑或工具
+        - G2 渲染、协议、持久化或交付
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: 设计、兼容、回退与待决定事项
+    validations:
+      required: true

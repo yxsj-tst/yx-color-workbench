@@ -3,3 +3,7 @@ __pycache__/
 review/intake/private/
 review/runtime-private/
 
+
+# CI downloads and local compile outputs
+/.ci-deps/
+/.ci-output/

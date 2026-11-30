@@ -127,3 +127,8 @@ P2 当前已有 Y′CbCr→BT.2020 scene-linear RGB 的合成向量验证记录�
 `review/intake/private/` 与 `review/runtime-private/` 保留在本机，不上传客户/现场录像、私有验证帧、OBS便携宿主、SDK、编译DLL、完整运行原始数据。部分文档中的本地证据链接和验收命令需要这些已有本机资产；仅克隆GitHub仓库不能直接复现全部OBS运行证据，也不等于已建立GitHub CI。
 
 `.gitattributes` 保留文件原始字节，避免换行转换破坏已固定的SHA256。重新生成证据时使用新的运行标签，保留旧产物及原始结论；交接、技能安装和其他仓库文件不属于本次提交范围。
+
+
+## 工程管理入口
+
+Codex执行规则见 [AGENTS.md](AGENTS.md)，任务、BA/设计、分支/PR、测试、独立review/QA与发布制度见 [工程流程](docs/engineering/README.md)。当前治理基线状态及本地验证见 [ENG-001](docs/engineering/tasks/ENG-001.md)；远端CI/保护是否已启用以该记录为准，不能由配置文件存在推断。工程基线不改变P4/P7状态，F04仍是后续产品原型工作。
