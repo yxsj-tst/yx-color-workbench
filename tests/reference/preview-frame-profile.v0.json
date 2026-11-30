@@ -1,0 +1,61 @@
+{
+  "schema": "yx-color-workbench.preview-frame-profile.v0",
+  "status": "prototype_contract_v0_not_runtime_verified",
+  "date": "2026-11-30",
+  "scope": "F04 minimal independent preview frame path; one candidate, one window; no performance, no camera/HLG, no production protocol",
+  "frame_identity_fields": [
+    "schema",
+    "capture_id",
+    "frame_seq",
+    "source_uuid",
+    "input_signature",
+    "stage",
+    "revision",
+    "binding_generation",
+    "produced_at_ms",
+    "width",
+    "height",
+    "format"
+  ],
+  "required_input_signature_fields": ["width", "height", "color_space", "source_type"],
+  "stages": ["raw", "graded"],
+  "formats": ["RGBA8", "BGRA8", "RGBA16F"],
+  "stale_budget_ms": 250,
+  "stale_budget_note": "prototype display budget; not a product latency promise and not an F05 number",
+  "acceptance_reasons": {
+    "unbound": "no successful bind in this session; never falls back to a previous frame",
+    "closed": "window/consumer closed; no frame delivered and no OBS command issued",
+    "invalidated": "binding generation or capture identity changed; requires a new bind before any frame",
+    "capture_mismatch": "frame came from a different capture session than the bound one",
+    "generation_mismatch": "frame binding_generation differs from the bound generation",
+    "stage_mismatch": "frame stage is outside the subscribed stage set",
+    "shape_mismatch": "width/height/format differ from the subscribed target",
+    "stale": "produced_at_ms older than stale_budget_ms at delivery time",
+    "duplicate_or_older": "frame_seq is not strictly newer than the last delivered frame"
+  },
+  "lifecycle": {
+    "no_frame": ["live"],
+    "live": ["stale", "invalidated", "closed"],
+    "stale": ["live", "no_frame", "closed"],
+    "invalidated": ["no_frame"],
+    "closed": []
+  },
+  "cases": [
+    {"id": "P01", "name": "no-frame", "expect": "no_frame/no_frame_available"},
+    {"id": "P02", "name": "normal-frame", "expect": "frame/delivered"},
+    {"id": "P03", "name": "stale-frame", "expect": "no_frame/stale"},
+    {"id": "P04", "name": "duplicate-frame", "expect": "no_frame/duplicate_or_older"},
+    {"id": "P05", "name": "generation-change", "expect": "no_frame/generation_mismatch then invalidated"},
+    {"id": "P06", "name": "lagging-old-capture", "expect": "no_frame/capture_mismatch, dropped, no invalidation"},
+    {"id": "P07", "name": "shape-change", "expect": "no_frame/shape_mismatch"},
+    {"id": "P08", "name": "stage-change", "expect": "no_frame/stage_mismatch"},
+    {"id": "P09", "name": "reconnect", "expect": "new capture_id, old frames rejected"},
+    {"id": "P10", "name": "close-preview", "expect": "no_frame/closed, zero OBS writes"}
+  ],
+  "invariants": [
+    "a no_frame verdict never carries a cached or synthesized frame",
+    "close and invalidation never issue an OBS write, reset or replay",
+    "reconnect never reuses a previously delivered frame_seq",
+    "unknown stage/format/size is rejected, not coerced"
+  ]
+}
