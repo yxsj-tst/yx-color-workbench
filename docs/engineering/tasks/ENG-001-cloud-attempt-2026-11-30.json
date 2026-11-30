@@ -1,0 +1,121 @@
+{
+  "status": "blocked_before_runner_start_account_billing_or_spending_limit",
+  "tested_source_commit": "24bb789f43a8fedfb55e28af4db85b522f2d42f9",
+  "pr": "https://github.com/1997deng-alt/yx-color-workbench/pull/1",
+  "runs": [
+    {
+      "run_id": 46522476439,
+      "event": "pull_request",
+      "head_sha": "24bb789f43a8fedfb55e28af4db85b522f2d42f9",
+      "url": "https://github.com/1997deng-alt/yx-color-workbench/actions/runs/46522476439",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "name": "portable",
+          "conclusion": "failure",
+          "steps": 0,
+          "url": "https://github.com/1997deng-alt/yx-color-workbench/actions/runs/46522476439/job/142214663708",
+          "messages": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+          ]
+        },
+        {
+          "name": "native (30.0.0, 34ef67e212f24a085a63705a0ab81e3401c8eca4)",
+          "conclusion": "failure",
+          "steps": 0,
+          "url": "https://github.com/1997deng-alt/yx-color-workbench/actions/runs/46522476439/job/142214664177",
+          "messages": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+          ]
+        },
+        {
+          "name": "native (33.0.3, f2aa9ce69caa7239ef26660b5889de4f53d9880e)",
+          "conclusion": "failure",
+          "steps": 0,
+          "url": "https://github.com/1997deng-alt/yx-color-workbench/actions/runs/46522476439/job/142214664307",
+          "messages": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+          ]
+        },
+        {
+          "name": "windows",
+          "conclusion": "failure",
+          "steps": 0,
+          "url": "https://github.com/1997deng-alt/yx-color-workbench/actions/runs/46522476439/job/142214664576",
+          "messages": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+          ]
+        },
+        {
+          "name": "ci-gate",
+          "conclusion": "failure",
+          "steps": 0,
+          "url": "https://github.com/1997deng-alt/yx-color-workbench/actions/runs/46522476439/job/142214683228",
+          "messages": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": 46522429168,
+      "event": "push",
+      "head_sha": "24bb789f43a8fedfb55e28af4db85b522f2d42f9",
+      "url": "https://github.com/1997deng-alt/yx-color-workbench/actions/runs/46522429168",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "name": "native (30.0.0, 34ef67e212f24a085a63705a0ab81e3401c8eca4)",
+          "conclusion": "failure",
+          "steps": 0,
+          "url": "https://github.com/1997deng-alt/yx-color-workbench/actions/runs/46522429168/job/142214497515",
+          "messages": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+          ]
+        },
+        {
+          "name": "native (33.0.3, f2aa9ce69caa7239ef26660b5889de4f53d9880e)",
+          "conclusion": "failure",
+          "steps": 0,
+          "url": "https://github.com/1997deng-alt/yx-color-workbench/actions/runs/46522429168/job/142214497963",
+          "messages": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+          ]
+        },
+        {
+          "name": "portable",
+          "conclusion": "failure",
+          "steps": 0,
+          "url": "https://github.com/1997deng-alt/yx-color-workbench/actions/runs/46522429168/job/142214497978",
+          "messages": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+          ]
+        },
+        {
+          "name": "windows",
+          "conclusion": "failure",
+          "steps": 0,
+          "url": "https://github.com/1997deng-alt/yx-color-workbench/actions/runs/46522429168/job/142214498060",
+          "messages": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+          ]
+        },
+        {
+          "name": "ci-gate",
+          "conclusion": "failure",
+          "steps": 0,
+          "url": "https://github.com/1997deng-alt/yx-color-workbench/actions/runs/46522429168/job/142214528723",
+          "messages": [
+            "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+          ]
+        }
+      ]
+    }
+  ],
+  "tests_executed_in_cloud": false,
+  "local_checks_are_separate": true,
+  "independent_review": "pending",
+  "QA": "pending",
+  "required_user_action": "Check GitHub Billing and plans; no payment or budget change authorized",
+  "merge_release_install": "not_authorized"
+}
