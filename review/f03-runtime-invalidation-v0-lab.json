@@ -1,0 +1,28 @@
+{
+  "schema": "f03-runtime-invalidation-v0-lab",
+  "status": "scoped_runtime_evidence_reviewed_pending_F06",
+  "native_response_schema": "yx-color-workbench.native-response.v3-lab",
+  "dll_sha256": "4e4a41eb5058d7885a95036c5c3f38135abec716b09e72e5fb57ffbb38b60de1",
+  "owner": "native_frontend_UI",
+  "queue": "bounded_immutable_valid_transport_frame; strict_JSON_and_command_admission_on_owner_dequeue; enqueue_is_not_accepted",
+  "input_scope": "one_controlled_SDR_direct_scene_input; actual_UUID_type_dimensions_color_space_and_native_item_event_epoch; not_per_frame_content_epoch",
+  "revocation": "sticky_in_current_host_process; explicit_initial_lab_grant_only; recovery_and_ordinals_3_4_do_not_grant",
+  "read_failure_scope": "actual_native_registry_provenance_JSON_read_returns_null_under_Windows_share_deny; not_GPU_read_failure_or_all_capture_hotplug",
+  "result_policy": "known_execution_remains_accepted_pending_with_result; current_observed_null_on_read_failure; no_auto_replay",
+  "cases": {
+    "target": "queued_real_current_scene_change_denies_before_update",
+    "input": "actual_input_instance_replaced_and_original_restored_before_dequeue; epoch_still_denies_old_write",
+    "read": "ERROR_SHARING_VIOLATION_32_probe_and_native_registry_null; observed_null_then_real_recovery_no_write_grant"
+  },
+  "final_runs": {
+    "runtime": "r3",
+    "response_history_regression": "f3"
+  },
+  "unverified": [
+    "general_external_OBS_writers",
+    "full_camera_hotplug",
+    "independent_preview",
+    "4K60_performance",
+    "P4_signoff"
+  ]
+}

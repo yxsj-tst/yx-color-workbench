@@ -1,0 +1,1 @@
+f03_01_static: evidence/source pins match; frozen inputs=8/8 unchanged; command classifications unchanged=16 ready+2 execution gaps; formal states=18 planned; six batch definitions/dependencies unchanged; references=valid

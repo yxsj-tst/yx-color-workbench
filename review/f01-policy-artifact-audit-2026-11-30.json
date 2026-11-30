@@ -1,0 +1,37 @@
+{
+  "scope": "static_policy_and_existing_artifact_review_not_runtime",
+  "native_replies": 286,
+  "confirmed_native_replies": 60,
+  "blocked_nonreplay_reports": 58,
+  "approval_claims_in_native_replies": 0,
+  "production_approval_state_machine_verified": false,
+  "versions": {
+    "cmd3:30": "e0bba1442676d422c49ba6fe97e97c5f1791487044b009594cbd6a6eb2b01e19",
+    "cmd3:33": "e0bba1442676d422c49ba6fe97e97c5f1791487044b009594cbd6a6eb2b01e19",
+    "save3:30": "d60a89071e963531fe2e79e5821aaec8c629fe708df783689110c2c375c45eff",
+    "save3:33": "d60a89071e963531fe2e79e5821aaec8c629fe708df783689110c2c375c45eff",
+    "fault2:30": "d60a89071e963531fe2e79e5821aaec8c629fe708df783689110c2c375c45eff",
+    "fault2:33": "d60a89071e963531fe2e79e5821aaec8c629fe708df783689110c2c375c45eff",
+    "pub1:30": "d60a89071e963531fe2e79e5821aaec8c629fe708df783689110c2c375c45eff",
+    "pub1:33": "d60a89071e963531fe2e79e5821aaec8c629fe708df783689110c2c375c45eff",
+    "loss1:30": "d60a89071e963531fe2e79e5821aaec8c629fe708df783689110c2c375c45eff",
+    "loss1:33": "d60a89071e963531fe2e79e5821aaec8c629fe708df783689110c2c375c45eff",
+    "hist4:30": "c804feb3c1c920b181ff49ef989bff768162fcda031c14c0fba94cf7bc4b5c47",
+    "hist4:33": "c804feb3c1c920b181ff49ef989bff768162fcda031c14c0fba94cf7bc4b5c47"
+  },
+  "manifest_sha256": {
+    "review/runtime-private/c02-native-command-gpu-30-cmd3/result.json": "907a0915883956bc21863d0e194abbad731d6966bd2f74329bfa9a294b60bd6d",
+    "review/runtime-private/c02-native-command-gpu-33-cmd3/result.json": "c4a7a431187f44fa403553f08106739f3641aa54d0ce917ef10f3a31da58ed59",
+    "review/runtime-private/c02-saved-command-gpu-30-save3/result.json": "bcc00c7ea4fe56fbe0c1386ebf886045a520cee63ad9e9019423154876d3f7e7",
+    "review/runtime-private/c02-saved-command-gpu-33-save3/result.json": "0ab62c8999789f2f2df7145a2c0369dfcfee686926d9b2dad40b2e3cb28de81f",
+    "review/runtime-private/c02-completion-fault-30-fault2/result.json": "1f2a62ee82e0dc9ce30eff5e9b2a1afb2e7a10649e2cf6a1e4f4dbf983bfb89e",
+    "review/runtime-private/c02-completion-fault-33-fault2/result.json": "dbed7de7e31af7744ba5dcba5e36ce60f495795ab150d49df5667a087ffad4ce",
+    "review/runtime-private/c02-publication-failure-30-pub1/result.json": "3aaef301a51a67b0e85d77023db2cabafd0d5de828a51fc122dcca2a45197369",
+    "review/runtime-private/c02-publication-failure-33-pub1/result.json": "973212f0e0ba041485c16d0c948532943f7505fda3200453ec1102a6fab0564d",
+    "review/runtime-private/c02-confirmation-loss-30-loss1/result.json": "f4bb2cce4dc90e8b9f2db19aee28bedb00708abf07923b351396b5aeffd89431",
+    "review/runtime-private/c02-confirmation-loss-33-loss1/result.json": "6ffc46e7d558b8c6389c61ff6b138c9d1777a201ecc63f8bd6cecdeb52dccf2f",
+    "review/runtime-private/c02-historical-command-gpu-30-hist4/result.json": "3965239c89613bcfb137f68673de8032d6bd383816f4de80112fa674b6ecdbdd",
+    "review/runtime-private/c02-historical-command-gpu-33-hist4/result.json": "5d888fd62c82a172ef866fb5d6b3b836d687481c7ef0a2e984ddf7e1fb6bc9b7"
+  },
+  "counts_use_original_runtime_phases_only": true
+}

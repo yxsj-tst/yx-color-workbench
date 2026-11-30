@@ -1,0 +1,72 @@
+{
+  "schema": "gpu-completion-failure-profile-v0-lab",
+  "formats": [
+    {
+      "id": "rgba8_srgb",
+      "format": "rgba8",
+      "source_srgb": true,
+      "filter_srgb": true,
+      "custom": true,
+      "allow_direct": false,
+      "filters": 1,
+      "width": 17,
+      "height": 9,
+      "alpha": "raw",
+      "max_rgb": 1,
+      "max_alpha": 0
+    },
+    {
+      "id": "rgba16f_raw",
+      "format": "rgba16f",
+      "source_srgb": false,
+      "filter_srgb": false,
+      "custom": true,
+      "allow_direct": false,
+      "filters": 1,
+      "width": 17,
+      "height": 9,
+      "alpha": "raw",
+      "max_rgb": 0,
+      "max_alpha": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "healthy",
+      "stage": null,
+      "after_query": "save_confirmed_process_restart"
+    },
+    {
+      "id": "fail_before_open",
+      "stage": "before_open",
+      "after_query": "unknown"
+    },
+    {
+      "id": "fail_prefix",
+      "stage": "prefix_written",
+      "after_query": "unknown"
+    },
+    {
+      "id": "fail_closed",
+      "stage": "record_closed",
+      "after_query": "unknown"
+    },
+    {
+      "id": "occupied_directory",
+      "stage": null,
+      "after_query": "unknown"
+    },
+    {
+      "id": "conflicting_record",
+      "stage": null,
+      "after_query": "unknown"
+    },
+    {
+      "id": "fail_after_publish",
+      "stage": "published",
+      "after_query": "save_confirmed_process_restart"
+    }
+  ],
+  "gain": 0.5,
+  "result_revision": 1
+}

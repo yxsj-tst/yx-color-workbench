@@ -1,0 +1,22 @@
+{
+  "schema": "yx-color-workbench.hlg-display-eotf.v1",
+  "status": "formula_reference_vectors",
+  "source": "ITU-R BT.2100-3 Table 5; BT.2446-1 section 5.2.1 context",
+  "primaries": "BT.2020",
+  "range": "HLG_encoded_normalized_with_nonnegative_superwhite",
+  "display_reference": {"peak_luminance_cd_m2": 291.0, "black_lift_beta": 0.0, "alpha_cd_m2": 291.0},
+  "hlg_constants": {"a": 0.17883277, "b_definition": "1 - 4*a", "c_definition": "0.5 - a*ln(4*a)"},
+  "tolerance_max_abs": 1e-10,
+  "gamma_profiles": [
+    {"id": "method_b_text_working_gamma", "gamma": 1.03, "role": "BT.2446-1 section 5.2.1 suggested working value"},
+    {"id": "report_78nit_diagnostic_gamma", "gamma": 0.994, "role": "diagnostic only; not selected as Method B default"}
+  ],
+  "vectors": [
+    {"id": "hlg_eotf.black", "encoded_rgb": [0.0, 0.0, 0.0], "expected_scene_rgb": [0.0, 0.0, 0.0], "expected_scene_luma": 0.0, "expected_display_rgb_gamma_1_03_cd_m2": [0.0, 0.0, 0.0], "expected_display_rgb_gamma_0_994_cd_m2": [0.0, 0.0, 0.0]},
+    {"id": "hlg_eotf.midgray_50", "encoded_rgb": [0.5, 0.5, 0.5], "expected_scene_rgb": [0.08333333333333333, 0.08333333333333333, 0.08333333333333333], "expected_scene_luma": 0.08333333333333333, "expected_display_rgb_gamma_1_03_cd_m2": [22.507968856125537, 22.507968856125537, 22.507968856125537], "expected_display_rgb_gamma_0_994_cd_m2": [24.61426264587778, 24.61426264587778, 24.61426264587778]},
+    {"id": "hlg_eotf.reference_white_75", "encoded_rgb": [0.75, 0.75, 0.75], "expected_scene_rgb": [0.26496256042100724, 0.26496256042100724, 0.26496256042100724], "expected_scene_luma": 0.26496256042100724, "expected_display_rgb_gamma_1_03_cd_m2": [74.09229312124313, 74.09229312124313, 74.09229312124313], "expected_display_rgb_gamma_0_994_cd_m2": [77.72100249509724, 77.72100249509724, 77.72100249509724], "flags": ["report_approximately_78_cd_m2_anchor_not_exactly_equal_under_gamma_1_03"]},
+    {"id": "hlg_eotf.nominal_peak_100", "encoded_rgb": [1.0, 1.0, 1.0], "expected_scene_rgb": [1.0000000269348075, 1.0000000269348075, 1.0000000269348075], "expected_scene_luma": 1.0000000269348075, "expected_display_rgb_gamma_1_03_cd_m2": [291.00000807316985, 291.00000807316985, 291.00000807316985], "expected_display_rgb_gamma_0_994_cd_m2": [291.0000077910008, 291.0000077910008, 291.0000077910008]},
+    {"id": "hlg_eotf.superwhite_105", "encoded_rgb": [1.05, 1.05, 1.05], "expected_scene_rgb": [1.3149359773787717, 1.3149359773787717, 1.3149359773787717], "expected_scene_luma": 1.3149359773787717, "expected_display_rgb_gamma_1_03_cd_m2": [385.8022315051389, 385.8022315051389, 385.8022315051389], "expected_display_rgb_gamma_0_994_cd_m2": [382.0183015760114, 382.0183015760114, 382.0183015760114], "flags": ["above_nominal_signal_preserved"]},
+    {"id": "hlg_eotf.chromatic_coupled_ootf", "encoded_rgb": [0.5, 0.75, 1.0], "expected_scene_rgb": [0.08333333333333333, 0.26496256042100724, 1.0000000269348075], "expected_scene_luma": 0.2608362842293437, "expected_display_rgb_gamma_1_03_cd_m2": [23.291785562019875, 74.05741367147803, 279.5014342725556], "expected_display_rgb_gamma_0_994_cd_m2": [24.446322396467316, 77.72832210054473, 293.3558766590917]}
+  ]
+}

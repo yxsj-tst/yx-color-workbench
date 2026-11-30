@@ -1,0 +1,165 @@
+{
+  "schema": "yx-color-workbench.session-source-binding.v0",
+  "status": "planning_contract_not_runtime_implementation",
+  "first_release": {
+    "active_camera_positions_max": 1,
+    "schema_allows_multiple_camera_positions": true
+  },
+  "canonical_identifiers": [
+    {
+      "id": "installation_id",
+      "scope": "customer_installation",
+      "kind": "persistent_uuid",
+      "stable_across": ["application_update", "obs_restart", "scene_collection_switch"]
+    },
+    {
+      "id": "obs_context_id",
+      "scope": "scene_collection_within_installation",
+      "kind": "persistent_uuid",
+      "stable_across": ["scene_collection_rename", "obs_restart"]
+    },
+    {
+      "id": "obs_source_uuid",
+      "scope": "obs_context",
+      "kind": "obs_persistent_uuid",
+      "stable_across": ["source_rename", "scene_item_duplication", "obs_restart"]
+    },
+    {
+      "id": "filter_instance_id",
+      "scope": "obs_source_uuid",
+      "kind": "persistent_uuid_stored_with_filter",
+      "stable_across": ["filter_rename", "obs_restart"]
+    },
+    {
+      "id": "session_id",
+      "scope": "service_session",
+      "kind": "persistent_uuid",
+      "stable_across": ["workbench_restart", "obs_restart"]
+    },
+    {
+      "id": "camera_position_id",
+      "scope": "service_session",
+      "kind": "persistent_uuid",
+      "stable_across": ["camera_swap", "capture_device_swap", "source_rebind"]
+    },
+    {
+      "id": "binding_id",
+      "scope": "session_camera_position",
+      "kind": "persistent_uuid",
+      "stable_across": ["source_rename", "scene_item_duplication", "obs_restart"]
+    }
+  ],
+  "diagnostic_identifiers_not_primary_keys": [
+    "obs_process_id",
+    "source_display_name",
+    "filter_display_name",
+    "scene_name",
+    "scene_item_id",
+    "windows_device_path",
+    "usb_port_path",
+    "camera_model",
+    "capture_card_model"
+  ],
+  "identity_tuples": {
+    "source_identity": ["installation_id", "obs_context_id", "obs_source_uuid"],
+    "filter_identity": ["installation_id", "obs_context_id", "obs_source_uuid", "filter_instance_id"],
+    "binding_identity": ["session_id", "camera_position_id", "binding_id"]
+  },
+  "entities": {
+    "session": {
+      "id": "session_id",
+      "contains": "camera_positions",
+      "minimum": 1,
+      "maximum": "many"
+    },
+    "camera_position": {
+      "id": "camera_position_id",
+      "active_binding_max": 1,
+      "owns_independent": ["input_interpretation", "field_adjustments", "checkpoints"]
+    },
+    "obs_context": {
+      "id": "obs_context_id",
+      "contains": ["sources", "scene_items"]
+    },
+    "source": {
+      "id": "obs_source_uuid",
+      "may_appear_in_multiple_scene_items": true,
+      "expected_active_product_filter_instances": 1
+    },
+    "filter_instance": {
+      "id": "filter_instance_id",
+      "attached_source_count": 1,
+      "owns": ["live_state", "input_interpretation", "field_adjustments"]
+    },
+    "binding": {
+      "id": "binding_id",
+      "requires_exactly_one": ["session_id", "camera_position_id", "source_identity", "filter_identity"]
+    }
+  },
+  "binding_states": [
+    "unbound",
+    "candidate_selected",
+    "bound_unconfirmed",
+    "ready",
+    "stale",
+    "conflict",
+    "missing"
+  ],
+  "binding_transitions": [
+    {"action": "select_candidate", "from": ["unbound", "missing"], "to": "candidate_selected", "mutates_live_state": false},
+    {"action": "create_or_adopt_filter", "from": ["candidate_selected"], "to": "bound_unconfirmed", "requires": ["explicit_technician_action", "pre_change_checkpoint"]},
+    {"action": "confirm_binding_and_input", "from": ["bound_unconfirmed", "stale"], "to": "ready", "requires": ["technician_confirmation", "input_interpretation", "pre_change_checkpoint"]},
+    {"action": "source_renamed", "from": ["ready"], "to": "ready", "identity_effect": "none"},
+    {"action": "scene_item_duplicated", "from": ["ready"], "to": "ready", "identity_effect": "none"},
+    {"action": "obs_restarted_exact_identity", "from": ["ready"], "to": "ready", "identity_effect": "none"},
+    {"action": "device_fingerprint_changed", "from": ["ready"], "to": "stale", "live_state_effect": "preserve_and_warn"},
+    {"action": "input_semantics_changed", "from": ["ready"], "to": "stale", "live_state_effect": "preserve_last_valid_and_block_writes_until_reconfirmed"},
+    {"action": "source_or_filter_missing", "from": ["bound_unconfirmed", "ready", "stale", "conflict"], "to": "missing", "live_state_effect": "no_remote_mutation"},
+    {"action": "duplicate_product_filter_detected", "from": ["bound_unconfirmed", "ready", "stale"], "to": "conflict", "live_state_effect": "preserve_and_block_writes"},
+    {"action": "resolve_conflict", "from": ["conflict"], "to": "bound_unconfirmed", "requires": ["explicit_technician_choice", "pre_change_checkpoint"]},
+    {"action": "explicit_rebind", "from": ["missing", "stale"], "to": "bound_unconfirmed", "requires": ["technician_only", "show_identity_diff", "pre_change_checkpoint"]}
+  ],
+  "conflict_rules": [
+    "one_camera_position_cannot_have_multiple_active_bindings",
+    "one_filter_instance_cannot_bind_multiple_camera_positions",
+    "multiple_active_product_filters_on_one_source_is_conflict",
+    "source_name_match_does_not_resolve_identity_mismatch",
+    "device_fingerprint_match_does_not_resolve_identity_mismatch",
+    "different_obs_context_never_exact_matches",
+    "different_installation_never_exact_matches"
+  ],
+  "restore_matching": {
+    "client_exact_restore": {
+      "required_equal": ["installation_id", "obs_context_id", "obs_source_uuid", "filter_instance_id"],
+      "source_display_name_ignored": true,
+      "allowed_actor": "customer"
+    },
+    "technician_guided_rebind": {
+      "required": ["show_identity_diff", "create_new_binding", "pre_change_checkpoint", "confirm_input_interpretation"],
+      "allowed_actor": "technician",
+      "automatic_apply": false
+    },
+    "mismatch_behavior_for_customer": "stop_without_mutation_and_request_technician"
+  },
+  "device_fingerprint": {
+    "purpose": "change_detection_and_diagnostics_only",
+    "possible_fields": ["camera_model", "camera_serial_if_available", "capture_card_model", "capture_device_id", "usb_path", "resolution", "frame_rate", "pixel_format", "reported_colour_metadata"],
+    "may_be_missing": true,
+    "may_change_without_new_camera_position": true,
+    "can_authorize_restore": false
+  },
+  "acceptance_scenarios": [
+    "source_rename_preserves_binding",
+    "duplicate_scene_item_referencing_same_source_preserves_binding",
+    "duplicate_source_creates_new_source_identity_and_does_not_inherit_grade",
+    "obs_restart_with_exact_persistent_identities_preserves_binding",
+    "filter_delete_and_recreate_requires_explicit_rebind",
+    "capture_card_replug_may_change_device_fingerprint_but_not_auto_rebind",
+    "camera_or_capture_device_swap_marks_binding_stale",
+    "scene_collection_switch_uses_different_obs_context",
+    "customer_exact_restore_can_apply_after_standard_validation",
+    "customer_mismatch_restore_stops_without_mutation",
+    "technician_guided_rebind_shows_diff_and_creates_checkpoint",
+    "future_second_camera_has_independent_binding_and_state"
+  ]
+}

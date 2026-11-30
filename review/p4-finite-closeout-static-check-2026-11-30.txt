@@ -1,0 +1,46 @@
+2026-11-30 static-only verification
+
+PowerShell reproduction (repo root):
+@'
+from pathlib import Path
+import csv,json,hashlib
+from collections import Counter
+read=lambda name:list(csv.DictReader(Path(name).open(encoding='utf-8')))
+base={r['id']:r for r in read('review/p4-command-result-acceptance.csv')}
+latest={r['id']:r for r in read('review/p4-closeout-command-evidence-c02-publication-failure-2026-11-30.csv')}
+audit=read('review/p4-finite-command-audit-2026-11-30.csv')
+work=read('review/p4-finite-closeout-work-2026-11-30.csv')
+stages=read('review/p4-stage-allocation-2026-11-30.csv')
+assert len(audit)==len(base)==len(latest)==18 and len({r['id'] for r in audit})==18
+assert len(work)==6 and [int(r['order']) for r in work]==list(range(1,7))
+assigned=[item for r in work[:3] for item in r['command_ids'].split(';')]
+assert len(assigned)==18 and set(assigned)==set(base) and len(set(assigned))==18
+by_batch={r['id']:r for r in work}
+for i,r in enumerate(work):
+ assert all(d in {p['id'] for p in work[:i]} for d in r['dependency'].split(';') if d)
+ assert r['must_before']=='P4_gate' and r['status'] not in ('passed','complete')
+for r in audit:
+ old=base[r['id']];previous=latest[r['id']]
+ assert r['scenario']==old['scenario']==previous['scenario']
+ assert r['expected']==old['expected']
+ assert r['formal_status']==old['status']==previous['formal_status']=='planned'
+ assert r['primary_work_id']==previous['primary_work_id']
+ assert r['id'] in by_batch[r['closeout_batch']]['command_ids'].split(';')
+ assert all(Path(p).is_file() for p in r['evidence'].split(';'))
+counts=Counter(r['review_class'] for r in audit)
+assert counts==dict(ready_for_consolidated_review=9,execution_gap=8,policy_check_needed=1)
+pins=json.loads(Path('review/p4-finite-review-input-pins-2026-11-30.json').read_text())
+for name,pin in pins.items():assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==pin,name
+assert len([p for p in pins if p.startswith('contracts/')])==4
+assert len(stages)==10 and any(r['stage_class']=='独立Gate' for r in stages)
+print('finite_review_check: batches=6, safety_batches=3, unique_command_items=18, references=resolved')
+print('review_classes: ready_for_consolidated_review=9, execution_gap=8, policy_check_needed=1; formal_passes=0')
+print('preservation_check: original_18_scenarios_expectations_owners_statuses=unchanged, frozen_contracts=4_hashes_unchanged')
+print('stage_check: allocations=10, P2_P5_P6_P7_not_waived=True, runtime_tests=not_run')
+'@ | python -B -
+
+Actual output:
+finite_review_check: batches=6, safety_batches=3, unique_command_items=18, references=resolved
+review_classes: ready_for_consolidated_review=9, execution_gap=8, policy_check_needed=1; formal_passes=0
+preservation_check: original_18_scenarios_expectations_owners_statuses=unchanged, frozen_contracts=4_hashes_unchanged
+stage_check: allocations=10, P2_P5_P6_P7_not_waived=True, runtime_tests=not_run

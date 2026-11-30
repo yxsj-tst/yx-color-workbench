@@ -1,0 +1,22 @@
+// Original test effect. 'image' is the public OBS filter helper binding.
+uniform texture2d image;
+uniform float4x4 ViewProj;
+uniform float lab_gain;
+sampler_state keep_texel { Filter = Point; AddressU = Clamp; AddressV = Clamp; };
+struct PixelInput { float3 pixel_position : POSITION; float2 uv : TEXCOORD0; };
+struct PixelRaster { float4 clip_position : POSITION; float2 uv : TEXCOORD0; };
+PixelRaster MapToTarget(PixelInput incoming)
+{
+    PixelRaster result;
+    result.clip_position = mul(float4(incoming.pixel_position, 1.0), ViewProj);
+    result.uv = incoming.uv;
+    return result;
+}
+float4 KeepPixel(PixelRaster incoming) : TARGET
+{
+    float4 value = image.Sample(keep_texel, incoming.uv);
+    return float4(value.rgb * lab_gain, value.a);
+}
+technique IdentityPixels {
+    pass { vertex_shader = MapToTarget(incoming); pixel_shader = KeepPixel(incoming); }
+}

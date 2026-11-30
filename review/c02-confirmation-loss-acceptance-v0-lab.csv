@@ -1,0 +1,3 @@
+id,mode,received_bytes,client_after_loss,recovery,formal_status
+CL01,unread_disconnect,0,unknown_blocked_no_replay,same_scoped_confirmation_readonly,planned
+CL02,prefix_disconnect,17,unknown_blocked_no_replay,same_scoped_confirmation_readonly,planned

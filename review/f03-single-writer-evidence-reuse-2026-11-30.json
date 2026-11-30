@@ -1,0 +1,13 @@
+{
+  "scope": "F03_single_writer_evidence_reuse_not_new_contention_runtime",
+  "single_instance_CreateNamedPipe_line_identical": true,
+  "logon_DACL_line_identical": true,
+  "win32_identity_source_sha256": "d9ba43d0edf8cbae701ef9755a68acd08f8c2a6307dd36d903c5af79e2b6cbc5",
+  "prior_contention_evidence": {
+    "review/runtime-private/f03-owner-sequence-30-s1/result.json": "2370fa4ec1689039bd3df9d94b686bcfba42d49fc679eddeec47b58ac469d21c",
+    "review/runtime-private/f03-owner-sequence-33-s1/result.json": "75510ec5a40a7644aa90e67c60e0feddceff883715264ad21843175910dfc021"
+  },
+  "new_policy": "only_explicit_initial_ordinal_2; no_ordinal_4_grant; any_observed_runtime_revocation_is_sticky_in_this_process",
+  "new_runtime_evidence": "r3 checks both reconnect ordinals 3 and 4 never receive permit",
+  "limitations": "single_control_pipe_owner_not_general_external_OBS_API_lock"
+}

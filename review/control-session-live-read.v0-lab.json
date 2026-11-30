@@ -1,0 +1,25 @@
+{
+  "schema": "yx-color-workbench.control-live-read-design.v0-lab",
+  "status": "experimental_not_frozen_product_contract",
+  "message_schema": "yx-color-workbench.control-session.v0-lab",
+  "protocol_version": 1,
+  "operations": ["hello", "bind", "observe"],
+  "write_gate": "blocked",
+  "observation_kinds": ["recorded_test_observation", "live_obs_settings_observation"],
+  "client_must_explicitly_expect_provider_kind": true,
+  "live_backend": "pinned_query_slots_in_running_isolated_OBS_UI_thread",
+  "mailbox_scope": "trusted_lab_plumbing_not_production_IPC",
+  "mailbox_slots_per_test": 16,
+  "provider_response_timeout_seconds": 3,
+  "native_idle_timeout_seconds": 30,
+  "broker_concurrency": "single_broker_single_inflight_read",
+  "production_peer_identity": "not_implemented",
+  "preview_frames": "not_implemented",
+  "rules": [
+    "native_wrapper_forces_write_disabled_and_rejects_non_query_slots",
+    "each_live_read_triggers_new_native_observation",
+    "original_OBS_process_handle_and_ready_incarnation_guard_liveness",
+    "broker_restart_advances_consumed_cursor_without_returning_old_response",
+    "missing_dead_or_changed_backend_invalidates_binding_without_cached_payload"
+  ]
+}

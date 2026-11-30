@@ -1,0 +1,11 @@
+review_session,reviewer,review_date,display_id,display_mode,ambient_note,asset_id,candidate,skin_naturalness_1_5,hue_stability_1_5,highlight_rolloff_1_5,gradient_continuity_1_5,detail_retention_1_5,led_colour_behavior_1_5,overall_preference,critical_artifact,artifact_flags,notes
+,,,,,,SYN-001,A,,,,,,,none,false,,
+,,,,,,SYN-001,B,,,,,,,none,false,,
+,,,,,,AUTH-001,A,,,,,,,none,false,,
+,,,,,,AUTH-001,B,,,,,,,none,false,,
+,,,,,,AUTH-002,A,,,,,,,none,false,,
+,,,,,,AUTH-002,B,,,,,,,none,false,,
+,,,,,,AUTH-003,A,,,,,,,none,false,,
+,,,,,,AUTH-003,B,,,,,,,none,false,,
+,,,,,,AUTH-004,A,,,,,,,none,false,,
+,,,,,,AUTH-004,B,,,,,,,none,false,,

@@ -1,0 +1,6 @@
+{
+  "tools/verify_c02_versioned_response_evidence.py": "1561a975bba63596f890357090a7e83a43885416e2de61608dc9ce0158aa8a07",
+  "review/f02-01-verification-2026-11-30.txt": "3976c6b0ae470720798ad0f06da7d64ce143f6e1b4d9ed6c1452ba9fb5e53e4e",
+  "review/runtime-private/c02-versioned-response-gpu-30-v3/result.json": "abd0d3d94397f6364d0166b6ae12083b7aeef95f5375c56e75cc49aa53ff7d0c",
+  "review/runtime-private/c02-versioned-response-gpu-33-v3/result.json": "c6bc76cbfd9489c5f6dbbb3b2cbecf4946563ed87fe77eb5d607d06b18afc77f"
+}

@@ -1,0 +1,57 @@
+# 证据边界与待验证项
+
+## 证据等级
+
+- **用户已确认**：产品范围、权限或现场决定；不得扩展出用户未确认的实现细节。
+- **标准/厂商文档**：只能证明文档所述的格式、公式、菜单或 API 能力；标明版本、条件和适用范围。
+- **静态分析/观察**：说明观察对象和版本；推断要单独标注。
+- **合成数值验证**：记录输入向量、公式版本、命令、原始输出、误差和阶段终点。
+- **真实链路验证**：记录相机型号/固件/菜单、HDMI 模式、采集卡型号/固件/SDK、USB 路径、OBS 版本/源格式、信号范围、测试素材和结果。
+- **原型建议**：用于设计比较，不是最终算法或产品外观批准。
+- **未知/待测**：不以机型名称、PP 槽位、设备宣传页或经验设置补齐未知信号字段。
+
+支持等级应从“已登记”逐步升级到“菜单已核对、信号已测、reference 已核验、完整链路已验证、现场支持”；证据条件不满足时保持受限或未知。
+
+## 已有数值证据及边界
+
+- Y′CbCr range、BT.2020 NCL 矩阵和 HLG inverse OETF 已在独立 CPU reference 中串联核对：6/6 合成向量通过，最大绝对误差 0。
+- 覆盖 Full/Narrow 的数字输入和数学阶段；终点为 BT.2020 场景线性 RGB。
+- D65 下 BT.709、Sony S-Gamut3 和 S-Gamut3.Cine 到 BT.2020 的 NPM 转换矩阵已按官方 chromaticity 重算；9/9 固定 RGB 向量与 4/4 矩阵核对通过，最大绝对误差约 `4.44e-16`。详细条件、输出和来源见 [工作域与原色转换契约](05-working-domain-and-primary-conversion.md)。
+- BT.2100-3 HLG inverse OETF + OOTF 显示参考向量已核对：6 个信号在 `Lw=291 cd/m²` 下对 `γ=1.03` 与 `γ=0.994` 两组计算全部通过。Method B 文本中的约 78 cd/m² 锚点与 `γ=1.03` 的直接公式结果（74.0923 cd/m²）不相同，差异已记录，未强行调数值。详见 [HLG 显示 EOTF 与 Method B 契约](06-hlg-ootf-and-method-b.md)。
+- BT.2446-1 Method B 的整体阶段顺序已核对，但报告未给该方法示例曲线的完整参数方程，因此项目候选必须继续明确标注原创 tone curve 与版本，不能声称是 ITU 唯一实现。
+- 已建立明确标为项目自有的 `yx-method-b-anchor-profile-v0.1`：以双段 Hermite 命中 knee/reference-white/peak 锚点，以 BT.709 linear neutral-axis boundary desaturation 作色域基线，接零黑位 inverse BT.1886；6/6 合成向量通过，曲线 10,001 点单调性、3 个锚点和 2 个一阶连续接缝通过。它是比较基线，不把缺失的 ITU 参数伪装成规范值。
+- 官方资料研究确认 BT.2446-1 未给出可唯一复建的 Method B forward 高光方程，BT.2407 也未指定唯一最佳 gamut mapping。当前已有 `gamut-hard/v0` 与保持 tone curve 不变的 Annex 5、`beta=0.2` `gamut-soft-a5/v0`；后者 13/13 固定向量、4 组 Bézier 接缝、12 个 effective-gamut 亮度平面和 2,000 个固定种子随机输入通过。详见 [Method B 亮度与色域研究](07-method-b-tone-and-gamut-research.md)及 [`gamut-soft-a5/v0` 对照](09-method-b-gamut-soft-a5-v0.md)。
+- 尚未完成 hard/soft 候选的授权素材外观审定，也未覆盖量化、GPU、连续帧稳定性或真实相机采集链。
+- 已生成 3 类、每类 A/B 两张的项目原创合成审定图，并建立盲测 key、评分表和 4 个原始输入素材槽位。用户自述为本人 OBS 录像的 SDR 人物/舞台参考已仅在 Git 忽略目录导入；合成图和已处理 SDR 参考均不能单独关闭 HLG hard/soft 外观 Gate。
+- 彩色 `HLG>1` 在 tone map 到 100 cd/m² 后可能仍带色度，而 `gamut-hard/v0` 的目标峰值 effective gamut 只剩白点。当前审定套件将彩色输入限制为 `[0,1]`、只保留中性 super-white；彩色 super-white 行为仍是独立待定契约。
+- 已盘点 7 段用户在 OBS 中录制的本机素材，其中四段可覆盖单人肤色/暗部、多人舞台、不同服装、LED 与强蓝光现场条件；但所有文件均是 8-bit limited BT.709 OBS 输出，只能作为 SDR 现场场景样本，不能重新解释为 HLG 输入或用于关闭 hard/soft HLG 映射 Gate。
+- 已从三段干净录像固定 10 个代表时间点并生成 Git 忽略的私有 SDR 现场场景验证板；一段带分屏/色彩图的 4K 技术合成录像已排除。固定帧用于检查中性起点、调整余量和伪影风险，不定义统一人物肤色；最终人物观感由调试老师结合现场决定。
+
+## P2 必须关闭的项目
+
+1. 选定线性工作域原色与白点，说明这只是计算域还是最终显示外观；定义各输入色域到工作域的矩阵和反变换。
+2. 明确 HLG OETF/OOTF、S-Log2/3 归一化、Rec.709/S-Cinetone 输入路径、参考白、范围转换、stage trace、alpha 和超范围策略。
+3. 将各数学阶段串成可复现的 CPU double reference，固定 expected 来源、端点/断点测试和误差门槛。
+4. 将线性工作域处理连接到 SDR Rec.709 输出；完成高光映射、色域映射、量化/范围输出的契约与验证。
+5. 对 BT.2446 Method B/C 使用公开规范和明确参考条件建立对照，取得可授权素材上的外观评估；原型基线不能代替用户对最终外观的确认。
+6. 保持合成 reference 与真实设备证据分开。实际相机→HDMI→Magewell→OBS 的 transfer、primaries、matrix、range、bit depth 与处理位置需按设备组合记录。
+
+## 设备与系统待验证
+
+- Magewell USB Capture HDMI 4K Pro 的 YUY2/XRGB、8/10-bit、4K60 模式和主板 USB 接口带宽/CPU/GPU负载。
+- HLG、S-Log2、S-Log3 经过相机 HDMI、采集卡和 OBS 后的实际信号，不假设卡会自动转 SDR 或保留 HDR 元数据。
+- MWCapture SDK 获取 10-bit 帧与 HDMI InfoFrame 的能力及其与普通 OBS UVC/DirectShow 路径边界。
+- Sony Camera Remote SDK 各目标型号、固件和属性的读写能力；控制 SDK 不代表视频链路验证。
+- 直播伴侣/平台接收 1080p60 SDR Rec.709 的输入范围、二次变换和最终输出；开播测试仍暂缓。
+
+## 状态与权限边界
+
+- 人物观感由调试老师结合现场决定，不设跨直播间固定肤色；系统只提供中性起点和现场调整能力。
+- 输入解释默认 `unconfirmed`，未知时技术转换旁路；不根据相机型号静默猜 HLG/Log。
+- OBS 侧最后有效实时状态在调色台关闭、断线和重连期间保持，连接行为不得改变直播画面。
+- 客户仅拥有交付备份与受限恢复权限；完整调节、输入解释和现场确认属于调试团队。
+- 上述规则已有 [机器契约](../contracts/neutral-start-field-control-v0.json)，但尚未经过 OBS 运行时、崩溃恢复或并发连接验证。
+
+## 来源归档
+
+原始来源与历史分析继续保存在本机 OBS 调色知识库中，目录为 `D:\Users\Administrator\Documents\yx-color-knowledge-base`。本仓库只收录新项目的规划基线，不复制旧项目实现或大批重复素材。新增结论需要将来源、状态和验证边界写入相应文档。

@@ -1,0 +1,24 @@
+{
+  "schema": "yx-color-workbench.method-b-anchor-profile.v0.1",
+  "status": "project_prototype_not_normative_method_b",
+  "input": {"transfer": "BT.2100-HLG", "primaries": "BT.2020-D65", "range": "normalized_full_float"},
+  "hlg_display": {"peak_cd_m2": 291.0, "black_lift_beta": 0.0, "gamma": 1.03},
+  "sdr_display": {"primaries": "BT.709-D65", "peak_cd_m2": 100.0, "black_cd_m2": 0.0, "eotf": "BT.1886_gamma_2.4_zero_black"},
+  "tone_curve": {
+    "type": "two_segment_cubic_hermite_anchor_proxy",
+    "knee": [55.0, 55.0],
+    "reference_white": [74.09229312124313, 69.62998201252866],
+    "nominal_peak": [291.00000807316985, 100.0],
+    "slopes": {"knee": 1.0, "reference_white": 0.23676547429416755, "nominal_peak": 0.0}
+  },
+  "gamut_map": {"type": "BT.709_linear_neutral_axis_boundary_desaturation", "numeric_boundary_epsilon": 1e-12},
+  "tolerance_max_abs": 1e-10,
+  "vectors": [
+    {"id": "black", "hlg_rgb": [0.0, 0.0, 0.0], "display_rgb_cd_m2": [0.0, 0.0, 0.0], "display_luma_cd_m2": 0.0, "mapped_luma_cd_m2": 0.0, "raw_bt709_linear": [0.0, 0.0, 0.0], "gamut_scale": 1.0, "mapped_bt709_linear": [0.0, 0.0, 0.0], "sdr_signal": [0.0, 0.0, 0.0]},
+    {"id": "neutral_50", "hlg_rgb": [0.5, 0.5, 0.5], "display_rgb_cd_m2": [22.507968856125537, 22.507968856125537, 22.507968856125537], "display_luma_cd_m2": 22.507968856125533, "mapped_luma_cd_m2": 22.507968856125533, "raw_bt709_linear": [0.22507968856125557, 0.22507968856125524, 0.22507968856125543], "gamut_scale": 1.0, "mapped_bt709_linear": [0.22507968856125557, 0.22507968856125524, 0.22507968856125543], "sdr_signal": [0.53720510035794, 0.5372051003579397, 0.5372051003579398]},
+    {"id": "reference_white_75", "hlg_rgb": [0.75, 0.75, 0.75], "display_rgb_cd_m2": [74.09229312124313, 74.09229312124313, 74.09229312124313], "display_luma_cd_m2": 74.09229312124313, "mapped_luma_cd_m2": 69.62998201252866, "raw_bt709_linear": [0.6962998201252872, 0.6962998201252862, 0.6962998201252867], "gamut_scale": 1.0, "mapped_bt709_linear": [0.6962998201252872, 0.6962998201252862, 0.6962998201252867], "sdr_signal": [0.8600000000000003, 0.8599999999999998, 0.8600000000000001]},
+    {"id": "nominal_peak_100", "hlg_rgb": [1.0, 1.0, 1.0], "display_rgb_cd_m2": [291.00000807316985, 291.00000807316985, 291.00000807316985], "display_luma_cd_m2": 291.00000807316985, "mapped_luma_cd_m2": 100.0, "raw_bt709_linear": [1.0000000000000018, 0.9999999999999994, 1.0000000000000002], "gamut_scale": 1.0, "mapped_bt709_linear": [1.0, 1.0, 1.0], "sdr_signal": [1.0, 1.0, 1.0]},
+    {"id": "blue_out_of_gamut", "hlg_rgb": [0.5, 0.75, 1.0], "display_rgb_cd_m2": [23.291785562019875, 74.05741367147803, 279.5014342725556], "display_luma_cd_m2": 72.90445546435183, "mapped_luma_cd_m2": 69.2891117833935, "raw_bt709_linear": [-0.2395510265211986, 0.7476394987376118, 2.896993349182582], "gamut_scale": 0.13931364890917555, "mapped_bt709_linear": [0.5630365580551543, 0.7005656722975248, 1.0], "sdr_signal": [0.7871489390142213, 0.862191404271559, 1.0]},
+    {"id": "red_out_of_gamut", "hlg_rgb": [1.0, 0.2, 0.1], "display_rgb_cd_m2": [279.8511410574162, 3.731348446929065, 0.9328371117322662], "display_luma_cd_m2": 76.1021199804736, "mapped_luma_cd_m2": 70.10483602384286, "raw_bt709_linear": [4.259875394619315, -0.2822183333234479, -0.040635852005896034], "gamut_scale": 0.08404797820053861, "mapped_bt709_linear": [1.0, 0.6182462053690635, 0.6385507244924731], "sdr_signal": [1.0, 0.8184345249769734, 0.8295287022311804]}
+  ]
+}

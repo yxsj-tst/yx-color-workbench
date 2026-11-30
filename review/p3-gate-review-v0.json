@@ -1,0 +1,83 @@
+{
+  "schema": "yx-color-workbench.p3-gate-review.v0",
+  "status": "owner_approved_planning_gate",
+  "scope_contracts": [
+    "neutral-start-field-control-v0",
+    "session-source-binding-v0",
+    "checkpoint-undo-recovery-v0",
+    "version-compatibility-migration-v0"
+  ],
+  "end_to_end_state_chain": [
+    {"stage": "identify_target", "result": "bound_unconfirmed", "live_write": false},
+    {"stage": "confirm_binding_and_input", "result": "ready_and_neutral_ready", "requires": ["technician_confirmation", "pre_change_checkpoint"]},
+    {"stage": "begin_adjustment", "result": "adjusting", "creates": ["working_checkpoint"]},
+    {"stage": "apply_live_transaction", "result": "revision_and_hash_acknowledged", "requires": ["exact_binding", "confirmed_input", "expected_revision", "command_id"]},
+    {"stage": "confirm_field_result", "result": "approved_checkpoint", "actor": "technician"},
+    {"stage": "create_delivery_backup", "result": "customer_recoverable_from_approved_checkpoint"},
+    {"stage": "customer_restore", "result": "atomic_apply_after_exact_or_read_compatible_validation", "creates": ["restore_point"]},
+    {"stage": "interruption_recovery", "result": "read_obs_then_resume_or_diverge_without_auto_replay"},
+    {"stage": "binding_or_input_change", "result": "stale_or_divergent_preserve_last_valid_and_block_writes"},
+    {"stage": "version_migration", "result": "technician_confirmed_derived_artifact_atomic_apply"}
+  ],
+  "shared_invariants": [
+    "obs_live_state_is_authoritative",
+    "observe_connect_close_update_and_reconnect_do_not_auto_mutate_live_picture",
+    "unconfirmed_state_never_becomes_approved_automatically",
+    "input_change_preserves_last_valid_and_blocks_writes_until_reconfirmed",
+    "all_mutations_require_exact_binding_and_revision_guard",
+    "customer_has_backup_restore_but_no_grading_undo_or_migration_permissions",
+    "customer_restore_requires_exact_identity_and_compatible_state",
+    "restore_rebind_and_migration_create_protective_checkpoint",
+    "failed_operations_preserve_or_restore_pre_operation_live_state",
+    "original_backup_and_migration_source_remain_immutable",
+    "raw_frames_credentials_and_unrelated_obs_configuration_are_excluded",
+    "future_camera_positions_have_independent_binding_state_history_and_migration"
+  ],
+  "resolved_findings": [
+    {
+      "id": "P3-X01",
+      "issue": "input_semantics_change_had_two_possible_live_picture_behaviors",
+      "resolution": "preserve_last_valid_block_writes_until_technician_reconfirms"
+    },
+    {
+      "id": "P3-X02",
+      "issue": "delivery_backup_used_ambiguous_schema_version",
+      "resolution": "split_contract_schema_version_and_parameter_schema_version"
+    },
+    {
+      "id": "P3-X03",
+      "issue": "delivery_backup_did_not_require_filter_identity",
+      "resolution": "require_source_identity_and_filter_identity"
+    },
+    {
+      "id": "P3-X04",
+      "issue": "binding_confirmation_did_not_require_pre_change_checkpoint",
+      "resolution": "require_checkpoint_before_binding_or_input_confirmation"
+    }
+  ],
+  "gate_criteria": [
+    {"id": "P3-G01", "name": "canonical_language", "status": "passed"},
+    {"id": "P3-G02", "name": "actor_permissions", "status": "passed"},
+    {"id": "P3-G03", "name": "live_state_ownership", "status": "passed"},
+    {"id": "P3-G04", "name": "stable_binding_identity", "status": "passed"},
+    {"id": "P3-G05", "name": "checkpoint_undo_and_interruption", "status": "passed"},
+    {"id": "P3-G06", "name": "customer_backup_and_restore", "status": "passed"},
+    {"id": "P3-G07", "name": "version_compatibility_and_migration", "status": "passed"},
+    {"id": "P3-G08", "name": "privacy_and_future_multi_camera", "status": "passed"}
+  ],
+  "p3_contract_blockers": [],
+  "p4_validation_dependencies": [
+    "prove_obs_source_uuid_persistence_across_save_restart_and_rename",
+    "prove_filter_instance_id_persistence_and_duplicate_detection",
+    "prove_revision_checked_atomic_command_path",
+    "prove_crash_reconnect_reads_without_live_write",
+    "prototype_input_semantics_change_detection_without_automatic_inference"
+  ],
+  "owner_decision": {
+    "status": "approved",
+    "evidence": "用户在五项决定和批准建议之后回复：按你建议的来 开始下一步",
+    "options": ["approve_p3_gate", "request_changes"],
+    "approval_effect": "mark_p3_gate_passed_and_freeze_v0_domain_contracts"
+  },
+  "gate_result": "passed_planning_only_v0_frozen"
+}

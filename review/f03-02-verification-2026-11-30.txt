@@ -1,0 +1,50 @@
+> python tools/verify_f03_runtime_evidence.py --run r3
+f03_evidence: obs=30, normal_exits=4/4, queued_target_change_rejected=True, input_ABA_rejected=True, real_provenance_read_failure_null=True, known_result_preserved=True, recovery_and_reconnect_regrant=0, actual_updates=2, pixel_captures=25/25, cpu_rgb_error=1, alpha_error=0
+f03_evidence: obs=33, normal_exits=4/4, queued_target_change_rejected=True, input_ABA_rejected=True, real_provenance_read_failure_null=True, known_result_preserved=True, recovery_and_reconnect_regrant=0, actual_updates=2, pixel_captures=25/25, cpu_rgb_error=1, alpha_error=0
+scope=single_UI_owner_controlled_SDR_input_identity_epoch_and_real_binding_provenance_read_failure; camera_hotplug_general_external_writers_preview_performance_and_P4_signoff=unverified
+
+exit_code=0
+
+> python tools/verify_f03_response_regression.py --run f3
+history_evidence: obs=30, native_processes=11/11, actual_updates=2, readonly_updates=0, pixel_captures=70/70, historical_result_revision=1, current_revision=2, A_proof_unchanged=True, A_retry_rollbacks=0, B_not_confirmed_by_A=True, missing_A_pin_unknown=True, privacy_queries_without_state=13/13, valid_after_rejection=13/13, corrupted_responses_rejected=5/5, poisoned_resends_blocked=5/5, cpu_rgb_error=1, alpha_error=0
+history_evidence: obs=33, native_processes=11/11, actual_updates=2, readonly_updates=0, pixel_captures=70/70, historical_result_revision=1, current_revision=2, A_proof_unchanged=True, A_retry_rollbacks=0, B_not_confirmed_by_A=True, missing_A_pin_unknown=True, privacy_queries_without_state=13/13, valid_after_rejection=13/13, corrupted_responses_rejected=5/5, poisoned_resends_blocked=5/5, cpu_rgb_error=1, alpha_error=0
+scope=history_and_strict_response_regression_on_F03_v3; runtime_fault_evidence=separate_f03_runtime_cases; general_migration_and_P4_signoff=unverified
+
+exit_code=0
+
+> python -B -m unittest discover -s tools -p test_command_result_codec.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.006s
+
+OK
+negative_response_variants=27
+
+exit_code=0
+
+> python -B -m unittest discover -s tools -p test_command_request_dispatch.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 0.011s
+
+OK
+
+exit_code=0
+
+> python -B -m unittest discover -s tools -p test_windows_pipe_identity.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+OK
+
+exit_code=0
+
+> python -B -m unittest discover -s tools -p test_restore_recovery_service.py
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.245s
+
+OK
+
+exit_code=0

@@ -1,0 +1,84 @@
+{
+  "width": 17,
+  "height": 9,
+  "format": "rgba8",
+  "source_srgb": true,
+  "filter_srgb": true,
+  "filters": 1,
+  "max_rgb": 1,
+  "max_alpha": 0,
+  "captures": [
+    {
+      "label": "baseline",
+      "revision": 0,
+      "updates": 0,
+      "gain": 1,
+      "filtered": true,
+      "unchanged_from": null
+    },
+    {
+      "label": "applied",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "filtered": true,
+      "unchanged_from": null
+    },
+    {
+      "label": "duplicate_rejected",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "filtered": true,
+      "unchanged_from": "applied"
+    },
+    {
+      "label": "unknown_before",
+      "revision": 0,
+      "updates": 1,
+      "gain": 1,
+      "filtered": false,
+      "unchanged_from": "baseline"
+    },
+    {
+      "label": "unknown_rejected",
+      "revision": 0,
+      "updates": 1,
+      "gain": 1,
+      "filtered": false,
+      "unchanged_from": "unknown_before"
+    },
+    {
+      "label": "returned",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "filtered": true,
+      "unchanged_from": "applied"
+    },
+    {
+      "label": "stale_rejected",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "filtered": true,
+      "unchanged_from": "returned"
+    },
+    {
+      "label": "rebound",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "filtered": true,
+      "unchanged_from": null
+    },
+    {
+      "label": "blocked",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "filtered": true,
+      "unchanged_from": "rebound"
+    }
+  ]
+}

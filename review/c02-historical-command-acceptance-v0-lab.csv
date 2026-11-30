@@ -1,0 +1,8 @@
+id,scenario,expected,formal_status
+HC01,A_confirmed_before_B,result_1_current_1,planned
+HC02,A_query_after_B_same_process,result_1_current_2,planned
+HC03,A_query_after_B_new_process,result_1_current_2,planned
+HC04,A_retry_after_B,no_rollback_or_reapply,planned
+HC05,B_query_with_only_A_proof,persistence_unconfirmed,planned
+HC06,A_missing_pin_after_B,historical_unconfirmed_not_inferred,planned
+HC07,A_wrong_hash,command_conflict,planned

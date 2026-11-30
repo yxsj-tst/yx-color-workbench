@@ -1,0 +1,9 @@
+id,primary_work_id,assessment,evidence,residual,formal_status
+CR01,P4-C01,lab_execution_vs_save_states_supported,docs/62-p4-settings-to-gpu-uniform.md;docs/64-p4-admission-gate-gpu-bridge.md;docs/65-p4-gpu-execution-failure-reconciliation.md;docs/67-p4-gpu-command-save-association.md;docs/70-p4-gpu-completion-response-loss.md,统一真实入口的正式accepted/wire语义由C02/C05复验,planned
+CR02,P4-C01,lab_command_save_restart_supported,docs/67-p4-gpu-command-save-association.md;docs/70-p4-gpu-completion-response-loss.md,完整生产身份/权限、跨机/断电不在本次签收范围,planned
+CR05,P4-C01,lab_missing_evidence_unknown_supported,docs/65-p4-gpu-execution-failure-reconciliation.md;docs/67-p4-gpu-command-save-association.md;docs/70-p4-gpu-completion-response-loss.md,生产会话/目录信任和持续运行重连在C02整合,planned
+CR06,P4-C01,lab_publication_failure_supported,docs/69-p4-gpu-completion-publication-failure.md,真实磁盘耗尽/断电/原OBS保存失败仍为公开限制,planned
+CR07,P4-C01,lab_historical_result_separation_supported,docs/68-p4-historical-result-current-observation.md,单历史记录与一次新编辑；生产历史保留/并发不扩入本轮,planned
+CR10,P4-C01,blocked_gate_policy_supported,docs/53-p4-resource-recovery-save-confirmation.md;docs/55-p4-completion-failure-and-response-loss.md;docs/67-p4-gpu-command-save-association.md;docs/68-p4-historical-result-current-observation.md;docs/69-p4-gpu-completion-publication-failure.md;docs/70-p4-gpu-completion-response-loss.md,正式执行端全局blocked守卫须在C02落到写入口,planned
+CR11,P4-C01,lab_post_success_delivery_loss_supported,docs/70-p4-gpu-completion-response-loss.md,生产传输丢响应/实际持续OBS重连由C02整合,planned
+CR17,P4-C01,no_approval_inference_policy_supported,docs/48-p4-command-result-interface-design.md;docs/53-p4-resource-recovery-save-confirmation.md;docs/67-p4-gpu-command-save-association.md;docs/70-p4-gpu-completion-response-loss.md,完整批准/交付UI归P5；保存成功不得自动批准仍为约束,planned

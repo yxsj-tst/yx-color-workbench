@@ -1,0 +1,44 @@
+{
+  "schema": "gpu-command-save-profile-v0-lab",
+  "formats": [
+    {
+      "id": "rgba8_srgb",
+      "format": "rgba8",
+      "source_srgb": true,
+      "filter_srgb": true,
+      "custom": true,
+      "allow_direct": false,
+      "filters": 1,
+      "width": 17,
+      "height": 9,
+      "alpha": "raw",
+      "max_rgb": 1,
+      "max_alpha": 0
+    },
+    {
+      "id": "rgba16f_raw",
+      "format": "rgba16f",
+      "source_srgb": false,
+      "filter_srgb": false,
+      "custom": true,
+      "allow_direct": false,
+      "filters": 1,
+      "width": 17,
+      "height": 9,
+      "alpha": "raw",
+      "max_rgb": 0,
+      "max_alpha": 0
+    }
+  ],
+  "cases": [
+    "success",
+    "missing_command",
+    "wrong_request_hash",
+    "wrong_command_id",
+    "wrong_result_revision",
+    "missing_completion"
+  ],
+  "gain": 0.5,
+  "base_revision": 0,
+  "result_revision": 1
+}

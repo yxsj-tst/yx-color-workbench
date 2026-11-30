@@ -1,0 +1,11 @@
+id,evidence_families,scoped_conclusion,references,retained_limit,review_status,formal_status
+CR01,cmd3;hist4,原生已更新/GPU已核验，保存状态仍unconfirmed,docs/78-c02-native-strict-command-and-volatile-receipts.md;docs/84-f01-persistent-historical-A-current-B.md,已有证据可复核；正式字段映射归F02,reviewed_with_limits,planned
+CR02,save3;hist4,完整身份/命令/hash/结果/保存证明/新进程像素一致,docs/79-c02-native-command-save-restart-confirmation.md;docs/84-f01-persistent-historical-A-current-B.md,作用域仅process_restart_readback,reviewed_with_limits,planned
+CR05,fault2;hist4,缺证据不补造命令；unknown/unconfirmed且无自动重放,docs/80-c02-completion-evidence-missing-and-mismatch.md;docs/84-f01-persistent-historical-A-current-B.md,saved_candidate自身不能被直接投影成accepted执行,reviewed_with_limits,planned
+CR06,pub1,发布异常保留已知结果；临时文件不算完成；发布器重试不再调色,docs/81-c02-completion-publication-failure.md,受信OSError hook，不宣称物理磁盘满/断电,reviewed_with_limits,planned
+CR07,hist4,持久确认A与较新B分离，旧A重试不回退B,docs/84-f01-persistent-historical-A-current-B.md,单A/单B实验，不宣称通用历史目录或迁移,reviewed_with_limits,planned
+CR08,cmd3;loss1;hist4,同语义重试/只读重连返回原结果，无再次update,docs/78-c02-native-strict-command-and-volatile-receipts.md;docs/83-f01-confirmation-response-loss-reconnect.md;docs/84-f01-persistent-historical-A-current-B.md,当前变更影响相关路径后在F06定向复验,reviewed_with_limits,planned
+CR09,cmd3;hist4,同ID异语义或摘要冲突不覆盖旧回执,docs/78-c02-native-strict-command-and-volatile-receipts.md;docs/84-f01-persistent-historical-A-current-B.md,查询隐私与严格消费归F02,reviewed_with_limits,planned
+CR10,save3;fault2;pub1;loss1;hist4,保存确认不自动产生许可；已测恢复上下文均blocked,docs/79-c02-native-command-save-restart-confirmation.md;docs/80-c02-completion-evidence-missing-and-mismatch.md;docs/81-c02-completion-publication-failure.md;docs/83-f01-confirmation-response-loss-reconnect.md;docs/84-f01-persistent-historical-A-current-B.md,不等于保存结果必须撤销本来已有的独立合法授权,reviewed_with_limits,planned
+CR11,loss1,真实未读/截断响应后新会话查询同一确认，无重放,docs/83-f01-confirmation-response-loss-reconnect.md,D60响应版本证据；最终消费路径确定后定向复验，不重复全部旧实验,reviewed_with_limits,planned
+CR17,contracts;current_source;existing_artifacts,只有明确技师确认创建批准点；保存/日志/完成证明不是批准或交付证据,contracts/checkpoint-undo-recovery-v0.json;contracts/neutral-start-field-control-v0.json;docs/48-p4-command-result-interface-design.md;review/f01-policy-artifact-audit-2026-11-30.json,静态策略与既有结果审查；产品审批/交付状态机未实现/未验证,reviewed_with_limits,planned

@@ -1,0 +1,7 @@
+{
+  "schema": "yx-color-workbench.appearance-blind-key.v0",
+  "hold_until_scoring_complete": true,
+  "candidate_A": "gamut-soft-a5/v0",
+  "candidate_B": "gamut-hard/v0",
+  "blind_seed_sha256": "3f97ede02dc46c6b1040ee535a4d85f63769836334506743ad2e896205392386"
+}

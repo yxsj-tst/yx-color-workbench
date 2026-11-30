@@ -1,0 +1,2 @@
+# Preserve raw source/evidence bytes and recognize Windows CRLF.
+* -text whitespace=cr-at-eol

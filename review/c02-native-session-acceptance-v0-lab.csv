@@ -1,0 +1,9 @@
+id,scenario,expected,formal_status
+SN01,default_blocked,blocked,planned
+SN02,claims_cannot_arm,invalid_frame,planned
+SN03,bad_magic,invalid_frame,planned
+SN04,native_registered_grant,applied,planned
+SN05,one_use_consumed,blocked,planned
+SN06,old_connection_lease,stale_session,planned
+SN07,reconnect_no_grant,blocked,planned
+SN08,query_cannot_arm,observation,planned

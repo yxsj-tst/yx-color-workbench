@@ -1,0 +1,62 @@
+{
+  "schema": "yx-color-workbench.synthetic-appearance-assets.v0",
+  "status": "synthetic_relative_comparison_not_final_appearance_evidence",
+  "dimensions": [
+    960,
+    540
+  ],
+  "logical_dimensions": [
+    240,
+    135
+  ],
+  "encoding": "8-bit full-range RGB PNG containing inverse-BT.1886 signal values",
+  "viewer_warning": "PNG viewer colour management and display calibration are not controlled",
+  "input_domain": {
+    "coloured_hlg_signal": "0_to_1",
+    "neutral_superwhite_signal": 1.1,
+    "limit_reason": "saturated_coloured_superwhite_at_target_peak_is_outside_gamut-hard-v0_defined_domain"
+  },
+  "charts": [
+    "hue-value",
+    "hue-saturation",
+    "patches"
+  ],
+  "assets": [
+    {
+      "chart_id": "hue-value",
+      "candidate": "A",
+      "path": "hue-value-candidate-a.png",
+      "sha256": "ce850df690852b824c8ebf6c67677f3c39096976a13fb5ce50eef64778fa5201"
+    },
+    {
+      "chart_id": "hue-value",
+      "candidate": "B",
+      "path": "hue-value-candidate-b.png",
+      "sha256": "52ab6d8449f0f3355b09e10f13c603016ae1f6b49b3a142b91eb96a31acf7658"
+    },
+    {
+      "chart_id": "hue-saturation",
+      "candidate": "A",
+      "path": "hue-saturation-candidate-a.png",
+      "sha256": "8e82d277e987cbda547a1c132e95544e9168254153cba017c62a3bff1907c3e3"
+    },
+    {
+      "chart_id": "hue-saturation",
+      "candidate": "B",
+      "path": "hue-saturation-candidate-b.png",
+      "sha256": "b34edb590043d2c09ce983511458266f0ea7797bcdb743b13952fb82edebf30e"
+    },
+    {
+      "chart_id": "patches",
+      "candidate": "A",
+      "path": "patches-candidate-a.png",
+      "sha256": "55cccea5b1eb17e0f8dea3d69592048b6ffbfa1c989bd1516ab69b9ea290241b"
+    },
+    {
+      "chart_id": "patches",
+      "candidate": "B",
+      "path": "patches-candidate-b.png",
+      "sha256": "1ada0fcd5aae3916cc17b77d96bd662b7efff356aa07935992d19de526b0c164"
+    }
+  ]
+}

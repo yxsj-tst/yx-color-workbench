@@ -1,0 +1,62 @@
+{
+  "schema": "gpu-completion-response-loss-profile-v0-lab",
+  "formats": [
+    {
+      "id": "rgba8_srgb",
+      "format": "rgba8",
+      "source_srgb": true,
+      "filter_srgb": true,
+      "custom": true,
+      "allow_direct": false,
+      "filters": 1,
+      "width": 17,
+      "height": 9,
+      "alpha": "raw",
+      "max_rgb": 1,
+      "max_alpha": 0
+    },
+    {
+      "id": "rgba16f_raw",
+      "format": "rgba16f",
+      "source_srgb": false,
+      "filter_srgb": false,
+      "custom": true,
+      "allow_direct": false,
+      "filters": 1,
+      "width": 17,
+      "height": 9,
+      "alpha": "raw",
+      "max_rgb": 0,
+      "max_alpha": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "normal",
+      "delivery": "normal",
+      "final": "save_confirmed_process_restart"
+    },
+    {
+      "id": "lost_response",
+      "delivery": "drop",
+      "final": "save_confirmed_process_restart"
+    },
+    {
+      "id": "truncated_response",
+      "delivery": "truncate",
+      "final": "save_confirmed_process_restart"
+    },
+    {
+      "id": "wrong_query_hash_then_correct",
+      "delivery": "drop",
+      "bad_first_query": true,
+      "final": "save_confirmed_process_restart"
+    },
+    {
+      "id": "completion_missing_after_loss",
+      "delivery": "drop",
+      "hide_completion": true,
+      "final": "unknown"
+    }
+  ]
+}

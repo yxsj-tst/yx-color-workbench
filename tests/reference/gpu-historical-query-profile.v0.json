@@ -1,0 +1,67 @@
+{
+  "schema": "gpu-historical-query-profile-v0-lab",
+  "formats": [
+    {
+      "id": "rgba8_srgb",
+      "format": "rgba8",
+      "source_srgb": true,
+      "filter_srgb": true,
+      "custom": true,
+      "allow_direct": false,
+      "filters": 1,
+      "width": 17,
+      "height": 9,
+      "alpha": "raw",
+      "max_rgb": 1,
+      "max_alpha": 0
+    },
+    {
+      "id": "rgba16f_raw",
+      "format": "rgba16f",
+      "source_srgb": false,
+      "filter_srgb": false,
+      "custom": true,
+      "allow_direct": false,
+      "filters": 1,
+      "width": 17,
+      "height": 9,
+      "alpha": "raw",
+      "max_rgb": 0,
+      "max_alpha": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "newer_edit",
+      "new_value": 25,
+      "history_valid": true,
+      "query_valid": true
+    },
+    {
+      "id": "same_gain_new_revision",
+      "new_value": 50,
+      "history_valid": true,
+      "query_valid": true
+    },
+    {
+      "id": "invalid_history_completion",
+      "new_value": 25,
+      "history_valid": false,
+      "query_valid": true
+    },
+    {
+      "id": "invalid_history_index",
+      "new_value": 25,
+      "history_valid": false,
+      "query_valid": true
+    },
+    {
+      "id": "wrong_query_hash",
+      "new_value": 25,
+      "history_valid": true,
+      "query_valid": false
+    }
+  ],
+  "historical_revision": 1,
+  "current_revision": 2
+}

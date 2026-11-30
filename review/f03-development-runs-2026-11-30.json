@@ -1,0 +1,22 @@
+{
+  "final_runtime": "r3",
+  "final_regression": "f3",
+  "excluded_development_runs": [
+    {
+      "run": "r1",
+      "version": "30",
+      "reason": "driver pipe path escaping error; no connected runtime case or pipe_created event",
+      "cleanup": "verified exact private process identity and HWND; normal WM_CLOSE; no force kill",
+      "exit_code": "not_recorded"
+    },
+    {
+      "run": "r2",
+      "versions": [
+        "30",
+        "33"
+      ],
+      "reason": "pre_event_epoch_development_binary; superseded_by_ABA_and_event_epoch_r3"
+    }
+  ],
+  "preserve_original_artifacts": true
+}

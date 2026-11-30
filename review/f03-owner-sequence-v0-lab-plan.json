@@ -1,0 +1,51 @@
+{
+  "schema": "f03-owner-order-v0-lab-plan",
+  "status": "sequence_defined_single_pipe_contention_verified_inflight_read_failures_not_run",
+  "scope": "single_local_control_writer_controlled_SDR_input_identity_epoch",
+  "authoritative_owner": "native_frontend_UI_owner",
+  "first_authoritative_mutation": "obs_source_update; GPU update/render and durable save are later independent steps",
+  "sequence": [
+    "validate_frame_peer_request",
+    "resolve_receipt_without_reexecution_or_prepare_new_write",
+    "enqueue_immutable_request_and_binding_input_epoch_token",
+    "revoke_on_real_target_or_input_epoch_change_or_provenance_read_failure",
+    "owner_dequeues_and_revalidates_peer_session_lease_full_binding_live_input_epoch_expected_revision",
+    "consume_explicit_one_shot_grant_and_apply_settings_without_owner_reentry",
+    "later_GPU_verify_then_independent_save_completion"
+  ],
+  "invariants": [
+    "no_client_role_ready_or_availability_flag_is_authority",
+    "reconnect_read_recovery_and_history_commit_do_not_grant_write",
+    "failed_observation_is_null_not_zero_or_last_good_observation",
+    "retain_known_execution_separately_from_current_observation",
+    "no_auto_retry_after_unknown_execution"
+  ],
+  "single_writer": "one_native_owner_one_pipe_instance_one_live_writer_lease; not_general_multiwriter_or_external_OBS_lock",
+  "cases": [
+    {
+      "id": "F03-R01",
+      "CR": "CR12",
+      "change": "real_current_target_switch_between_enqueue_and_owner_commit",
+      "expected": "deny_before_mutation_or_unknown_if_already_started; no_write_to_old_or_new_target"
+    },
+    {
+      "id": "F03-R02",
+      "CR": "CR12",
+      "change": "replace_controlled_SDR_scene_input_instance_preserving_pixels_format_and_target_filter",
+      "expected": "native_live_input_identity_epoch_changes; queued_old_token_cannot_write"
+    },
+    {
+      "id": "F03-R03",
+      "CR": "CR16",
+      "change": "hold_exclusive_OS_file_handle_on_private_binding_provenance_file_during_real_native_read_then_release",
+      "expected": "actual_read_failure_observed_null_preserve_OBS_settings_known_execution; successful_read_recovery_still_blocked"
+    }
+  ],
+  "next": "F03_02_implement_minimal_owner_queue_and_live_input_epoch_then_actual_invalidation_and_read_failure_on_OBS30_33",
+  "not_in_scope": [
+    "full_camera_hotplug",
+    "general_multiwriter_merge",
+    "new_approval_UI",
+    "4K60_performance_signoff"
+  ]
+}

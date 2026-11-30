@@ -1,0 +1,11 @@
+id,scenario,expected,expected_update_calls,status
+WB01,exact_binding,apply,1,planned
+WB02,missing_anchor,no_mutation,0,planned
+WB03,malformed_anchor,no_mutation,0,planned
+WB04,changed_anchor,no_mutation,0,planned
+WB05,missing_product_id,no_mutation,0,planned
+WB06,duplicate_same_id,no_mutation,0,planned
+WB07,duplicate_distinct_ids,no_mutation,0,planned
+WB08,wrong_source,no_mutation,0,planned
+WB09,frontend_context_unavailable,no_mutation,0,planned
+WB10,query_missing_id_no_repair,no_mutation,0,planned

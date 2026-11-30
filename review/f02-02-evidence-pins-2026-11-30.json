@@ -1,0 +1,7 @@
+{
+  "tools/verify_c02_query_boundary_evidence.py": "13860e256eaf7c8d80cdf7a10b210c66bacf2ada4748e73c27e4ea1870e40883",
+  "review/f02-02-verification-2026-11-30.txt": "71f1e8119da787e96dcfa7fded7377772bb912c3c2a464f10d920b83c062985d",
+  "review/f02-02-boundary-and-admission-audit-2026-11-30.json": "705e108ee7301fcd4a23cbe69337c39b37675baa3362c9c105283e24a27cded2",
+  "review/runtime-private/c02-query-boundary-gpu-30-q1/result.json": "a80d258da43210b14bdf18e533e2d09e14c5dfb838ac1f4038068f9ad27d3811",
+  "review/runtime-private/c02-query-boundary-gpu-33-q1/result.json": "70acafb1775b7a77ecd90263e5272726f045b7ebb1b90a62e6e58686e06d5395"
+}

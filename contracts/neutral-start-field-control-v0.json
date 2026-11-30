@@ -1,0 +1,147 @@
+{
+  "schema": "yx-color-workbench.neutral-start-field-control.v0",
+  "status": "planning_contract_not_runtime_implementation",
+  "principles": {
+    "person_appearance_decided_on_site": true,
+    "no_fixed_skin_look": true,
+    "no_silent_input_inference": true,
+    "connect_does_not_mutate_live_picture": true,
+    "close_or_disconnect_preserves_live_state": true,
+    "unknown_input_uses_technical_bypass": true,
+    "customer_has_restricted_recovery_not_full_grading": true
+  },
+  "roles": {
+    "system": {
+      "permissions": ["observe_signal", "validate_contract", "apply_confirmed_commands", "report_fault", "create_restore_point"]
+    },
+    "technician": {
+      "permissions": ["confirm_input_interpretation", "create_checkpoint", "adjust_live", "compare", "revert_working_change", "confirm_field_state", "create_delivery_backup", "restore_delivery_backup"]
+    },
+    "customer": {
+      "permissions": ["view_delivery_status", "create_delivery_backup", "restore_delivery_backup"]
+    }
+  },
+  "pipeline_stages": [
+    {
+      "id": "source_observation",
+      "owner": "system",
+      "default_mode": "read_only_unknown_allowed",
+      "mutable_by": []
+    },
+    {
+      "id": "input_interpretation",
+      "owner": "technician",
+      "default_mode": "unconfirmed",
+      "mutable_by": ["technician"],
+      "automatic_inference_can_apply": false
+    },
+    {
+      "id": "technical_normalization",
+      "owner": "system",
+      "default_mode": "bypass_until_input_confirmed",
+      "mutable_by": [],
+      "algorithm_selected_by_confirmed_input_profile": true
+    },
+    {
+      "id": "primary_field_adjustment",
+      "owner": "technician",
+      "default_mode": "identity",
+      "mutable_by": ["technician"]
+    },
+    {
+      "id": "secondary_field_adjustment",
+      "owner": "technician",
+      "default_mode": "bypass",
+      "mutable_by": ["technician"]
+    },
+    {
+      "id": "creative_lut_or_look",
+      "owner": "technician",
+      "default_mode": "bypass",
+      "mutable_by": ["technician"]
+    },
+    {
+      "id": "output_transform",
+      "owner": "system",
+      "default_mode": "SDR_Rec709",
+      "mutable_by": [],
+      "locked_for_first_release": true
+    },
+    {
+      "id": "live_output",
+      "owner": "system",
+      "default_mode": "last_valid_state",
+      "mutable_by": []
+    }
+  ],
+  "forbidden_automatic_behaviors": [
+    "infer_log_or_hlg_from_camera_model_only",
+    "apply_skin_beautification",
+    "apply_creative_lut",
+    "reset_live_state_on_connect",
+    "reset_live_state_on_close",
+    "copy_grade_to_different_source_identity",
+    "restore_without_pre_restore_checkpoint",
+    "persist_unconfirmed_preview_as_approved"
+  ],
+  "workspace_states": [
+    "disconnected",
+    "connected_unconfirmed",
+    "neutral_ready",
+    "adjusting_live",
+    "confirmed",
+    "faulted"
+  ],
+  "transitions": [
+    {"action": "connect", "from": ["disconnected"], "to": "connected_unconfirmed", "live_picture_effect": "none"},
+    {"action": "read_existing_state", "from": ["connected_unconfirmed"], "to": "connected_unconfirmed", "live_picture_effect": "none"},
+    {"action": "confirm_input", "from": ["connected_unconfirmed"], "to": "neutral_ready", "requires": ["input_interpretation", "pre_change_checkpoint"]},
+    {"action": "begin_adjustment", "from": ["neutral_ready", "confirmed"], "to": "adjusting_live", "requires": ["working_checkpoint"]},
+    {"action": "confirm_adjustment", "from": ["adjusting_live"], "to": "confirmed", "creates": ["approved_checkpoint"]},
+    {"action": "revert_working_change", "from": ["adjusting_live"], "to": "confirmed_or_neutral_ready", "restores": "working_checkpoint"},
+    {"action": "input_semantics_changed", "from": ["neutral_ready", "adjusting_live", "confirmed"], "to": "connected_unconfirmed", "live_picture_effect": "preserve_last_valid_and_block_writes_until_reconfirmed"},
+    {"action": "close_workbench", "from": ["connected_unconfirmed", "neutral_ready", "adjusting_live", "confirmed", "faulted"], "to": "disconnected", "live_picture_effect": "preserve_last_valid"},
+    {"action": "disconnect", "from": ["connected_unconfirmed", "neutral_ready", "adjusting_live", "confirmed", "faulted"], "to": "disconnected", "live_picture_effect": "preserve_last_valid"},
+    {"action": "render_fault", "from": ["neutral_ready", "adjusting_live", "confirmed"], "to": "faulted", "live_picture_effect": "bypass_to_original_input_and_report"}
+  ],
+  "state_ownership": {
+    "observed_signal_metadata": "system_read_only",
+    "input_interpretation": "technician_confirmed",
+    "live_state": "obs_side_last_valid",
+    "working_checkpoint": "workbench_session",
+    "approved_checkpoint": "technician_confirmed",
+    "delivery_backup": "customer_recoverable_system_validated"
+  },
+  "delivery_backup": {
+    "required_fields": [
+      "contract_schema_version",
+      "parameter_schema_version",
+      "created_at",
+      "source_identity",
+      "filter_identity",
+      "input_interpretation",
+      "output_profile",
+      "algorithm_identities",
+      "field_adjustments",
+      "approved_checkpoint_revision",
+      "application_version",
+      "plugin_version",
+      "resource_hashes",
+      "compatibility_manifest",
+      "checksum"
+    ],
+    "forbidden_fields": ["stream_key", "account_credentials", "raw_video_frames", "unrelated_obs_configuration"],
+    "restore_sequence": ["inspect", "validate_compatibility", "show_diff", "create_restore_point", "atomic_apply", "post_verify"],
+    "failure_behavior": "leave_live_state_unchanged_and_report"
+  },
+  "acceptance_scenarios": [
+    "new_rec709_room_starts_unconfirmed_then_reaches_identity_neutral",
+    "hlg_transform_applies_only_after_explicit_profile_confirmation",
+    "wrong_profile_can_revert_to_pre_change_checkpoint",
+    "closing_workbench_does_not_change_obs_output",
+    "reconnect_reads_existing_live_state_without_reset",
+    "customer_restore_creates_restore_point_and_is_atomic",
+    "different_source_identity_does_not_inherit_grade_silently",
+    "future_second_camera_has_independent_input_interpretation_and_field_state"
+  ]
+}

@@ -1,0 +1,54 @@
+2026-11-30 static review only
+
+PowerShell reproduction (repo root):
+@'
+from pathlib import Path
+import csv,json,hashlib
+from collections import Counter
+read=lambda name:list(csv.DictReader(Path(name).open(encoding='utf-8')))
+base={r['id']:r for r in read('review/p4-command-result-acceptance.csv')}
+audit=read('review/p4-finite-command-audit-after-f01-2026-11-30.csv')
+work=read('review/p4-finite-closeout-work-after-f01-2026-11-30.csv')
+coverage=read('review/f01-evidence-consolidation-2026-11-30.csv')
+assert len(audit)==18 and len(work)==6 and len(coverage)==10
+assert Counter(r['review_class'] for r in audit)==dict(ready_for_consolidated_review=12,execution_gap=6)
+assert set(r['id'] for r in coverage)==set(work[0]['command_ids'].split(';'))
+for r in audit:
+ assert r['scenario']==base[r['id']]['scenario'] and r['expected']==base[r['id']]['expected'] and r['formal_status']==base[r['id']]['status']=='planned'
+ for path in r['evidence'].split(';'):assert Path(path).is_file(),path
+for r in coverage:
+ assert r['formal_status']=='planned'
+ for path in r['references'].split(';'):assert Path(path).is_file(),path
+assigned=[c for r in work[:3] for c in r['command_ids'].split(';')]
+assert len(assigned)==len(set(assigned))==18 and set(assigned)==set(base)
+assert work[0]['status']=='reviewed_pending_F02_F06'
+for i,r in enumerate(work):assert all(d in {p['id'] for p in work[:i]} for d in r['dependency'].split(';') if d)
+for path,pin in json.loads(Path('review/p4-finite-review-input-pins-2026-11-30.json').read_text()).items():assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==pin,path
+policy=json.loads(Path('review/f01-policy-artifact-audit-2026-11-30.json').read_text());replies=confirmed=0
+for name,pin in policy['manifest_sha256'].items():
+ manifest=Path(name);assert hashlib.sha256(manifest.read_bytes()).hexdigest()==pin
+ r=json.loads(manifest.read_text());folder=manifest.parent
+ for f,h in r.get('sources',r.get('source_files',{})).items():assert hashlib.sha256((Path('tools')/f).read_bytes()).hexdigest()==h,f
+ for f,h in r.get('files',{}).items():assert hashlib.sha256((folder/f).read_bytes()).hexdigest()==h,f
+ paths=[folder/x['name']/'transcript.json' for x in r['phases']] if 'phases' in r else [folder/'transcript.json']
+ for file in paths:
+  for item in json.loads(file.read_text()):
+   reply=item.get('reply')
+   if not reply:continue
+   replies+=1
+   if reply.get('receipt',{}).get('persistence_status')=='save_confirmed_process_restart':assert reply['write_permit'] is False;confirmed+=1
+assert replies==policy['native_replies']==286 and confirmed==policy['confirmed_native_replies']==60
+assert policy['blocked_nonreplay_reports']==58 and policy['approval_claims_in_native_replies']==0 and not policy['production_approval_state_machine_verified']
+assert len(set(policy['versions'].values()))==3
+assert len(read('review/f01-result-policy-projection-2026-11-30.csv'))==8
+print('f01_review_check: scoped_items=10, policy_projection_cases=8, existing_manifests=12, component_versions=3')
+print('policy_artifact_check: original_runtime_replies=286, confirmed_replies_still_no_write_permit=60, blocked_nonreplay_reports=58, approval_claims=0')
+print('closeout_check: batches=6, review_ready=12, execution_gaps=6, formal_passes=0, original_inputs_and_frozen_contracts=unchanged')
+print('scope_check: runtime_tests=not_run, OBS_launches=0, production_approval_state_machine=not_implemented_or_verified, next=F02_01')
+'@ | python -B -
+
+Actual output:
+f01_review_check: scoped_items=10, policy_projection_cases=8, existing_manifests=12, component_versions=3
+policy_artifact_check: original_runtime_replies=286, confirmed_replies_still_no_write_permit=60, blocked_nonreplay_reports=58, approval_claims=0
+closeout_check: batches=6, review_ready=12, execution_gaps=6, formal_passes=0, original_inputs_and_frozen_contracts=unchanged
+scope_check: runtime_tests=not_run, OBS_launches=0, production_approval_state_machine=not_implemented_or_verified, next=F02_01

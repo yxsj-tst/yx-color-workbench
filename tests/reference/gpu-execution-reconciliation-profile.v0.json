@@ -1,0 +1,92 @@
+{
+  "schema": "yx-color-workbench.gpu-execution-reconciliation.v0-lab",
+  "formats": [
+    {
+      "id": "rgba8_srgb",
+      "format": "rgba8",
+      "source_srgb": true,
+      "filter_srgb": true,
+      "custom": true,
+      "allow_direct": false,
+      "filters": 1,
+      "width": 17,
+      "height": 9,
+      "alpha": "raw",
+      "max_rgb": 1,
+      "max_alpha": 0
+    },
+    {
+      "id": "rgba16f_raw",
+      "format": "rgba16f",
+      "source_srgb": false,
+      "filter_srgb": false,
+      "custom": true,
+      "allow_direct": false,
+      "filters": 1,
+      "width": 17,
+      "height": 9,
+      "alpha": "raw",
+      "max_rgb": 0,
+      "max_alpha": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "healthy",
+      "fault": 0,
+      "final": "observed_applied",
+      "queries": 2
+    },
+    {
+      "id": "before_update_failure",
+      "fault": 1,
+      "final": "not_executed",
+      "queries": 2
+    },
+    {
+      "id": "lost_ack_after_apply",
+      "fault": 2,
+      "final": "observed_applied",
+      "queries": 2
+    },
+    {
+      "id": "lost_command_receipt",
+      "fault": 3,
+      "final": "unknown",
+      "queries": 2
+    },
+    {
+      "id": "malformed_ack",
+      "fault": 4,
+      "final": "observed_applied",
+      "queries": 2
+    },
+    {
+      "id": "exit_after_apply",
+      "fault": 5,
+      "final": "unknown",
+      "queries": 0
+    },
+    {
+      "id": "exit_before_update",
+      "fault": 6,
+      "final": "unknown",
+      "queries": 0
+    },
+    {
+      "id": "lost_ack_before_update",
+      "fault": 7,
+      "final": "not_executed",
+      "queries": 2
+    },
+    {
+      "id": "wrong_query_hash_then_correct",
+      "fault": 2,
+      "final": "observed_applied",
+      "queries": 2,
+      "bad_first_query": true
+    }
+  ],
+  "expected_gain": 0.5,
+  "expected_queries_per_version": 28
+}

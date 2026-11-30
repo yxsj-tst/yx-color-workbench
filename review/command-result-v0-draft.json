@@ -1,0 +1,52 @@
+{
+  "schema": "yx-color-workbench.command-result-design.v0-draft",
+  "status": "draft_response_codec_and_isolated_adapter_implemented",
+  "implementation_scope": "strict_recovery_response_codec_and_probe_file_adapter_not_production_ipc",
+  "response_schema": "yx-color-workbench.command-result.v0-draft",
+  "binding_fields": ["installation_id", "obs_context_id", "obs_source_uuid", "filter_instance_id"],
+  "request_operations": ["submit", "query"],
+  "request_statuses": ["handled", "rejected"],
+  "outcomes": ["accepted", "committed", "rejected", "unknown"],
+  "execution_statuses": ["accepted", "rejected", "unknown"],
+  "persistence_statuses": ["pending", "confirmed", "unknown", "not_applicable"],
+  "persistence_scopes": ["none", "process_restart_readback"],
+  "write_gates": ["blocked", "ready"],
+  "result_fields": ["schema", "operation", "request_id", "command_id", "requested_binding", "request_status", "outcome", "execution_status", "persistence_status", "persistence_scope", "reason", "request_hash", "result", "observed", "write_gate"],
+  "result_snapshot_fields": ["revision", "state_hash"],
+  "observation_fields": ["verified_binding", "revision", "state_hash", "input_semantics_hash", "observation_id"],
+  "invariants": [
+    "query_never_mutates_or_creates_completion_records",
+    "request_rejection_is_not_proof_prior_command_rejected",
+    "missing_receipt_is_not_proof_never_executed",
+    "historical_result_revision_does_not_replace_observed_revision",
+    "committed_requires_execution_accepted_and_persistence_confirmed",
+    "accepted_requires_execution_accepted_and_persistence_pending",
+    "rejected_requires_verified_submit_rejection_before_mutation",
+    "known_acceptance_survives_persistence_unknown_in_the_response",
+    "committed_does_not_grant_write_authority_or_approve_picture",
+    "same_command_id_with_different_semantic_request_is_rejected",
+    "request_hash_covers_full_binding_input_compatibility_base_and_payload",
+    "unknown_never_authorizes_automatic_resubmission_or_compensation"
+  ],
+  "prototype_mappings": [
+    {"event": "accepted_pending_persistence", "operation": "submit", "request_status": "handled", "outcome": "accepted", "execution_status": "accepted", "persistence_status": "pending", "scope": "none", "reason": "awaiting_save_confirmation"},
+    {"event": "committed_unconfirmed", "operation": "query", "request_status": "handled", "outcome": "committed", "execution_status": "accepted", "persistence_status": "confirmed", "scope": "process_restart_readback", "reason": "completion_verified"},
+    {"event": "completion_record_failed", "operation": "submit", "request_status": "handled", "outcome": "unknown", "execution_status": "accepted", "persistence_status": "unknown", "scope": "none", "reason": "completion_record_unavailable"},
+    {"event": "persistence_unknown", "operation": "submit", "request_status": "handled", "outcome": "unknown", "execution_status": "accepted", "persistence_status": "unknown", "scope": "none", "reason": "save_confirmation_unavailable"},
+    {"event": "saved_no_completion_record", "operation": "query", "request_status": "handled", "outcome": "unknown", "execution_status": "accepted", "persistence_status": "unknown", "scope": "none", "reason": "saved_state_without_completion_record"},
+    {"event": "pre_state_no_durable_ack", "operation": "query", "request_status": "handled", "outcome": "unknown", "execution_status": "unknown", "persistence_status": "unknown", "scope": "none", "reason": "no_durable_execution_evidence"},
+    {"event": "identity_mismatch", "operation": "query", "request_status": "rejected", "outcome": "unknown", "execution_status": "unknown", "persistence_status": "unknown", "scope": "none", "reason": "identity_mismatch"},
+    {"event": "restore_incomplete_or_divergent", "operation": "query", "request_status": "handled", "outcome": "unknown", "execution_status": "unknown", "persistence_status": "unknown", "scope": "none", "reason": "evidence_incomplete_or_divergent"},
+    {"event": "disk_live_mismatch", "operation": "query", "request_status": "handled", "outcome": "unknown", "execution_status": "unknown", "persistence_status": "unknown", "scope": "none", "reason": "saved_live_state_divergence"},
+    {"event": "invalid_completion_record", "operation": "query", "request_status": "handled", "outcome": "unknown", "execution_status": "unknown", "persistence_status": "unknown", "scope": "none", "reason": "invalid_completion_evidence"}
+  ],
+  "example_cases": [
+    {"id": "EX01", "meaning": "runtime_acceptance_only", "operation": "submit", "request_status": "handled", "outcome": "accepted", "execution_status": "accepted", "persistence_status": "pending", "scope": "none", "result_revision": 3, "observed_revision": 3, "write_gate": "blocked"},
+    {"id": "EX02", "meaning": "saved_completion", "operation": "query", "request_status": "handled", "outcome": "committed", "execution_status": "accepted", "persistence_status": "confirmed", "scope": "process_restart_readback", "result_revision": 3, "observed_revision": 3, "write_gate": "blocked"},
+    {"id": "EX03", "meaning": "historical_ack_after_later_edit", "operation": "query", "request_status": "handled", "outcome": "committed", "execution_status": "accepted", "persistence_status": "confirmed", "scope": "process_restart_readback", "result_revision": 3, "observed_revision": 4, "write_gate": "blocked"},
+    {"id": "EX04", "meaning": "known_execution_but_record_failure", "operation": "submit", "request_status": "handled", "outcome": "unknown", "execution_status": "accepted", "persistence_status": "unknown", "scope": "none", "result_revision": 3, "observed_revision": 3, "write_gate": "blocked"},
+    {"id": "EX05", "meaning": "loaded_old_state_without_receipt", "operation": "query", "request_status": "handled", "outcome": "unknown", "execution_status": "unknown", "persistence_status": "unknown", "scope": "none", "result_revision": null, "observed_revision": 2, "write_gate": "blocked"},
+    {"id": "EX06", "meaning": "query_rejected_for_foreign_identity", "operation": "query", "request_status": "rejected", "outcome": "unknown", "execution_status": "unknown", "persistence_status": "unknown", "scope": "none", "result_revision": null, "observed_revision": null, "write_gate": "blocked"},
+    {"id": "EX07", "meaning": "verified_pre_mutation_submit_rejection", "operation": "submit", "request_status": "rejected", "outcome": "rejected", "execution_status": "rejected", "persistence_status": "not_applicable", "scope": "none", "result_revision": null, "observed_revision": 2, "write_gate": "blocked"}
+  ]
+}

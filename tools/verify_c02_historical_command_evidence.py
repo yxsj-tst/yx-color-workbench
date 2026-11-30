@@ -1,0 +1,77 @@
+"""Offline proof: immutable committed A is distinct from current newer B."""
+import argparse,csv,hashlib,json,struct,uuid
+from pathlib import Path
+import command_request_codec as request
+from run_context_gate_probe import ROOT,digest,load
+from verify_gpu_settings_chain_evidence import pixel_errors
+REPO=Path(__file__).resolve().parents[1]
+def canonical(v):return json.dumps(v,sort_keys=True,separators=(',',':')).encode()
+def sha(v):return hashlib.sha256(v).hexdigest()
+def state_hash(m,revision,value):return sha(b'native-command-state-v0-lab\n'+canonical(dict(binding=m['requested_binding'],input_semantics_hash=m['input_semantics_hash'],result_revision=revision,result_value=value)))
+def events(file):
+ text=file.read_text(encoding='utf-8-sig');decoder=json.JSONDecoder();rows=[]
+ while text.strip():
+  text=text.lstrip();r,n=decoder.raw_decode(text);rows.append(r);text=text[n:]
+ return rows
+
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--run',required=True);a=p.parse_args();assert a.run.isalnum()
+ for version in ('30','33'):
+  root=ROOT/f'c02-historical-command-gpu-{version}-{a.run}';r=load(root/'result.json');host=ROOT if version=='30' else ROOT/'obs-33.0.3';phases=r['phases'];assert len(phases)==len({x['pid'] for x in phases})==6 and r['actual_updates']==2
+  table=REPO/'review/c02-historical-command-acceptance-v0-lab.csv';assert r['table_sha256']==digest(table) and len(list(csv.DictReader(table.open(encoding='utf-8'))))==7
+  assert r['dll_sha256']==digest(ROOT/'c02-historical-command-gpu.dll') and r['obs_dll_sha256']==digest(host/'bin/64bit/obs.dll') and r['frontend_dll_sha256']==digest(host/'bin/64bit/obs-frontend-api.dll')
+  for f,h in r['files'].items():assert digest(root/f)==h,f
+  for f,h in r['sources'].items():assert digest(REPO/'tools'/f)==h,f
+  for f,h in r['effects'].items():assert digest(REPO/'tools'/f)==h,f
+  for f,h in r['protected_existing'].items():assert digest(Path(f))==h,f
+  A=load(root/'original-request.json');B=load(root/'request-B.json');request.validate(A);request.validate(B);assert A['requested_binding']==B['requested_binding'] and A['expected_revision']==0 and B['expected_revision']==1
+  fingerprints={A['command_id']:request.semantic_hash(A),B['command_id']:request.semantic_hash(B)};assert len(set(fingerprints.values()))==2;binding=A['requested_binding'];proof=load(root/'completion.json');reports=load(root/'reports.json');ticket=load(root/'ticket.json')
+  expected_result=dict(revision=1,value=11,state_hash=state_hash(A,1,11));assert proof==dict(schema='native-command-completion-v0-lab',binding=binding,command_id=A['command_id'],request_hash=fingerprints[A['command_id']],input_semantics_hash=A['input_semantics_hash'],result=expected_result,writer_pid=phases[0]['pid'],reader_pid=phases[1]['pid'],evidence_hashes=ticket['artifacts'],persistence_scope='process_restart_readback')
+  assert digest(root/'completion.json')==reports['completion_pin']==load(root/'A-proof-pin.json')['pin']==load(root/'A-proof-pin.json')['sha256'] and digest(root/'ticket.json')==reports['ticket_pin']
+  for f,h in proof['evidence_hashes'].items():assert digest(root/f)==h,f
+  assert reports['confirmed']['result']==expected_result and reports['confirmed']['status']=='save_confirmed_process_restart' and not reports['confirmed']['may_replay']
+  raw=(root/'input.bin').read_bytes();profile=dict(format='rgba8',filters=1,source_srgb=True,filter_srgb=True);captures=0;maximum=0;original_entry=None;B_entry=None;incarnations=[]
+  for i,phase in enumerate(phases):
+   target=root/phase['name'];rows=events(target/'events.json');ui=[x for x in rows if x['kind']!='gpu_capture'];gpu=[x for x in rows if x['kind']=='gpu_capture'];transcript=load(target/'transcript.json');hellos=load(target/'hellos.json');updates=1 if i in (0,3) else 0
+   assert phase['exit_code']==0 and phase['updates']==updates and phase['read_only']==(i not in (0,3)) and rows[-1]['kind']=='module_unload' and not any(x['kind']=='check_FAIL' for x in rows)
+   assert {x['pid'] for x in rows}=={phase['pid']} and len({x['thread'] for x in ui})==1
+   assert next(x['detail'] for x in ui if x['kind']=='module_load').startswith('30.0.0' if version=='30' else '33.0.3')
+   deployed=host/('obs-plugins/64bit/c02-historical-command-gpu.dll' if version=='30' else 'plugins/c02-historical-command-gpu/c02-historical-command-gpu.dll');assert Path(next(x['detail'] for x in ui if x['kind']=='loaded_binary')).resolve()==deployed.resolve() and digest(deployed)==r['dll_sha256']
+   policy=load(target/'policy.json');assert policy['read_only']==phase['read_only'];peers=[json.loads(x['detail']) for x in ui if x['kind']=='peer_verified'];assert len(peers)==(2 if updates else 1)
+   for peer in peers:assert all(peer[k]==policy['expected_peer'][k] for k in peer if k!='image_path') and peer['image_path'].casefold()==policy['expected_peer']['image_path']
+   assert [h['write_permit'] for h in hellos]==([False,True] if updates else [False]);uuid.UUID(hellos[0]['server_incarnation']);incarnations.append(hellos[0]['server_incarnation'])
+   assert sum(x['kind']=='session_request' and x['detail'].endswith(';executed') for x in ui)==updates
+   assert len(transcript)==[2,4,3,4,5,5][i] and len(gpu)==len(transcript)+1;previous=0
+   for j,frame in enumerate(gpu):
+    rev=(0 if j==0 else 1) if i==0 else 1 if i in (1,2) else (1 if j==0 else 2) if i==3 else 2;gain={0:1,1:.5,2:.25}[rev];local_updates=int(j>0) if updates else 0
+    assert frame['ok'] and frame['revision']==rev and frame['updates']==local_updates and frame['callbacks']==1+local_updates and frame['gain_code']==int(gain*100)
+    assert frame['frame_time']>previous and frame['input_frame_time']==frame['frame_time'] and frame['video_thread']!=frame['ui_thread'] and frame['filter_calls']==frame['filter_ends'] and frame['filter_calls']>0
+    actual=(target/(frame['label']+'-first.bin')).read_bytes();assert actual==(target/(frame['label']+'-repeat.bin')).read_bytes();error,alpha=pixel_errors(raw,actual,profile,dict(gains=[gain],enabled=True));assert error<=1 and alpha==0;maximum=max(maximum,error)
+    if rev==1:assert actual==(root/'writer/request-1-first.bin').read_bytes()
+    if rev==2:assert actual==(root/'writer_B/request-1-first.bin').read_bytes()
+    captures+=1;previous=frame['frame_time']
+   graph=load(target/'final.json');scene=next(s for s in graph['sources'] if s['uuid']==binding['obs_source_uuid']);filters=[f for f in scene['filters'] if f['id']=='c02-gpu-filter'];assert len(filters)==1 and filters[0]['uuid']!=binding['filter_instance_id'];assert filters[0]['settings']==dict(p4_filter_instance_id=binding['filter_instance_id'],lab_value=11 if i<3 else 33,lab_revision=1 if i<3 else 2)
+   journal=graph['modules']['yx_c02_command_journal'];assert journal['schema']=='native-command-journal-v1-lab';entry=journal['entries'][A['command_id']]
+   if i==0:original_entry=entry
+   assert entry==original_entry==dict(original_request=A,request_hash=fingerprints[A['command_id']],result_revision=1,result_value=11,result_state_hash=state_hash(A,1,11),writer_pid=phases[0]['pid'],writer_incarnation=incarnations[0])
+   if i>=3:
+    entryB=journal['entries'][B['command_id']]
+    assert entryB==dict(original_request=B,request_hash=fingerprints[B['command_id']],result_revision=2,result_value=33,result_state_hash=state_hash(B,2,33),writer_pid=phases[3]['pid'],writer_incarnation=incarnations[3])
+    assert journal['writer_pid']==phases[3]['pid'] and set(journal['entries'])=={A['command_id'],B['command_id']}
+   for j,item in enumerate(transcript,1):
+    packet=bytes.fromhex(item['raw']);magic,sid,gen,size=struct.unpack('<8s37sQI',packet[:57]);m=request.decode(packet[57:]);reply=item['reply'];assert magic==b'YXCS3B01' and size==len(packet)-57 and reply['request_id']==m['request_id'] and reply['updates']==updates and not reply['write_permit']
+    observed_revision=1 if i<3 else 2;assert reply['observed_revision']==observed_revision and reply['observed_value']==(11 if i<3 else 33)
+    if 'receipt' in reply:
+     result=reply['receipt'];is_A=m['command_id']==A['command_id'];expected_m=A if is_A else B;rr=1 if is_A else 2;rv=11 if is_A else 33;assert result['command_id']==expected_m['command_id'] and result['request_hash']==fingerprints[expected_m['command_id']] and result['result_revision']==rr and result['result_value']==rv and result['result_state_hash']==state_hash(expected_m,rr,rv) and result['gpu_verified']
+     confirmed=is_A and i in (2,3,4);assert result['persistence_status']==('save_confirmed_process_restart' if confirmed else 'unconfirmed')
+     if confirmed:assert result['gpu_verification_scope']=='pinned_original_result' and result['persistence_scope']=='process_restart_readback'
+     else:assert result['gpu_verification_scope']==('native_execution' if (i==0 or i==3) else 'current_loaded_state') and result['persistence_scope']=='none'
+   if i==3:assert [x['reply']['reason'] for x in transcript]==['executed','save_confirmed_process_restart','save_confirmed_process_restart','known_receipt']
+   if i==4:assert [x['reply']['reason'] for x in transcript]==['save_confirmed_process_restart','save_confirmed_process_restart','saved_candidate','command_conflict','blocked_readonly']
+   if i==5:
+    assert [x['reply']['reason'] for x in transcript]==['historical_unconfirmed','historical_unconfirmed','saved_candidate','command_conflict','blocked_readonly']
+    assert all('receipt' not in x['reply'] for x in transcript[:2]) and not policy['completion_pin']
+  assert len(set(incarnations))==6 and captures==29 and (root/'writer/request-1-first.bin').read_bytes()!=(root/'writer_B/request-1-first.bin').read_bytes()
+  print(f'history_evidence: obs={version}, native_processes=6/6, actual_updates=2, readonly_updates=0, pixel_captures=29/29, historical_result_revision=1, current_revision=2, A_proof_unchanged=True, A_retry_rollbacks=0, B_not_confirmed_by_A=True, missing_A_pin_unknown=True, cpu_rgb_error={maximum}, alpha_error=0')
+ print('scope=one_persistent_confirmed_A_after_one_newer_B_current_native_path; general_history_migration_full_response_validation_runtime_races_and_P4_completion=unverified')
+if __name__=='__main__':main()

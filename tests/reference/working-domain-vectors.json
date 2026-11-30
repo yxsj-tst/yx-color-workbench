@@ -1,0 +1,51 @@
+{
+  "schema": "yx-color-workbench.linear-primary-conversion.v1",
+  "status": "prototype_reference_vectors",
+  "working_space": "BT.2020-D65-scene-linear",
+  "matrix_convention": "row_major_matrix_times_rgb_column_vector",
+  "calculation": "RGB_to_XYZ_NPM_from_CIE_1931_xy_then_inverse_target_NPM_times_source_NPM",
+  "white_adaptation": "identity_only_for_D65_inputs_in_this_vector_set",
+  "clamp_policy": "none_at_primary_conversion_stage",
+  "tolerances": {"matrix_max_abs": 1e-12, "vector_max_abs": 1e-12},
+  "spaces": {
+    "BT.2020-D65": {
+      "primaries_xy": [[0.708, 0.292], [0.170, 0.797], [0.131, 0.046]],
+      "white_xy": [0.3127, 0.3290],
+      "to_working_matrix": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+    },
+    "BT.709-D65": {
+      "primaries_xy": [[0.640, 0.330], [0.300, 0.600], [0.150, 0.060]],
+      "white_xy": [0.3127, 0.3290],
+      "to_working_matrix": [[0.6274038959346989, 0.3292830383778837, 0.04331306568741722], [0.06909728935823205, 0.919540395075459, 0.01136231556630916], [0.016391438875150228, 0.08801330787722576, 0.8955952532476239]]
+    },
+    "S-Gamut3-D65": {
+      "primaries_xy": [[0.73000, 0.28000], [0.14000, 0.85500], [0.10000, -0.05000]],
+      "white_xy": [0.31270, 0.32900],
+      "to_working_matrix": [[1.1188568766742644, -0.05983193806122667, -0.05902493861303809], [-0.033120021894308974, 1.1857373958623254, -0.15261737396801617], [-0.008245240697972977, -0.02703789676382701, 1.0352831374618]]
+    },
+    "S-Gamut3.Cine-D65": {
+      "primaries_xy": [[0.76600, 0.27500], [0.22500, 0.80000], [0.08900, -0.08700]],
+      "white_xy": [0.31270, 0.32900],
+      "to_working_matrix": [[0.9600463438105838, 0.11953297884015629, -0.07957932265074102], [-0.052239479550917595, 1.2643057472387875, -0.21206626768786951], [-0.028840506704261026, -0.05952096816347166, 1.0883614748677324]]
+    }
+  },
+  "comparison_candidates": {
+    "ACEScg-AP1-ACES-white": {
+      "primaries_xy": [[0.713, 0.293], [0.165, 0.830], [0.128, 0.044]],
+      "white_xy": [0.32168, 0.33767],
+      "white_adaptation_required_from_D65": true,
+      "status": "comparison_only_not_current_working_space"
+    }
+  },
+  "vectors": [
+    {"id": "rec709.red_primary", "space": "BT.709-D65", "input_rgb": [1.0, 0.0, 0.0], "expected_working_rgb": [0.6274038959346989, 0.06909728935823205, 0.016391438875150228]},
+    {"id": "rec709.green_primary", "space": "BT.709-D65", "input_rgb": [0.0, 1.0, 0.0], "expected_working_rgb": [0.3292830383778837, 0.919540395075459, 0.08801330787722576]},
+    {"id": "rec709.blue_primary", "space": "BT.709-D65", "input_rgb": [0.0, 0.0, 1.0], "expected_working_rgb": [0.04331306568741722, 0.01136231556630916, 0.8955952532476239]},
+    {"id": "rec709.neutral18", "space": "BT.709-D65", "input_rgb": [0.18, 0.18, 0.18], "expected_working_rgb": [0.18, 0.18, 0.18]},
+    {"id": "sgamut3.mixed", "space": "S-Gamut3-D65", "input_rgb": [0.2, 0.5, 0.9], "expected_working_rgb": [0.14073296155250528, 0.4488890569810864, 0.9165868271941118]},
+    {"id": "sgamut3.neutral18", "space": "S-Gamut3-D65", "input_rgb": [0.18, 0.18, 0.18], "expected_working_rgb": [0.18, 0.18, 0.18]},
+    {"id": "sgamut3cine.mixed", "space": "S-Gamut3.Cine-D65", "input_rgb": [0.2, 0.5, 0.9], "expected_working_rgb": [0.18015436779652796, 0.4308453367901277, 0.9439967419583711]},
+    {"id": "sgamut3cine.neutral18", "space": "S-Gamut3.Cine-D65", "input_rgb": [0.18, 0.18, 0.18], "expected_working_rgb": [0.18, 0.18, 0.18]},
+    {"id": "bt2020.identity.negative_superrange", "space": "BT.2020-D65", "input_rgb": [-0.25, 1.25, 3.0], "expected_working_rgb": [-0.25, 1.25, 3.0], "flags": ["negative_component_preserved", "above_one_preserved"]}
+  ]
+}

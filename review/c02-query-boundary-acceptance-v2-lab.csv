@@ -1,0 +1,8 @@
+case,expected
+wrong_installation_id,query_rejected_no_state
+wrong_obs_context_id,query_rejected_no_state
+wrong_obs_source_uuid,query_rejected_no_state
+wrong_filter_instance_id,query_rejected_no_state
+wrong_hash_A,query_rejected_no_state
+wrong_hash_B,query_rejected_no_state
+unknown_command,query_rejected_no_state

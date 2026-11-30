@@ -1,0 +1,65 @@
+# P2 工作域与线性原色转换契约
+
+状态：原型计算契约草案；依据已批准的 ADR 0006 候选收敛到线性 BT.2020/D65，用于独立 CPU reference 验证。它不是最终画面外观或产品算法批准。
+
+## 本轮决定范围
+
+- 原型工作域采用 scene-linear BT.2020 primaries、D65 white、浮点 RGB。选择依据是此前端到端合成 reference 已输出 BT.2020 scene-linear RGB，且 BT.2020、BT.709 与 Sony S-Gamut3/S-Gamut3.Cine 均使用 D65；本段转换不需要白点适应。
+- 这只是共同计算坐标，不是 HDR 输出承诺，也不意味着所有相机信号已恢复为 scene-referred 光量。输入 transfer 解码和 HLG OOTF 等阶段需各自定义。
+- ACEScg/AP1 仅保留为可比较候选，不因旧项目用过它就默认继承。AP1 白点为 ACES white (0.32168, 0.33767)，与 D65 不同；切换候选会引入 chromatic adaptation 和不同工作域语义，需单独契约与向量。
+- 首版 SDR Rec.709 输出仍需后续独立定义 tone mapping、gamut mapping、显示编码和量化；本契约不把宽色域线性 RGB 直接裁切为 Rec.709。
+
+## 输入色度与矩阵
+
+色度采用 CIE 1931 xy。BT.2020、BT.709 坐标来自 ITU-R 建议；Sony 坐标来自 Sony Technical Summary。数值和固定矩阵保存在 [向量文件](../tests/reference/working-domain-vectors.json)。
+
+矩阵建立方式（SMPTE RP 177 的 RGB-to-XYZ normalized primary matrix 思路）：对每个 primary `(x,y)` 建列向量 `(x/y, 1, (1-x-y)/y)`；由三原色列组成未缩放矩阵 `P`。由白点 `(xw,yw)` 构成 `W=(xw/yw, 1, (1-xw-yw)/yw)`，求 `S=P⁻¹W`，将 P 的三列分别乘以对应尺度，得到 RGB→XYZ 矩阵 `NPM`。反向矩阵为 `NPM⁻¹`。
+
+源线性 RGB 转到本工作域：
+
+```text
+RGB_BT2020 = inverse(NPM_BT2020_D65) × NPM_source_D65 × RGB_source
+```
+
+同为 D65 的输入使用恒等白点变换。向量按 RGB 排列，矩阵以 row-major 记录并左乘列向量。转换作用于已解码到线性域的 RGB；不得将其用于 Y′CbCr 或非线性 R′G′B′。
+
+## 数值与边界策略
+
+- 原色转换阶段不得 clamp。负值和大于 1 的数值是矩阵转换可能产生的合法中间结果；转换结果需原样传递并保留越界诊断信息。
+- 不在本阶段做 tone mapping、gamut mapping、白点创意偏移或通道裁切。
+- 公式输入中的 NaN/Infinity 应拒绝；后续输入契约需为该错误状态定义稳定表现。
+- 矩阵固定向量采用 double 精度。当前 checker 的数值比较限为 `1e-12`，只用于此 reference 的回归，不构成 GPU 或真实链路阈值。
+
+## 验证与未覆盖内容
+
+执行：
+
+```powershell
+python -B tools/verify_working_domain.py
+```
+
+验证器独立从 chromaticity 计算 NPM 和转换矩阵，再对比文件内固定矩阵与 RGB vectors。它还检查 RGB 基向量、D65 中性轴、BT.2020 恒等变换和线性往返。Expected 矩阵先由单独的 JavaScript 双精度矩阵推导脚本计算并静态录入；Python verifier 不生成或改写 expected。
+
+这组数值验证不能证明相机到采集卡到 OBS 的信号标签、HLG OOTF、S-Log 输入归一化、色彩外观、肤色效果、4K60 性能或最终 SDR 输出。P2 仍未关闭。外部坐标来源只用于标准参数，不代表设备型号支持已认证。
+
+## 一手来源
+
+- [ITU-R BT.2020-2，Table 3 System colorimetry](https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.2020-2-201510-I%21%21PDF-E.pdf)：BT.2020 primaries 与 D65。
+- [ITU-R BT.709-6](https://www.itu.int/dms_pubrec/itu-r/rec/bt/R-REC-BT.709-6-201506-I%21%21PDF-E.pdf)：BT.709 primaries 与 D65。
+- [Sony Technical Summary: Color Primaries and conversion matrix](https://www.sony.jp/ls-camera/knowledge/pdf/TechnicalSummary_for_S-Gamut3Cine_S-Gamut3_S-Log3_V1_00.pdf)：S-Gamut3 与 S-Gamut3.Cine primaries、D65。Sony 发布的负 y 蓝原色色度按原值保留。
+- [ACEScg Specification](https://docs.acescentral.com/encodings/acescg/)：AP1 primaries 和 ACES white；该白点等于 ACES2065-1 white。
+- [SMPTE EG 432-1:2010](https://pub.smpte.org/pub/eg432-1/eg0432-1-2010.pdf)，Annex K：概述 RP 177 的 NPM 计算步骤；本契约按独立标量实现该通用计算方法，未复制第三方代码。
+
+## 本轮执行记录（2026-11-29）
+
+命令：`python -B tools/verify_working_domain.py`
+
+```text
+working_domain_vectors: count=9, passed=9, failed=0
+matrix_checks: count=4, passed=4, failed=0
+max_abs_error=4.4408920985006262e-16
+max_error_case=matrix.S-Gamut3.Cine-D65
+clamp_policy_check: negative_and_superrange_preserved
+```
+
+JSON 解析检查通过；`python -m py_compile tools/verify_working_domain.py` 通过；`git diff --check` 未报告空白错误。以上仅是本地数值 reference 验证。

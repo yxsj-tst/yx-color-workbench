@@ -1,0 +1,75 @@
+{
+  "width": 17,
+  "height": 9,
+  "format": "rgba8",
+  "source_srgb": true,
+  "filter_srgb": true,
+  "filters": 1,
+  "max_rgb": 1,
+  "max_alpha": 0,
+  "captures": [
+    {
+      "label": "session-baseline",
+      "revision": 0,
+      "updates": 0,
+      "gain": 1,
+      "unchanged_from": null
+    },
+    {
+      "label": "request-1",
+      "revision": 0,
+      "updates": 0,
+      "gain": 1,
+      "unchanged_from": "session-baseline"
+    },
+    {
+      "label": "request-2",
+      "revision": 0,
+      "updates": 0,
+      "gain": 1,
+      "unchanged_from": "request-1"
+    },
+    {
+      "label": "request-3",
+      "revision": 0,
+      "updates": 0,
+      "gain": 1,
+      "unchanged_from": "request-2"
+    },
+    {
+      "label": "request-4",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "unchanged_from": null
+    },
+    {
+      "label": "request-5",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "unchanged_from": "request-4"
+    },
+    {
+      "label": "request-6",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "unchanged_from": "request-5"
+    },
+    {
+      "label": "request-7",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "unchanged_from": "request-6"
+    },
+    {
+      "label": "request-8",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "unchanged_from": "request-7"
+    }
+  ]
+}

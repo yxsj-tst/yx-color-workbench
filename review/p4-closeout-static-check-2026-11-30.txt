@@ -1,0 +1,9 @@
+p4_closeout_static: work_groups=5, ordered_dependencies=passed, group_signoffs=0
+p4_closeout_commands: items=18, unique_primary_owners=True, C01=8, C02=10, formal_passes=0
+p4_closeout_plan_alignment: scenario_and_planned_status=unchanged, original_expected_column=not_written
+p4_closeout_references: unique_evidence_documents=22, all_resolved=True
+p4_closeout_scope: performance_criteria=pending, preview=not_started, full_UI_installer_and_all_grading_tools=later_stages
+p4_closeout_write_scope: new_closeout_documents_and_CSV; README_current_summary; append_only_docs03_and_docs18
+protected_contracts_and_old_snapshots=read_only_in_this_task; historical_byte_hash_comparison=not_run
+runtime_tests=not_run_documentation_only; build_and_deploy=not_run_no_runtime_code_change
+p4_gate=not_passed; next_card=C01_command_to_save_evidence_association; commit_push_install=not_performed

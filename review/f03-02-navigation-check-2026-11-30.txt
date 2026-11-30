@@ -1,0 +1,1 @@
+f03_02_static: native binary/shared sources pinned identically in r3+f3 on OBS30/33; frozen inputs=8/8 unchanged; command rows=18 ready, 0 execution_gap, 18 formal planned; six batch definitions/dependencies unchanged; references=valid

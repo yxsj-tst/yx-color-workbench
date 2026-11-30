@@ -1,0 +1,32 @@
+{
+  "schema": "yx-color-workbench.control-session-design.v0-lab",
+  "status": "experimental_readonly_not_frozen_product_contract",
+  "message_schema": "yx-color-workbench.control-session.v0-lab",
+  "protocol_version": 1,
+  "allowed_operations": ["hello", "bind", "observe"],
+  "states": ["new", "negotiated", "readonly_bound", "closed"],
+  "max_message_bytes": 65536,
+  "max_requests_per_session": 128,
+  "binding_fields": ["installation_id", "obs_context_id", "obs_source_uuid", "filter_instance_id"],
+  "write_gate": "blocked",
+  "backend": "recorded_test_observation",
+  "transport_candidate": "Windows_named_pipe",
+  "lab_adapter": "Python_3_12_multiprocessing_AF_PIPE_send_bytes_recv_bytes",
+  "lab_authentication": "ephemeral_shared_key_via_trusted_parent_stdin",
+  "production_peer_identity": "not_implemented",
+  "production_wire_framing": "not_frozen",
+  "live_obs_adapter": "not_implemented",
+  "rules": [
+    "negotiate_before_binding",
+    "bind_full_identity_before_observe",
+    "new_session_after_reconnect",
+    "server_instance_and_binding_epoch_are_liveness_not_authority",
+    "client_body_cannot_supply_roles_paths_or_permissions",
+    "disconnect_does_not_mutate_backend",
+    "target_or_input_change_invalidates_binding",
+    "missing_observation_returns_no_cached_payload",
+    "recorded_observation_id_is_preserved_not_fabricated_live",
+    "unknown_schema_operation_or_fields_closes_session",
+    "committed_is_not_write_permission"
+  ]
+}

@@ -1,0 +1,5 @@
+id,stage,errno,final_at_error,formal_status
+PF01,before_open,28,0,planned
+PF02,prefix_written,28,0,planned
+PF03,record_closed,5,0,planned
+PF04,published,5,1,planned

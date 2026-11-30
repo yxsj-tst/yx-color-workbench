@@ -1,0 +1,163 @@
+{
+  "schema": "yx-color-workbench.version-compatibility-migration.v0",
+  "status": "planning_contract_not_runtime_implementation",
+  "principles": {
+    "software_version_does_not_prove_state_compatibility": true,
+    "compatibility_is_classified_before_any_write": true,
+    "application_update_never_auto_migrates_live_picture": true,
+    "original_artifacts_are_immutable": true,
+    "migrations_create_derived_artifacts_with_provenance": true,
+    "pixel_or_parameter_semantic_change_requires_new_algorithm_identity": true,
+    "resource_content_must_match_hash": true,
+    "unknown_newer_data_is_never_downgraded_or_guessed": true,
+    "migration_failure_preserves_pre_migration_live_state": true
+  },
+  "version_axes": {
+    "contract_schema_version": "serialized_structure_and_required_fields",
+    "parameter_schema_version": "parameter_names_types_ranges_and_units",
+    "algorithm_identity": "pixel_and_parameter_semantics",
+    "resource_hashes": "exact_external_resource_content",
+    "protocol_version": "workbench_plugin_message_capabilities",
+    "application_and_plugin_versions": "release_provenance_not_compatibility_by_themselves"
+  },
+  "algorithm_identity_rules": {
+    "identity_must_change_when": [
+      "pixel_math_changes_outside_published_tolerance",
+      "parameter_meaning_or_unit_changes",
+      "processing_order_changes",
+      "default_for_missing_legacy_value_changes_visual_result",
+      "colour_space_or_transfer_assumption_changes"
+    ],
+    "identity_may_remain_when": [
+      "non_visual_diagnostic_change",
+      "performance_change_within_published_output_tolerance",
+      "packaging_or_ui_only_change"
+    ],
+    "old_identity_never_reinterpreted_by_new_implementation": true
+  },
+  "compatibility_classes": {
+    "exact": {
+      "meaning": "all_required_schema_algorithm_resource_identity_and_protocol_constraints_match",
+      "customer_restore": "allowed_after_standard_validation"
+    },
+    "read_compatible": {
+      "meaning": "current_runtime_can_read_and_execute_original_semantics_without_rewrite",
+      "customer_restore": "allowed_after_standard_validation"
+    },
+    "schema_migration_required": {
+      "meaning": "registered_structural_conversion_required_without_intended_visual_change",
+      "customer_restore": "blocked_technician_required"
+    },
+    "visual_migration_required": {
+      "meaning": "algorithm_parameter_or_resource_semantics_will_change",
+      "customer_restore": "blocked_technician_comparison_and_confirmation_required"
+    },
+    "unsupported_newer": {
+      "meaning": "artifact_uses_unknown_newer_structure_or_semantics",
+      "customer_restore": "blocked_no_mutation"
+    },
+    "missing_or_mismatched_resource": {
+      "meaning": "required_content_hash_is_unavailable_or_different",
+      "customer_restore": "blocked_no_name_based_substitution"
+    },
+    "corrupted": {
+      "meaning": "checksum_structure_or_required_field_validation_failed",
+      "customer_restore": "blocked_no_repair_guess"
+    },
+    "identity_mismatch": {
+      "meaning": "installation_context_source_or_filter_identity_does_not_exactly_match",
+      "customer_restore": "blocked_follow_binding_contract"
+    }
+  },
+  "actor_permissions": {
+    "customer": ["inspect_compatibility", "restore_exact", "restore_read_compatible"],
+    "technician": ["inspect_compatibility", "plan_migration", "run_registered_schema_migration", "run_registered_visual_migration", "compare_visual_result", "confirm_migration", "restore_exact", "restore_read_compatible"],
+    "system": ["validate_checksums", "classify_compatibility", "execute_registered_step", "create_restore_point", "record_provenance", "post_verify"]
+  },
+  "migration_chain": {
+    "only_registered_directed_edges": true,
+    "cannot_skip_unknown_intermediate": true,
+    "each_step_requires": ["source_schema", "target_schema", "tool_identity", "deterministic_rule_or_explicit_visual_rule", "preconditions", "postconditions", "test_vectors"],
+    "schema_step_requires": ["idempotent", "no_intended_visual_change", "explicit_values_for_new_required_fields"],
+    "visual_step_requires": ["new_algorithm_identity", "before_after_comparison", "technician_confirmation"],
+    "reverse_or_downgrade_requires_separately_registered_edge": true
+  },
+  "derived_artifact": {
+    "original_remains_unchanged": true,
+    "required_provenance": ["artifact_id", "parent_artifact_id", "migration_path", "source_checksum", "result_checksum", "source_versions", "result_versions", "tool_versions", "actor", "created_at"],
+    "apply_requires": ["exact_binding_identity", "pre_migration_restore_point", "atomic_swap", "post_verify"],
+    "failure_behavior": "discard_unapplied_derived_copy_and_preserve_live_state"
+  },
+  "upgrade_preflight": {
+    "target_must_prove": [
+      "all_active_live_schemas_readable",
+      "all_active_algorithm_identities_executable",
+      "all_required_resource_hashes_available",
+      "workbench_plugin_protocol_write_compatible",
+      "rollback_package_available"
+    ],
+    "preflight_failure": "block_upgrade_before_stopping_or_mutating_live_components",
+    "successful_install_effect_on_live_state": "none_until_explicit_technician_migration"
+  },
+  "protocol_rules": {
+    "major_mismatch": "read_only_diagnostics_and_block_mutations",
+    "minor_difference": "negotiate_declared_capabilities",
+    "protocol_compatibility_does_not_imply_state_compatibility": true,
+    "unknown_command_or_field": "reject_without_partial_apply"
+  },
+  "migration_states": [
+    "uninspected",
+    "classified",
+    "plan_ready",
+    "awaiting_technician",
+    "migrating_copy",
+    "validated",
+    "applied",
+    "blocked",
+    "failed"
+  ],
+  "transitions": [
+    {"action": "inspect_and_validate", "from": ["uninspected"], "to": "classified", "live_picture_effect": "none"},
+    {"action": "classify_exact_or_read_compatible", "from": ["classified"], "to": "validated", "live_picture_effect": "none"},
+    {"action": "classify_registered_schema_path", "from": ["classified"], "to": "plan_ready", "live_picture_effect": "none"},
+    {"action": "classify_visual_path", "from": ["classified"], "to": "awaiting_technician", "live_picture_effect": "none"},
+    {"action": "approve_schema_plan", "from": ["plan_ready"], "to": "awaiting_technician", "requires": ["technician", "show_migration_path"]},
+    {"action": "approve_migration", "from": ["awaiting_technician"], "to": "migrating_copy", "requires": ["technician", "pre_migration_restore_point"]},
+    {"action": "validate_derived_copy", "from": ["migrating_copy"], "to": "validated", "requires": ["all_step_postconditions", "result_checksum", "provenance"]},
+    {"action": "atomic_apply", "from": ["validated"], "to": "applied", "requires": ["exact_binding_identity", "compatible_runtime", "post_verify"]},
+    {"action": "block_unknown_newer", "from": ["classified"], "to": "blocked", "live_picture_effect": "none"},
+    {"action": "block_resource_or_identity_mismatch", "from": ["classified"], "to": "blocked", "live_picture_effect": "none"},
+    {"action": "validation_failed", "from": ["uninspected", "classified", "plan_ready", "migrating_copy", "validated"], "to": "failed", "live_picture_effect": "preserve_pre_migration_state"},
+    {"action": "technician_rejects_visual_result", "from": ["awaiting_technician", "migrating_copy", "validated"], "to": "blocked", "live_picture_effect": "preserve_pre_migration_state"}
+  ],
+  "forbidden_behaviors": [
+    "infer_compatibility_from_application_version_only",
+    "rewrite_original_backup_in_place",
+    "reuse_old_algorithm_identity_for_changed_visual_semantics",
+    "substitute_resource_by_filename_or_display_name",
+    "fill_new_visual_parameter_from_current_default_without_registered_rule",
+    "skip_unknown_migration_version",
+    "auto_migrate_live_state_on_connect_or_update",
+    "downgrade_unknown_newer_artifact",
+    "partially_apply_migration",
+    "delete_original_after_successful_migration"
+  ],
+  "acceptance_scenarios": [
+    "app_update_with_same_runtime_semantics_does_not_mutate_live_state",
+    "exact_backup_restores_after_identity_and_checksum_validation",
+    "read_compatible_backup_restores_without_rewrite",
+    "registered_schema_migration_creates_derived_copy",
+    "schema_migration_assigns_explicit_legacy_value_not_current_default",
+    "visual_migration_requires_new_algorithm_identity_and_technician_comparison",
+    "migration_failure_preserves_original_and_live_state",
+    "unknown_newer_backup_is_blocked_without_downgrade",
+    "missing_resource_hash_blocks_filename_substitution",
+    "corrupt_backup_is_blocked_without_repair_guess",
+    "identity_mismatch_follows_binding_contract",
+    "protocol_major_mismatch_blocks_writes",
+    "protocol_minor_difference_uses_declared_capability_negotiation",
+    "upgrade_preflight_blocks_target_missing_active_algorithm",
+    "rollback_uses_preserved_original_not_in_place_downgrade",
+    "future_second_camera_migrates_independently"
+  ]
+}

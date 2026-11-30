@@ -1,0 +1,1 @@
+f02_01_static: response/evidence pins match; frozen input pins=8/8 unchanged; command rows=18/18 planned; review=14 ready+4 gaps; batches=6 unchanged; references=valid

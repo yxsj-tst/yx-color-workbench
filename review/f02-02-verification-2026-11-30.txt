@@ -1,0 +1,48 @@
+> python tools/verify_c02_query_boundary_evidence.py --run q1
+history_evidence: obs=30, native_processes=11/11, actual_updates=2, readonly_updates=0, pixel_captures=70/70, historical_result_revision=1, current_revision=2, A_proof_unchanged=True, A_retry_rollbacks=0, B_not_confirmed_by_A=True, missing_A_pin_unknown=True, privacy_queries_without_state=13/13, valid_after_rejection=13/13, corrupted_responses_rejected=5/5, poisoned_resends_blocked=5/5, cpu_rgb_error=1, alpha_error=0
+history_evidence: obs=33, native_processes=11/11, actual_updates=2, readonly_updates=0, pixel_captures=70/70, historical_result_revision=1, current_revision=2, A_proof_unchanged=True, A_retry_rollbacks=0, B_not_confirmed_by_A=True, missing_A_pin_unknown=True, privacy_queries_without_state=13/13, valid_after_rejection=13/13, corrupted_responses_rejected=5/5, poisoned_resends_blocked=5/5, cpu_rgb_error=1, alpha_error=0
+scope=one_persistent_confirmed_A_after_one_newer_B_current_native_path; runtime_races_transient_reads_and_P4_completion=unverified
+
+exit_code=0
+
+> python tools/verify_c02_versioned_response_evidence.py --run v3
+history_evidence: obs=30, native_processes=11/11, actual_updates=2, readonly_updates=0, pixel_captures=44/44, historical_result_revision=1, current_revision=2, A_proof_unchanged=True, A_retry_rollbacks=0, B_not_confirmed_by_A=True, missing_A_pin_unknown=True, corrupted_responses_rejected=5/5, poisoned_resends_blocked=5/5, cpu_rgb_error=1, alpha_error=0
+history_evidence: obs=33, native_processes=11/11, actual_updates=2, readonly_updates=0, pixel_captures=44/44, historical_result_revision=1, current_revision=2, A_proof_unchanged=True, A_retry_rollbacks=0, B_not_confirmed_by_A=True, missing_A_pin_unknown=True, corrupted_responses_rejected=5/5, poisoned_resends_blocked=5/5, cpu_rgb_error=1, alpha_error=0
+scope=one_persistent_confirmed_A_after_one_newer_B_current_native_path; wrong_target_query_privacy_runtime_races_and_P4_completion=unverified
+
+exit_code=0
+
+> python tools/verify_c02_native_command_gpu_evidence.py --run cmd3
+native_command_evidence: obs=30, requests=31/31, actual_updates=2, volatile_receipts=2, semantic_hash_matches=True, reconnect_retry_updates=0, historical_result_revision=1, current_revision=2, pixels=32/32, unchanged_pairs=29/29, cpu_rgb_error=1, alpha_error=0
+native_command_evidence: obs=33, requests=31/31, actual_updates=2, volatile_receipts=2, semantic_hash_matches=True, reconnect_retry_updates=0, historical_result_revision=1, current_revision=2, pixels=32/32, unchanged_pairs=29/29, cpu_rgb_error=1, alpha_error=0
+scope=strict_ASCII_native_request_volatile_receipt_and_GPU_in_one_session_path; C01_durable_completion_full_roles_real_input_races_and_P4_completion=unverified
+
+exit_code=0
+
+> python -B -m unittest discover -s tools -p test_command_request_dispatch.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 0.011s
+
+OK
+
+exit_code=0
+
+> python -B -m unittest discover -s tools -p test_command_result_codec.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.007s
+
+OK
+negative_response_variants=27
+
+exit_code=0
+
+> python -B -m unittest discover -s tools -p test_windows_pipe_identity.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+
+exit_code=0

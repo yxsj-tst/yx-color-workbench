@@ -1,0 +1,30 @@
+{
+  "scope": "F03_01_current_source_audit_not_runtime_invalidation_proof",
+  "sources": {
+    "tools/c02_query_boundary_gpu_probe.cpp": "85fbb22cbbb778eab912129b7b712881366399234cbafd46e2bbe22b0d11123e",
+    "tools/c02_query_boundary_ledger.inc": "bb0150f365ea543ca5b68b60f9e5aceb38b779600c7de6afed731723b201a6df",
+    "tools/c02_query_boundary_pipe.inc": "cd361c619d77457418c61bfe042247a04e608a7f0c5ffce3eaa2c79351ce35d5",
+    "tools/c02_frontend_gpu_render.inc": "ecaa1d951997da4c131bfe582b0f9c9c6112eabb9e9f8ab4bf9a42085a1702fb",
+    "tools/query_boundary_response_codec.py": "f389143c622468b5364d50fab97b36c362b60920138b73682ffa350537ca4eae",
+    "tools/c02_query_boundary_client.py": "c65c8cbdaef5d76c0034b86b84c6b361a65e1f4fb02863ca8eaa8e9b4e64b27f"
+  },
+  "present_checks": {
+    "owner_is_UI_thread": true,
+    "permit_consumed_before_mutation": true,
+    "generation_checked": true,
+    "native_revision_checked": true,
+    "single_instance_pipe": true,
+    "immutable_synthetic_input_dimensions": true,
+    "current_response_requires_capture": true
+  },
+  "open_gaps": [
+    "runtime_input_generation_not_observed_or_revalidated_at_commit",
+    "last_boundary_target_input_mutation_not_yet_injected",
+    "transient_actual_read_failure_not_yet_normalized_as_observed_null",
+    "connection_ordinal_4_grant_is_lab_policy_not_reconnect_reauthorization",
+    "single_pipe_instance_is_not_general_multiwriter_or_cross_process_OBS_mutation_lock"
+  ],
+  "native_settings_mutation": "obs_source_update",
+  "graphics_evidence": "gpu_update and later capture; not first authoritative settings change",
+  "planned_runtime_scope": "controlled_SDR_input_epoch_and_live_target; real_read_failure_not_dictionary_mutation; no_full_camera_hotplug_matrix"
+}

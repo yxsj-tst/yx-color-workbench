@@ -1,0 +1,1 @@
+f02_02_static: evidence pins match; frozen inputs=8/8 unchanged; commands=18 formal planned; review=16 ready+2 gaps(CR12/16); six batch definitions/dependencies unchanged; references=valid

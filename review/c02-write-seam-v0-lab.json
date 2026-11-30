@@ -1,0 +1,106 @@
+{
+  "schema": "yx-color-workbench.c02-write-seam.v0-lab",
+  "status": "engineering_design_not_runtime_or_frozen_contract",
+  "scope": "single_declared_SDR_input_one_source_one_product_filter",
+  "module": "NativeWriteExecutor",
+  "interface": [
+    "submit(internal_lease_handle, raw_request_bytes)",
+    "query(internal_lease_handle, raw_query_bytes)"
+  ],
+  "seam": "authenticated_transport_context_to_native_owner_execution",
+  "internal_owners": [
+    "transport_native_adapter",
+    "native_session_registry",
+    "trusted_host_policy",
+    "confirmed_binding_registry",
+    "frontend_context_observer",
+    "native_binding_resolver",
+    "native_input_state",
+    "native_filter_state"
+  ],
+  "authority_fields_from_request": false,
+  "write_gate": {
+    "owner": "native_write_executor",
+    "default": "blocked",
+    "grant_source": "trusted_host_policy_and_verified_binding_input",
+    "recheck": "immediately_before_first_authoritative_mutation",
+    "query_can_arm": false
+  },
+  "binding": {
+    "source_identity": [
+      "installation_id",
+      "obs_context_id",
+      "obs_source_uuid"
+    ],
+    "filter_identity": [
+      "installation_id",
+      "obs_context_id",
+      "obs_source_uuid",
+      "filter_instance_id"
+    ],
+    "service_identity": [
+      "session_id",
+      "camera_position_id",
+      "binding_id"
+    ],
+    "transport_identity_names": [
+      "connection_session_id",
+      "server_incarnation"
+    ]
+  },
+  "prohibited_shortcuts": [
+    "response_blocked_string_as_enforcement",
+    "client_role_or_can_write_or_ready",
+    "OBS_filter_uuid_as_product_instance_id",
+    "readonly_session_id_as_persistent_service_session_id",
+    "python_dispatcher_revision_as_native_live_revision",
+    "file_mailbox_as_authenticated_write_transport",
+    "calling_obs_source_update_before_final_guard",
+    "accepted_receipt_before_native_execution_as_GPU_success"
+  ],
+  "first_slice": {
+    "id": "C02-S1",
+    "name": "server_owned_native_write_guard",
+    "execution_required": true,
+    "status": "isolated_native_guard_verified_not_C02_complete",
+    "acceptance_table": "review/c02-first-native-guard-acceptance-v0-lab.csv",
+    "positive_control": "explicit_private_server_fixture_permit_not_production_role_grant",
+    "does_not_claim": [
+      "real_frontend_context_integration",
+      "production_peer_write_authorization",
+      "CR12_inflight_target_change",
+      "CR16_live_transient_read_failure",
+      "preview_or_performance"
+    ],
+    "evidence": "docs/73-c02-native-write-guard-results.md"
+  },
+  "following_slices": [
+    "C02-S2_real_binding_and_input_provenance",
+    "C02-S3_authenticated_session_to_native_guard",
+    "C02-S4_inflight_change_and_transient_observation"
+  ],
+  "reuse": [
+    "strict_request_codec",
+    "full_identity_probe_rules",
+    "Win32_peer_identity_observations",
+    "C01_proof_and_single_completion_publisher"
+  ],
+  "no_frozen_contract_change": true,
+  "integration_progress": {
+    "status": "F03_scoped_runtime_evidence_reviewed_pending_F04_F05_F06",
+    "evidence": "docs/89-f03-runtime-invalidation-and-read-recovery.md",
+    "next": "F04_minimal_frame_contract_one_candidate_and_independent_window",
+    "unverified": [
+      "actual_OBS_save_failure",
+      "general_history_scale_and_migration",
+      "formal_product_result_protocol",
+      "product_role_grants",
+      "persistent_service_binding",
+      "real_camera_capture_input_provenance_and_hotplug",
+      "unified_identity_fault_matrix",
+      "CR12_general_external_writer_races_outside_controlled_owner_scope",
+      "CR16_GPU_device_read_failure_outside_registry_read_scope",
+      "actual_disk_full_and_powerloss"
+    ]
+  }
+}

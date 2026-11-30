@@ -1,0 +1,47 @@
+{
+  "scope": "static_admission_equivalence_and_original_wire_leak_reproduction",
+  "request_parser_validation_unchanged": true,
+  "dispatch_changes_only_query_discriminator": true,
+  "old_response_leak_evidence": [
+    {
+      "version": "30",
+      "evidence": "review\\runtime-private\\c02-versioned-response-gpu-30-v3\\reader_after_B\\transcript.json",
+      "evidence_sha256": "9ff347390d882858c1fc16f2ffc9cfcac393520889c499f7bb5a37b7297d714b",
+      "case": "conflicting_A_fingerprint",
+      "reason": "command_conflict",
+      "leaked_field_names": [
+        "input_semantics_hash",
+        "bound_binding",
+        "observed_revision",
+        "observed_value",
+        "observed_state_hash",
+        "observation_id"
+      ]
+    },
+    {
+      "version": "33",
+      "evidence": "review\\runtime-private\\c02-versioned-response-gpu-33-v3\\reader_after_B\\transcript.json",
+      "evidence_sha256": "5ac0ee75dbceff3ccdce1ba10bb53aed3d9224029728fb4856921dddd788dc61",
+      "case": "conflicting_A_fingerprint",
+      "reason": "command_conflict",
+      "leaked_field_names": [
+        "input_semantics_hash",
+        "bound_binding",
+        "observed_revision",
+        "observed_value",
+        "observed_state_hash",
+        "observation_id"
+      ]
+    }
+  ],
+  "original_sources": {
+    "tools/c02_versioned_request_ledger.inc": "0ec121a4b57f13820076cad7e7225c233d424c194639b0558d1c783c5388de34",
+    "tools/c02_native_command_client.py": "a32f9d53edbc35eef9e16d3e7baa83c496892e960624a9eabfdb8017556d462e",
+    "tools/command_request_codec.py": "ab29e1e223f2a83a87204297849982f3e6bf34ba60ec57ab37820bbf8d33e5e9",
+    "tools/windows_pipe_identity.py": "d9ba43d0edf8cbae701ef9755a68acd08f8c2a6307dd36d903c5af79e2b6cbc5"
+  },
+  "CR03": "current_readonly_new_write_rejections_preserve_unknown_global_state_boundary",
+  "CR15": "reuse_native_cmd3_extra_authority_field_rejections_and_unchanged_strict_validation; not_full_product_roles",
+  "cmd3_native_validation_identical": true,
+  "cmd3_validation_source_sha256": "44c8de8130f272e68510da538ffb44bef8e25b0d9e31f1a0514006691def5867"
+}

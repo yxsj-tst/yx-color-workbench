@@ -1,0 +1,11 @@
+id,scenario,setup,expected,expected_update_calls,evidence_required,status
+WS01,default_blocked,合法请求+读写会话，但执行端默认blocked,reject_before_mutation,0,实际settings/revision/receipt及GPU像素不因本请求改变,planned
+WS02,explicit_server_lab_permit,执行端受信测试夹具明确建立限定scope许可,accepted_pending_save,1,revision+1，GPU符合预定实验参数，不能自动committed/ready,planned
+WS03,client_claims_authority,请求增加trusted_can_write/role/write_gate等字段,strict_parse_rejection,0,请求体不能授予权限，许可状态不变,planned
+WS04,wrong_source,请求source_uuid与当前实际源不符,reject_before_mutation,0,不按名称寻找替代目标,planned
+WS05,wrong_filter_instance,持久产品实例ID不符或歧义,reject_before_mutation,0,不使用滤镜显示名或OBS uuid代理兜底,planned
+WS06,stale_revision,请求base revision不是执行端当前值,reject_before_mutation,0,不覆盖较新状态,planned
+WS07,revoked_lease,内部lease已关闭/服务实例代际不符,reject_before_mutation,0,重新连接不继承写许可,planned
+WS08,observation_unavailable,当前观察返回unavailable而非旧缓存,reject_or_unknown_without_apply,0,不伪造零值或重新使用上一观察,planned
+WS09,input_unconfirmed_or_mismatch,输入未知/未确认/摘要不符,reject_before_mutation,0,保留最后有效参数，不自动切换技术处理,planned
+WS10,query_never_arms,只读查询发生在blocked或已许可会话,readonly_observation,0,query不得建立/刷新写许可或补写参数,planned

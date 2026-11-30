@@ -1,0 +1,81 @@
+{
+  "schema": "yx-color-workbench.appearance-material-manifest.v0",
+  "status": "private_user_recorded_sdr_field_scenarios_ingested_evaluation_pending",
+  "rules": {
+    "synthetic_can_select_final_look": false,
+    "human_or_customer_material_requires_explicit_authorization": true,
+    "messenger_screenshot_can_be_final_evidence": false,
+    "original_capture_and_sidecar_metadata_required": true
+  },
+  "assets": [
+    {
+      "id": "SYN-001",
+      "kind": "project_generated_synthetic",
+      "status": "ready",
+      "rights": "original_project_generated",
+      "coverage": ["grey_axis", "hue_ramps", "saturation_ramps", "highlight_boundary", "gradient_continuity", "led_like_saturated_colours"],
+      "path": "review/generated/synthetic-v0/asset-manifest.json"
+    },
+    {
+      "id": "AUTH-001",
+      "kind": "authorized_camera_frame",
+      "status": "awaiting_authorized_file",
+      "coverage": ["face_close_up", "makeup", "skin_highlight", "hair_shadow"],
+      "required_metadata": ["owner", "consent_scope", "retention_rule", "camera", "picture_profile", "white_balance", "exposure", "hdmi_mode", "capture_path", "frame_format"]
+    },
+    {
+      "id": "AUTH-002",
+      "kind": "authorized_camera_frame",
+      "status": "awaiting_authorized_file",
+      "coverage": ["full_body", "mixed_skin_tones", "costume", "stage_lighting"],
+      "required_metadata": ["owner", "consent_scope", "retention_rule", "camera", "picture_profile", "white_balance", "exposure", "hdmi_mode", "capture_path", "frame_format"]
+    },
+    {
+      "id": "AUTH-003",
+      "kind": "authorized_camera_frame",
+      "status": "awaiting_authorized_file",
+      "coverage": ["red_orange", "yellow_green", "blue_violet", "led_background", "high_saturation_gradient"],
+      "required_metadata": ["owner", "consent_scope", "retention_rule", "camera", "picture_profile", "white_balance", "exposure", "hdmi_mode", "capture_path", "frame_format"]
+    },
+    {
+      "id": "AUTH-004",
+      "kind": "authorized_camera_frame",
+      "status": "awaiting_authorized_file",
+      "coverage": ["dark_scene", "black_costume", "shadow_detail", "noise", "specular_highlight"],
+      "required_metadata": ["owner", "consent_scope", "retention_rule", "camera", "picture_profile", "white_balance", "exposure", "hdmi_mode", "capture_path", "frame_format"]
+    },
+    {
+      "id": "OBS-REF-001",
+      "kind": "user_recorded_obs_output",
+      "status": "field_scenario_only_not_hlg_input",
+      "source": "2026-10-12 05-04-47.mp4",
+      "coverage": ["multi_subject", "stage", "led_background", "high_saturation"],
+      "signal": "8-bit limited BT.709 OBS output"
+    },
+    {
+      "id": "OBS-REF-002",
+      "kind": "user_recorded_obs_output",
+      "status": "field_scenario_only_not_hlg_input",
+      "source": "2026-11-15-00-06-00.mp4",
+      "coverage": ["single_subject", "face", "black_hair", "light_clothing", "dark_background"],
+      "signal": "8-bit limited BT.709 OBS output"
+    },
+    {
+      "id": "OBS-REF-003",
+      "kind": "user_recorded_obs_output",
+      "status": "field_scenario_only_not_hlg_input",
+      "source": "C8782.mkv",
+      "coverage": ["long_sequence", "multi_subject", "mixed_costume", "skin_consistency", "led_background", "motion"],
+      "signal": "8-bit limited BT.709 OBS output"
+    },
+    {
+      "id": "OBS-REF-004",
+      "kind": "user_recorded_obs_output",
+      "status": "field_scenario_only_not_hlg_input",
+      "source": "2026-10-01-11-48-49.mp4",
+      "coverage": ["multi_subject", "white_costume", "blue_stage_light", "beam_highlights", "dark_background"],
+      "signal": "8-bit limited BT.709 OBS output"
+    }
+  ]
+}
+

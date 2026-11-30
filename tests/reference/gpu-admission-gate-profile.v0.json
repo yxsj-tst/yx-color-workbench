@@ -1,0 +1,68 @@
+{
+  "schema": "yx-color-workbench.gpu-admission-gate.v0-lab",
+  "steps": [
+    "wrong_installation",
+    "wrong_context",
+    "wrong_source",
+    "wrong_filter",
+    "readonly",
+    "wrong_input",
+    "wrong_compatibility",
+    "future_revision",
+    "apply_half",
+    "duplicate_half",
+    "conflicting_command_id",
+    "stale_zero",
+    "native_wrong_source",
+    "native_stale",
+    "apply_quarter",
+    "stale_one",
+    "restore_identity",
+    "no_read",
+    "malformed",
+    "query_quarter",
+    "native_readonly"
+  ],
+  "applied": [
+    9,
+    15,
+    17
+  ],
+  "native_rejections": {
+    "13": "binding",
+    "14": "revision",
+    "21": "authority"
+  },
+  "positive_cpu_max_rgb": 1,
+  "max_alpha": 0,
+  "formats": [
+    {
+      "id": "rgba8_srgb",
+      "format": "rgba8",
+      "source_srgb": true,
+      "filter_srgb": true,
+      "custom": true,
+      "allow_direct": false,
+      "filters": 1,
+      "width": 17,
+      "height": 9,
+      "alpha": "raw",
+      "max_rgb": 1,
+      "max_alpha": 0
+    },
+    {
+      "id": "rgba16f_raw",
+      "format": "rgba16f",
+      "source_srgb": false,
+      "filter_srgb": false,
+      "custom": true,
+      "allow_direct": false,
+      "filters": 1,
+      "width": 17,
+      "height": 9,
+      "alpha": "raw",
+      "max_rgb": 0,
+      "max_alpha": 0
+    }
+  ]
+}

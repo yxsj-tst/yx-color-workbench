@@ -1,0 +1,71 @@
+{
+  "schema": "yx-color-workbench.sdr-field-scenario-board.v0",
+  "status": "field_scenario_selection_fixed_evaluation_pending",
+  "source_directory": "C:/Users/Administrator/Videos",
+  "privacy": "derived_frames_and_html_are_generated_under_gitignored_review/intake/private",
+  "signal_boundary": "all_sources_are_8-bit_limited_BT.709_OBS_outputs",
+  "purpose": "stress_test_neutral_start_and_on_site_adjustability_not_define_fixed_person_look",
+  "frames": [
+    {
+      "id": "FACE-01",
+      "source": "2026-11-15-00-06-00.mp4",
+      "timestamp_seconds": 2.2,
+      "coverage": ["single_face", "skin", "black_hair", "white_clothing", "dark_background"]
+    },
+    {
+      "id": "MIXED-01",
+      "source": "C8782.mkv",
+      "timestamp_seconds": 76.275,
+      "coverage": ["multi_subject", "mixed_costume", "skin_consistency", "black_clothing", "white_clothing"]
+    },
+    {
+      "id": "MIXED-02",
+      "source": "C8782.mkv",
+      "timestamp_seconds": 152.55,
+      "coverage": ["multi_subject", "yellow_costume", "white_costume", "blue_led", "motion"]
+    },
+    {
+      "id": "MIXED-03",
+      "source": "C8782.mkv",
+      "timestamp_seconds": 228.825,
+      "coverage": ["multi_subject", "skin_consistency", "white_costume", "floor_reflection", "motion"]
+    },
+    {
+      "id": "COOL-01",
+      "source": "2026-10-01-11-48-49.mp4",
+      "timestamp_seconds": 9.254,
+      "coverage": ["multi_subject", "white_costume", "cool_skin", "blue_beam", "dark_background"]
+    },
+    {
+      "id": "COOL-02",
+      "source": "2026-10-01-11-48-49.mp4",
+      "timestamp_seconds": 18.509,
+      "coverage": ["multi_subject", "white_costume", "face_highlight", "blue_beam", "formation"]
+    },
+    {
+      "id": "COOL-03",
+      "source": "2026-10-01-11-48-49.mp4",
+      "timestamp_seconds": 27.763,
+      "coverage": ["multi_subject", "white_costume", "motion", "blue_led", "shadow_detail"]
+    },
+    {
+      "id": "MIXED-04",
+      "source": "C8782.mkv",
+      "timestamp_seconds": 30.51,
+      "coverage": ["multi_subject", "mixed_costume", "skin_consistency", "led_high_saturation", "early_sequence"]
+    },
+    {
+      "id": "MIXED-05",
+      "source": "C8782.mkv",
+      "timestamp_seconds": 274.59,
+      "coverage": ["multi_subject", "mixed_costume", "motion", "floor_reflection", "late_sequence"]
+    },
+    {
+      "id": "COOL-04",
+      "source": "2026-10-01-11-48-49.mp4",
+      "timestamp_seconds": 33.315,
+      "coverage": ["multi_subject", "white_costume", "cool_skin", "blue_beam", "late_sequence"]
+    }
+  ]
+}
+

@@ -1,0 +1,150 @@
+{
+  "schema": "yx-color-workbench.checkpoint-undo-recovery.v0",
+  "status": "planning_contract_not_runtime_implementation",
+  "principles": {
+    "obs_live_state_is_authoritative": true,
+    "reconnect_reads_before_any_write": true,
+    "close_disconnect_or_crash_never_auto_reverts": true,
+    "unconfirmed_state_never_auto_becomes_approved": true,
+    "autosave_journal_never_auto_replays": true,
+    "undo_requires_same_binding_and_input_semantics": true,
+    "every_restore_has_pre_restore_point": true,
+    "customer_has_no_undo_or_redo": true,
+    "state_transactions_are_atomic": true
+  },
+  "revision_contract": {
+    "live_revision": "monotonic_per_filter_instance",
+    "state_hash": "canonical_full_product_state",
+    "command_id": "unique_and_idempotent",
+    "mutation_requires": ["exact_binding_identity", "confirmed_input_interpretation", "expected_base_revision", "command_id"],
+    "revision_mismatch_behavior": "block_write_read_obs_and_enter_divergent"
+  },
+  "artifacts": {
+    "working_checkpoint": {
+      "created_by": "begin_adjustment",
+      "scope": "binding_and_adjustment_cycle",
+      "approval": "not_approved",
+      "purpose": "cancel_current_adjustment_cycle"
+    },
+    "undo_step": {
+      "created_by": "accepted_technician_intent",
+      "scope": "same_session_binding_and_input_interpretation",
+      "approval": "not_approved",
+      "purpose": "navigate_working_history"
+    },
+    "approved_checkpoint": {
+      "created_by": "explicit_technician_confirmation",
+      "scope": "binding_and_input_interpretation",
+      "approval": "approved",
+      "purpose": "accepted_field_result_and_delivery_source"
+    },
+    "restore_point": {
+      "created_by": "system_before_restore_rebind_or_migration",
+      "scope": "exact_filter_identity",
+      "approval": "safety_snapshot",
+      "purpose": "protect_pre_operation_live_state"
+    },
+    "autosave_journal": {
+      "created_by": "system_after_each_accepted_transaction_and_checkpoint",
+      "scope": "technician_session",
+      "approval": "never_approval_evidence",
+      "purpose": "recover_work_context_only"
+    },
+    "delivery_backup": {
+      "created_by": "explicit_technician_or_customer_request_from_approved_checkpoint",
+      "scope": "exact_restore_identity",
+      "approval": "customer_recoverable",
+      "purpose": "validated_delivery_restore"
+    }
+  },
+  "transaction_contract": {
+    "live_mutation_sequence": [
+      "validate_exact_binding_and_input",
+      "capture_before_state",
+      "submit_atomic_command_with_expected_revision",
+      "obs_commit_or_reject",
+      "read_acknowledged_revision_and_hash",
+      "append_journal_ack"
+    ],
+    "continuous_gesture": {
+      "undo_unit": "one_complete_gesture",
+      "before_state_captured": "gesture_start",
+      "intermediate_values": "live_but_not_individual_undo_steps",
+      "after_state_committed": "gesture_end_or_last_obs_ack_before_interruption"
+    },
+    "undo": {
+      "actor": "technician",
+      "applies_as": "new_atomic_live_transaction",
+      "requires": ["same_binding_identity", "same_input_interpretation", "matching_base_revision"],
+      "does_not_delete_history": true
+    },
+    "redo": {
+      "actor": "technician",
+      "applies_as": "new_atomic_live_transaction",
+      "invalidated_by": "new_edit_after_undo"
+    },
+    "journal_failure_behavior": "preserve_last_obs_state_enter_recovery_degraded_and_block_new_adjustments"
+  },
+  "persistence_states": [
+    "clean_ready",
+    "adjusting",
+    "interrupted_unconfirmed",
+    "recovery_degraded",
+    "divergent",
+    "restore_in_progress",
+    "faulted"
+  ],
+  "transitions": [
+    {"action": "begin_adjustment", "from": ["clean_ready"], "to": "adjusting", "creates": ["working_checkpoint"]},
+    {"action": "apply_live_transaction", "from": ["adjusting"], "to": "adjusting", "requires": ["accepted_revision", "journal_ack"]},
+    {"action": "undo", "from": ["adjusting"], "to": "adjusting", "requires": ["technician", "valid_undo_step"]},
+    {"action": "redo", "from": ["adjusting"], "to": "adjusting", "requires": ["technician", "valid_redo_step"]},
+    {"action": "confirm_adjustment", "from": ["adjusting"], "to": "clean_ready", "creates": ["approved_checkpoint"]},
+    {"action": "close_disconnect_or_crash_while_adjusting", "from": ["adjusting"], "to": "interrupted_unconfirmed", "live_picture_effect": "preserve_last_obs_state"},
+    {"action": "reconnect_exact_revision_and_hash", "from": ["interrupted_unconfirmed"], "to": "adjusting", "live_picture_effect": "none"},
+    {"action": "reconnect_with_difference", "from": ["interrupted_unconfirmed", "recovery_degraded"], "to": "divergent", "live_picture_effect": "none"},
+    {"action": "journal_write_failed", "from": ["adjusting"], "to": "recovery_degraded", "live_picture_effect": "preserve_last_obs_state"},
+    {"action": "adopt_obs_as_new_working_base", "from": ["divergent", "recovery_degraded"], "to": "adjusting", "requires": ["technician", "show_diff", "new_working_checkpoint"]},
+    {"action": "request_explicit_restore", "from": ["adjusting", "divergent", "recovery_degraded"], "to": "restore_in_progress", "creates": ["restore_point"]},
+    {"action": "restore_succeeded", "from": ["restore_in_progress"], "to": "clean_ready", "requires": ["atomic_apply", "post_verify"]},
+    {"action": "restore_failed", "from": ["restore_in_progress"], "to": "faulted", "live_picture_effect": "pre_restore_state_unchanged_or_restored"},
+    {"action": "binding_or_input_changed", "from": ["adjusting", "interrupted_unconfirmed", "recovery_degraded", "divergent"], "to": "divergent", "live_picture_effect": "no_journal_replay"}
+  ],
+  "recovery_cases": {
+    "exact_identity_revision_and_hash": "restore_work_context_without_live_write",
+    "obs_live_state_newer_or_different": "enter_divergent_show_diff_no_auto_replay",
+    "binding_or_input_mismatch": "block_undo_redo_and_follow_binding_contract",
+    "journal_missing_or_corrupt": "read_obs_preserve_live_state_and_lose_only_unavailable_work_history",
+    "obs_unavailable": "wait_read_only_no_restore_attempt",
+    "interrupted_continuous_gesture": "treat_last_obs_ack_as_unconfirmed_live_state_and_keep_gesture_start_if_valid",
+    "customer_restore_interrupted": "atomic_failure_preserves_or_restores_pre_restore_state"
+  },
+  "retention_rules": [
+    "working_checkpoint_survives_interruption_until_confirm_revert_or_explicit_abandon",
+    "undo_redo_history_is_session_scoped_and_not_a_delivery_guarantee",
+    "latest_approved_checkpoint_cannot_be_removed_by_journal_compaction",
+    "checkpoint_referenced_by_delivery_backup_cannot_be_removed_while_backup_is_supported",
+    "restore_point_survives_until_post_verify_and_retention_policy_allows_cleanup",
+    "journal_may_be_bounded_but_must_not_delete_protected_checkpoints"
+  ],
+  "privacy": {
+    "allowed": ["product_state", "binding_identity", "input_interpretation", "revision", "state_hash", "timestamps", "command_metadata", "compatibility_metadata"],
+    "forbidden": ["raw_video_frames", "stream_key", "account_credentials", "unrelated_obs_configuration"]
+  },
+  "acceptance_scenarios": [
+    "slider_drag_creates_one_undo_step",
+    "undo_and_redo_apply_as_revision_checked_atomic_transactions",
+    "new_edit_after_undo_invalidates_redo",
+    "closing_during_adjustment_preserves_live_picture_and_unconfirmed_status",
+    "crash_during_adjustment_preserves_live_picture_and_unconfirmed_status",
+    "exact_reconnect_restores_work_context_without_writing_obs",
+    "different_obs_state_enters_divergent_without_replay",
+    "corrupt_journal_cannot_overwrite_obs_or_approved_checkpoint",
+    "journal_failure_blocks_further_adjustment_after_preserving_last_obs_state",
+    "binding_or_input_change_blocks_old_undo_history",
+    "explicit_restore_creates_restore_point_and_applies_atomically",
+    "failed_restore_preserves_or_restores_pre_restore_state",
+    "customer_cannot_use_technician_undo_or_unconfirmed_autosave",
+    "future_second_camera_has_independent_history_and_checkpoints"
+  ]
+}

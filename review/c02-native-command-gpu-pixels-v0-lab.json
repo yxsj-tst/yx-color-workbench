@@ -1,0 +1,236 @@
+{
+  "width": 17,
+  "height": 9,
+  "format": "rgba8",
+  "source_srgb": true,
+  "filter_srgb": true,
+  "filters": 1,
+  "max_rgb": 1,
+  "max_alpha": 0,
+  "captures": [
+    {
+      "label": "session-baseline",
+      "revision": 0,
+      "updates": 0,
+      "gain": 1,
+      "unchanged_from": null
+    },
+    {
+      "label": "request-1",
+      "revision": 0,
+      "updates": 0,
+      "gain": 1,
+      "unchanged_from": "session-baseline"
+    },
+    {
+      "label": "request-2",
+      "revision": 0,
+      "updates": 0,
+      "gain": 1,
+      "unchanged_from": "request-1"
+    },
+    {
+      "label": "request-3",
+      "revision": 0,
+      "updates": 0,
+      "gain": 1,
+      "unchanged_from": "request-2"
+    },
+    {
+      "label": "request-4",
+      "revision": 0,
+      "updates": 0,
+      "gain": 1,
+      "unchanged_from": "request-3"
+    },
+    {
+      "label": "request-5",
+      "revision": 0,
+      "updates": 0,
+      "gain": 1,
+      "unchanged_from": "request-4"
+    },
+    {
+      "label": "request-6",
+      "revision": 0,
+      "updates": 0,
+      "gain": 1,
+      "unchanged_from": "request-5"
+    },
+    {
+      "label": "request-7",
+      "revision": 0,
+      "updates": 0,
+      "gain": 1,
+      "unchanged_from": "request-6"
+    },
+    {
+      "label": "request-8",
+      "revision": 0,
+      "updates": 0,
+      "gain": 1,
+      "unchanged_from": "request-7"
+    },
+    {
+      "label": "request-9",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "unchanged_from": null
+    },
+    {
+      "label": "request-10",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "unchanged_from": "request-9"
+    },
+    {
+      "label": "request-11",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "unchanged_from": "request-10"
+    },
+    {
+      "label": "request-12",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "unchanged_from": "request-11"
+    },
+    {
+      "label": "request-13",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "unchanged_from": "request-12"
+    },
+    {
+      "label": "request-14",
+      "revision": 1,
+      "updates": 1,
+      "gain": 0.5,
+      "unchanged_from": "request-13"
+    },
+    {
+      "label": "request-15",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": null
+    },
+    {
+      "label": "request-16",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-15"
+    },
+    {
+      "label": "request-17",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-16"
+    },
+    {
+      "label": "request-18",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-17"
+    },
+    {
+      "label": "request-19",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-18"
+    },
+    {
+      "label": "request-20",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-19"
+    },
+    {
+      "label": "request-21",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-20"
+    },
+    {
+      "label": "request-22",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-21"
+    },
+    {
+      "label": "request-23",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-22"
+    },
+    {
+      "label": "request-24",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-23"
+    },
+    {
+      "label": "request-25",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-24"
+    },
+    {
+      "label": "request-26",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-25"
+    },
+    {
+      "label": "request-27",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-26"
+    },
+    {
+      "label": "request-28",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-27"
+    },
+    {
+      "label": "request-29",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-28"
+    },
+    {
+      "label": "request-30",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-29"
+    },
+    {
+      "label": "request-31",
+      "revision": 2,
+      "updates": 2,
+      "gain": 0.25,
+      "unchanged_from": "request-30"
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "schema": "yx-color-workbench.gpu-settings-persistence.v0-lab",
+  "steps": [
+    {
+      "revision": 0,
+      "gains": [
+        1,
+        1
+      ],
+      "enabled": true,
+      "reset": false,
+      "user_value": false
+    },
+    {
+      "revision": 1,
+      "gains": [
+        0.5,
+        1
+      ],
+      "enabled": true,
+      "reset": false,
+      "user_value": true
+    },
+    {
+      "revision": 2,
+      "gains": [
+        0.25,
+        0.5
+      ],
+      "enabled": true,
+      "reset": false,
+      "user_value": true
+    },
+    {
+      "revision": 3,
+      "gains": [
+        1,
+        0.25
+      ],
+      "enabled": true,
+      "reset": false,
+      "user_value": true
+    },
+    {
+      "revision": 4,
+      "gains": [
+        0.5,
+        1
+      ],
+      "enabled": false,
+      "reset": false,
+      "user_value": true
+    },
+    {
+      "revision": 5,
+      "gains": [
+        0.25,
+        0.5
+      ],
+      "enabled": false,
+      "reset": false,
+      "user_value": true
+    },
+    {
+      "revision": 6,
+      "gains": [
+        0.25,
+        0.5
+      ],
+      "enabled": true,
+      "reset": false,
+      "user_value": true
+    },
+    {
+      "revision": 7,
+      "gains": [
+        1,
+        1
+      ],
+      "enabled": true,
+      "reset": true,
+      "user_value": false
+    },
+    {
+      "revision": 8,
+      "gains": [
+        0,
+        0.5
+      ],
+      "enabled": true,
+      "reset": false,
+      "user_value": true
+    },
+    {
+      "revision": 9,
+      "gains": [
+        1,
+        1
+      ],
+      "enabled": true,
+      "reset": false,
+      "user_value": true
+    }
+  ],
+  "negative_min_rgb_error": 4,
+  "cases": [
+    {
+      "id": "ordinary_raw_direct",
+      "format": "rgba8",
+      "width": 256,
+      "height": 4,
+      "custom": false,
+      "source_srgb": false,
+      "filter_srgb": false,
+      "allow_direct": true,
+      "filters": 1,
+      "alpha": "opaque",
+      "cycles": 1,
+      "max_rgb": 1,
+      "max_alpha": 0,
+      "expected_direct": true,
+      "identity": true,
+      "target": 0
+    },
+    {
+      "id": "ordinary_srgb_direct",
+      "format": "rgba8",
+      "width": 256,
+      "height": 4,
+      "custom": false,
+      "source_srgb": true,
+      "filter_srgb": true,
+      "allow_direct": true,
+      "filters": 1,
+      "alpha": "opaque",
+      "cycles": 1,
+      "max_rgb": 1,
+      "max_alpha": 0,
+      "expected_direct": true,
+      "identity": true,
+      "target": 2
+    },
+    {
+      "id": "rgba_alpha_raw",
+      "format": "rgba8",
+      "width": 17,
+      "height": 9,
+      "custom": true,
+      "source_srgb": false,
+      "filter_srgb": false,
+      "allow_direct": false,
+      "filters": 1,
+      "alpha": "raw",
+      "cycles": 1,
+      "max_rgb": 1,
+      "max_alpha": 0,
+      "expected_direct": false,
+      "identity": true,
+      "target": 8
+    },
+    {
+      "id": "bgra_alpha_srgb",
+      "format": "bgra8",
+      "width": 17,
+      "height": 9,
+      "custom": true,
+      "source_srgb": true,
+      "filter_srgb": true,
+      "allow_direct": false,
+      "filters": 1,
+      "alpha": "raw",
+      "cycles": 1,
+      "max_rgb": 1,
+      "max_alpha": 0,
+      "expected_direct": false,
+      "identity": true,
+      "target": 7
+    },
+    {
+      "id": "rgba16f_extended",
+      "format": "rgba16f",
+      "width": 17,
+      "height": 9,
+      "custom": true,
+      "source_srgb": false,
+      "filter_srgb": false,
+      "allow_direct": false,
+      "filters": 1,
+      "alpha": "raw",
+      "cycles": 1,
+      "max_rgb": 0,
+      "max_alpha": 0,
+      "expected_direct": false,
+      "identity": true,
+      "target": 5
+    },
+    {
+      "id": "two_filters_rgba16f",
+      "format": "rgba16f",
+      "width": 17,
+      "height": 9,
+      "custom": true,
+      "source_srgb": false,
+      "filter_srgb": false,
+      "allow_direct": false,
+      "filters": 2,
+      "alpha": "raw",
+      "cycles": 1,
+      "max_rgb": 0,
+      "max_alpha": 0,
+      "expected_direct": false,
+      "identity": true,
+      "target": 2
+    },
+    {
+      "id": "4k_rgba_srgb",
+      "format": "rgba8",
+      "width": 3840,
+      "height": 2160,
+      "custom": true,
+      "source_srgb": true,
+      "filter_srgb": true,
+      "allow_direct": false,
+      "filters": 1,
+      "alpha": "opaque",
+      "cycles": 1,
+      "max_rgb": 1,
+      "max_alpha": 0,
+      "expected_direct": false,
+      "identity": true,
+      "target": 2
+    },
+    {
+      "id": "negative_tampered_gain",
+      "format": "rgba8",
+      "width": 256,
+      "height": 4,
+      "custom": false,
+      "source_srgb": true,
+      "filter_srgb": true,
+      "allow_direct": true,
+      "filters": 1,
+      "alpha": "opaque",
+      "cycles": 1,
+      "max_rgb": 1,
+      "max_alpha": 0,
+      "expected_direct": true,
+      "identity": false,
+      "target": 2
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "tools/verify_f03_runtime_evidence.py": "25ef2fb831e0e8c80c2ad70236d23a0e7e0a64d7099dc093a83f6dd902fa726b",
+  "tools/verify_f03_response_regression.py": "8f027d29a6a721d4b8bd21befd7e54455e7b965aebf0c22a4b3f817f7775abc7",
+  "review/f03-02-verification-2026-11-30.txt": "c231fcb2b0cd91a79a83d548fd8f7dc143e709413174620698b6d719a0c51099",
+  "review/f03-single-writer-evidence-reuse-2026-11-30.json": "fd0ebf9abb2b46d48fe9363e49ec48877de58c6a809a2bb78567644c8d225e66",
+  "review/runtime-private/f03-runtime-cases-30-r3/result.json": "918774cea718c0880d54701460f13f3a3db49dc3dcfc322b93e30fd54210080d",
+  "review/runtime-private/f03-runtime-cases-33-r3/result.json": "f03873ff2a1e4e458f265457267ae07a07efff9bd5c6037d508af718a3b947da",
+  "review/runtime-private/f03-runtime-regression-30-f3/result.json": "203a8e685f715dcf5b11704c1e4e202be07b170b3d1dd2e099fd9c9239cb3901",
+  "review/runtime-private/f03-runtime-regression-33-f3/result.json": "dfe8ce45302cb24047d57f2b42bdb45475f8772868b4902b71a32af35a11bf2d"
+}

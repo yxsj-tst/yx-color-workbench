@@ -1,0 +1,40 @@
+// Original lab shader: point-sample identity, no grading or alpha conversion.
+uniform texture2d source_pixels;
+uniform float4x4 ViewProj;
+
+sampler_state pixel_centres {
+    Filter = Point;
+    AddressU = Clamp;
+    AddressV = Clamp;
+};
+
+struct InVertex {
+    float3 pixel_position : POSITION;
+    float2 sample_position : TEXCOORD0;
+};
+
+struct RasterVertex {
+    float4 clip_position : POSITION;
+    float2 sample_position : TEXCOORD0;
+};
+
+RasterVertex PlacePixel(InVertex vertex)
+{
+    RasterVertex placed;
+    // Consume the public graphics transform, not an assumed sprite vertex scale.
+    placed.clip_position = mul(float4(vertex.pixel_position, 1.0), ViewProj);
+    placed.sample_position = vertex.sample_position;
+    return placed;
+}
+
+float4 KeepChannels(RasterVertex vertex) : TARGET
+{
+    return source_pixels.Sample(pixel_centres, vertex.sample_position);
+}
+
+technique IdentityPixels {
+    pass {
+        vertex_shader = PlacePixel(vertex);
+        pixel_shader = KeepChannels(vertex);
+    }
+}

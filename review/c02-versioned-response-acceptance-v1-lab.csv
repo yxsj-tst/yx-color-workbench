@@ -1,0 +1,6 @@
+case,expected_outcome,expected_gate,expected_current_result,expected_connection
+unknown_version,unknown,blocked,cleared,closed
+missing_field,unknown,blocked,cleared,closed
+contradictory_receipt,unknown,blocked,cleared,closed
+wrong_request_id,unknown,blocked,cleared,closed
+duplicate_key,unknown,blocked,cleared,closed

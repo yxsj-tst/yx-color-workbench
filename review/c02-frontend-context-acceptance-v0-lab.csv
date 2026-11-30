@@ -1,0 +1,16 @@
+id,check,expected_occurrences,formal_status
+WC01,frontend_current_registered_context,1,planned
+WC02,exact_binding_actual_update,1,planned
+WC03,save_does_not_change_generation,1,planned
+WC04,duplicate_fixture_created,1,planned
+WC05,actual_duplicate_context_count_two,1,planned
+WC06,duplicate_context_blocks_write,1,planned
+WC07,remove_only_own_clone,1,planned
+WC08,lifecycle_event_rejects_before_mutation,4,planned
+WC09,unknown_context_not_created_on_load,1,planned
+WC10,unknown_context_blocks_write,1,planned
+WC11,unknown_context_not_created_on_save,1,planned
+WC12,switch_back_real_preload_restores_identity,1,planned
+WC13,old_generation_still_rejected_after_return,1,planned
+WC14,explicit_fixture_rebind_can_update,1,planned
+WC15,final_value_and_updates,1,planned

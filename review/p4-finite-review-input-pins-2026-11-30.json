@@ -1,0 +1,9 @@
+{
+  "review/p4-command-result-acceptance.csv": "02de969b7057afbdb2b81a79f53c77396372eabb390f47f5ca4df7c24286345a",
+  "review/p4-closeout-command-evidence-c02-publication-failure-2026-11-30.csv": "78a95b0dc98b829380fac7721e92ecd959b63bd9a0311dafb5b20fade4d24948",
+  "review/p4-closeout-worklist-c02-publication-failure-2026-11-30.csv": "6e98304d069080a4819e88c095eb7497c95137caad431cfa77b3bc1bb402391b",
+  "contracts/session-source-binding-v0.json": "23237c24179f07eb1a8a988b89b41d78c55639042c25bea71b439b52add292bf",
+  "contracts/checkpoint-undo-recovery-v0.json": "5572f55fbf0cdf22ee10ae187387a82f33ab260073cf2ce051683aeb96341bc0",
+  "contracts/neutral-start-field-control-v0.json": "7d2bf6fc7800ac53826cd339d2c77729eca14a48c00a8a507cdb7f6999198196",
+  "contracts/version-compatibility-migration-v0.json": "5e5b337ebbad0cd2eff142009cb73183b57e0698ca248d230413d30e49309608"
+}

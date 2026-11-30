@@ -1,0 +1,8 @@
+id,case,service_status,service_reason,native_reason,formal_status
+CF01,missing_file,unknown,completion_missing,saved_candidate,planned
+CF02,invalid_json,unknown,completion_invalid,saved_candidate,planned
+CF03,wrong_pin,save_confirmed_process_restart,completion_verified,saved_candidate,planned
+CF04,wrong_command,unknown,completion_mismatch,saved_candidate,planned
+CF05,wrong_binding,unknown,completion_mismatch,saved_candidate,planned
+CF06,wrong_result_hash,unknown,completion_mismatch,saved_candidate,planned
+CF07,restored_positive,save_confirmed_process_restart,completion_verified,save_confirmed_process_restart,planned
