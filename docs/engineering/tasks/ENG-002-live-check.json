@@ -1,0 +1,19 @@
+{
+  "status": "blocked",
+  "blockers": [
+    "pr_is_draft",
+    "review_attestation_missing",
+    "qa_attestation_missing",
+    "authorization_attestation_missing"
+  ],
+  "repository": "yxsj-tst/yx-color-workbench",
+  "pr": 1,
+  "head_sha": "df84691c6b3db76f24e937d0667a5eb57aeb4ec6",
+  "base_sha": "9c1ff21eb526d6a631bb7c22bb0802d7cd58b2f5",
+  "CI_run_id": 46522809596,
+  "merge_executed": false,
+  "signoff_references": {},
+  "authority": "advisory_process_guard_owner_attestations_not_server_protection",
+  "checked_at_utc": "2026-11-30T22:28:24.392380+00:00",
+  "source": "live_GitHub_API"
+}
