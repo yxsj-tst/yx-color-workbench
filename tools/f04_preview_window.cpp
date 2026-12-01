@@ -156,7 +156,8 @@ void write_screenshot() {
 }
 
 struct FrameLine {
-    unsigned seq = 0, gen = 0, produced = 0;
+    unsigned seq = 0, gen = 0;
+    unsigned long long produced = 0;
     int w = 0, h = 0;
     std::string cap, stage, fmt, path;
 };
@@ -170,7 +171,7 @@ bool parse_frame(const std::string &line, FrameLine *f) {
         std::string k(key), v(val);
         if (k == "seq") f->seq = (unsigned)strtoul(v.c_str(), nullptr, 10);
         else if (k == "gen") f->gen = (unsigned)strtoul(v.c_str(), nullptr, 10);
-        else if (k == "produced") f->produced = (unsigned)strtoul(v.c_str(), nullptr, 10);
+        else if (k == "produced") f->produced = _strtoui64(v.c_str(), nullptr, 10);
         else if (k == "w") f->w = atoi(v.c_str());
         else if (k == "h") f->h = atoi(v.c_str());
         else if (k == "cap") f->cap = v;
