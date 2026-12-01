@@ -200,9 +200,10 @@ void handle_frame(const FrameLine &f) {
     seq_last = f.seq;
     ++presented;
     char detail[256];
+    long long latency = (long long)GetTickCount64() - (long long)f.produced;
     snprintf(detail, sizeof(detail),
-             "{\"seq\":%u,\"w\":%d,\"h\":%d,\"stage\":\"%s\",\"gen\":%u}", f.seq, f.w, f.h,
-             f.stage.c_str(), f.gen);
+             "{\"seq\":%u,\"w\":%d,\"h\":%d,\"stage\":\"%s\",\"gen\":%u,\"latency_ms\":%lld}",
+             f.seq, f.w, f.h, f.stage.c_str(), f.gen, latency);
     record("frame_presented", detail);
     if (args.capture_after > 0 && (int)presented == args.capture_after) write_screenshot();
 }
