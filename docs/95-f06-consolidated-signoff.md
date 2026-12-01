@@ -7,7 +7,7 @@
 | 项 | 值 |
 |---|---|
 | 分支 | `codex/f05-performance` |
-| 提交 | `6a2378e`（本文件所在提交之前；F04/F05 工具与文档均已入库） |
+| 提交 | 代码/证据 `6a2378e`；F03 校验器放宽在 `6d67647`，两者不同；F05 结论已因独立审查撤回 |
 | 宿主 | OBS 30.0.0（`review/runtime-private`）、OBS 33.0.3（`review/runtime-private/obs-33.0.3`） |
 | 机器 | 本机 RTX 5060 Ti / D3D11，Windows，非客户机 |
 
@@ -17,18 +17,19 @@
 |---|---|---|
 | `review/runtime-private/f03-runtime-gpu.dll` | `4e4a41eb5058d7885a95036c5c3f38135abec716b09e72e5fb57ffbb38b60de1` | F01–F03 |
 | `review/runtime-private/f04-native-preview.dll` | `1eebee0bb49a0a3b73282ef0d50802017a03b38088ff5c76345ab1e2408fe399` | F04 |
-| `review/runtime-private/f04-preview-window.exe` | `7ba8a1cc2721d544f4a89523ac926167e076511043b0e79c75090827f5d569b8` | F04（run `n7`） |
+| `review/runtime-private/f04-preview-window.exe` | `63ce9076f327f0344c31c8b03113de5d4b3ee1ea14a0efa4d537e55c0ccc07fb` | F04 窗口侧（run `w7`） |
+| `review/runtime-private/f04-preview-window.exe` | `7ba8a1cc2721d544f4a89523ac926167e076511043b0e79c75090827f5d569b8` | F04 真实帧（run `n7`） |
 | `review/runtime-private/f04-preview-window.exe` | `a8294653a7cea161e5e18eceba6ec768dcee41708108feed93e2272beb34ab5c` | F05（run `final1`、`final2`） |
 | `review/runtime-private/f05-measure-probe.dll` | `13e4d1e90521041fec48534dd913246a7a5ff56bb04fc72a14a1735991e821d1` | F05 |
 
-窗口 EXE 有两个版本：F04 证据用的是加延迟字段之前的构建，F05 用的是加字段之后的构建。两者源码同名，差异是 `frame_presented` 记录里多了 `latency_ms`；这一点在审定前必须知情，不能当成同一二进制。
+窗口 EXE 实际有**三个**构建：`w7` 用 `63ce9076…`、`n7` 用 `7ba8a1cc…`（加了 `latency_ms`）、F05 用 `a8294653…`。当前磁盘只剩 F05 那个，n7/w7 的构建已不在位，且 `n7` 无法由固定提交重建——审定前必须按 run 分别对待，不能当成同一二进制。
 
 ## 2. 证据矩阵
 
 | 包 | 结论文档 | 证据 run | 复核命令 | 当前结论 |
 |---|---|---|---|---|
-| F01 | `docs/83`–`85` | `f01-*`（私有） | 静态审查文件 | 范围内证据齐备，待签 |
-| F02 | `docs/86`–`87` | `f02-*`（私有） | 静态审查文件 | 范围内证据齐备，待签 |
+| F01 | `docs/83`–`85` | `review/f01-evidence-consolidation-2026-11-30.csv`、`review/f01-consolidation-static-check-2026-11-30.txt` | 静态审查文件（本轮未重跑，仅核对存在） | 范围内证据齐备，待签 |
+| F02 | `docs/86`–`87` | `review/f02-01-verification-2026-11-30.txt`、`review/f02-02-verification-2026-11-30.txt` | 静态审查文件（本轮未重跑，仅核对存在） | 范围内证据齐备，待签 |
 | F03 | `docs/88`–`89` | `f03-runtime-cases-30-r3` / `-33-r3`、`f03-runtime-regression-30/33-f3` | `verify_f03_runtime_evidence.py --run r3`、`verify_f03_response_regression.py --run f3` | 双版本通过（本轮复核重跑） |
 | F04 | `docs/90`–`92` | `f04-preview-w7`、`f04-native-n7` | `verify_f04_preview_evidence.py --run w7`、`verify_f04_native_preview.py --run n7 --versions 30,33` | 双版本 5/5，待签 |
 | F05 | `docs/93`–`94` | `f05-perf-final1`、`f05-perf-final2` | `verify_f05_performance.py --run final1/final2 --versions 30,33` | 双版本三档全过，两轮一致 |
@@ -40,6 +41,8 @@
 「可复核」只表示证据够看，不等于通过；正式状态由负责人签收后才会变更。
 
 ## 4. 本轮复核输出（2026-12-01 重跑）
+
+> 更正：下表为 F03–F05 的原文输出；F01/F02 本轮**没有重跑**，只核对了静态检查文件存在，不能算「输出粘原文」。
 
 ```text
 15 tests OK                                     (预览门禁模型)
