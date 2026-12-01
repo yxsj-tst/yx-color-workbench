@@ -27,7 +27,8 @@ THRESHOLDS = {
     "cpu_p99_pct": 60.0,
     "mem_growth_mb": 50.0,
 }
-OUTPUT_FRAME_RE = re.compile(r"output_frame:.*?99th percentile=([\d.]+) ms")
+OUTPUT_FRAME_RE = re.compile(r"output_frame:.*?99th percentile=([0-9.]+)\s*ms")
+RENDER_DISPLAYS_RE = re.compile(r"render_displays:.*?99th percentile=([0-9.]+)\s*ms")
 
 
 def pct(values, q):
@@ -127,15 +128,30 @@ def evaluate(d, version, profile, root):
                 problems.append(f"T3: filter p99 {fp99:.3f}ms > {THRESHOLDS['filter_p99_ms']}ms")
 
     if profile == "C":
-        caps = [f["capture"] for f in measured if f["capture"] > 0]
-        if len(caps) < 30:
-            pending.append(f"T4: only {len(caps)} readback samples")
+        mode = meta.get("preview_mode") or "window"
+        if mode == "display":
+            text = (d / "obs.log").read_text(encoding="utf-8", errors="replace") if (d / "obs.log").exists() else ""
+            matches = RENDER_DISPLAYS_RE.findall(text)
+            if not matches:
+                pending.append("T4: no render_displays profiler line for display mode")
+            else:
+                cp99 = float(matches[-1])
+                values.append(f"display_p99={cp99:.3f}ms")
+                if cp99 > THRESHOLDS["preview_diff_p99_ms"]:
+                    problems.append(f"T4: display render p99 {cp99:.3f}ms > {THRESHOLDS['preview_diff_p99_ms']}ms")
         else:
-            cp99 = pct(caps, 99)
-            values.append(f"capture_p99={cp99:.3f}ms")
-            if cp99 > THRESHOLDS["preview_diff_p99_ms"]:
-                problems.append(f"T4: preview readback p99 {cp99:.3f}ms > {THRESHOLDS['preview_diff_p99_ms']}ms")
+            caps = [f["capture"] for f in measured if f["capture"] > 0]
+            if len(caps) < 30:
+                pending.append(f"T4: only {len(caps)} readback samples")
+            else:
+                cp99 = pct(caps, 99)
+                values.append(f"capture_p99={cp99:.3f}ms")
+                if cp99 > THRESHOLDS["preview_diff_p99_ms"]:
+                    problems.append(f"T4: preview readback p99 {cp99:.3f}ms > {THRESHOLDS['preview_diff_p99_ms']}ms")
         lat = load_latency(d / "window-ledger.jsonl")
+        if mode == "display":
+            lat = [float(l.split(",")[3]) for l in (d / "stats.csv").read_text(encoding="utf-8").splitlines()
+                   if l.startswith("present,")]
         if len(lat) < 100:
             pending.append(f"T5: only {len(lat)} latency samples")
         else:
@@ -190,7 +206,8 @@ def evaluate(d, version, profile, root):
         if not (d / "obs.log").exists():
             pending.append("T8: no OBS log retained")
     if profile == "C":
-        frame = d / "preview-frame.rgba"
+        mode = meta.get("preview_mode") or "window"
+        frame = d / ("black-check.rgba" if mode == "display" else "preview-frame.rgba")
         if not frame.exists() or not any(frame.read_bytes()[:65536]):
             problems.append("T8: preview frame missing or all zero")
     return problems, pending, dict(v.split("=", 1) for v in values)

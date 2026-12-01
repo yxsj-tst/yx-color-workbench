@@ -35,7 +35,9 @@ MODULE_EXPORT const char *obs_module_description(void) { return "F05 approved-ca
     X(gs_matrix_push) X(gs_matrix_pop) X(gs_matrix_identity) X(gs_ortho) X(gs_set_viewport)   \
     X(gs_enable_depth_test) X(gs_set_cull_mode) X(gs_blend_state_push) X(gs_blend_state_pop)  \
     X(gs_enable_blending) X(gs_clear) X(gs_stagesurface_create) X(gs_stagesurface_destroy)    \
-    X(gs_stage_texture) X(gs_stagesurface_map) X(gs_stagesurface_unmap) X(bfree)
+    X(gs_stage_texture) X(gs_stagesurface_map) X(gs_stagesurface_unmap) \
+    X(obs_display_create) X(obs_display_destroy) X(obs_display_add_draw_callback) \
+    X(gs_viewport_push) X(gs_viewport_pop) X(gs_projection_push) X(gs_projection_pop) X(bfree)
 #define FRONT_API(X) X(obs_frontend_get_current_scene)
 
 struct Api {
@@ -185,6 +187,99 @@ static void preview_loop() {
     }
 }
 
+// --- display preview: in-process HWND + obs_display, no CPU readback -------------------
+static HWND preview_hwnd = nullptr;
+static obs_display_t *preview_display = nullptr;
+static std::thread ui_thread;
+static std::atomic<bool> ui_running{true};
+static std::atomic<double> present_ms{-1.0};
+static std::atomic<double> present_latency{-1.0};
+
+static std::atomic<unsigned> draw_count{0};
+static void display_draw(void *, uint32_t cx, uint32_t cy) {
+    unsigned dc = draw_count.fetch_add(1);
+    if (dc == 0) { fprintf(stats, "note,first_draw\n"); fflush(stats); }
+    obs_source_t *scene = A.obs_frontend_get_current_scene();
+    if (!scene) return;
+    unsigned w = A.obs_source_get_width(scene), h = A.obs_source_get_height(scene);
+    if (!w || !h) { A.obs_source_release(scene); return; }
+    long long frame_ns = (long long)A.obs_get_video_frame_time();
+    double start = now_ms();
+    A.gs_viewport_push();
+    A.gs_projection_push();
+    A.gs_ortho(0.0f, (float)cx, (float)cy, 0.0f, -100.0f, 100.0f);
+    A.gs_enable_depth_test(false);
+    A.gs_set_cull_mode(GS_NEITHER);
+    A.gs_blend_state_push();
+    A.gs_enable_blending(false);
+    vec4 clear = {0.0f, 0.0f, 0.0f, 1.0f};
+    A.gs_clear(GS_CLEAR_COLOR, &clear, 1, 0);
+    A.obs_source_video_render(scene);
+    A.gs_blend_state_pop();
+    A.gs_projection_pop();
+    A.gs_viewport_pop();
+    present_ms.store(now_ms() - start);
+    if (frame_ns > 0) {
+        double latency = (now_ms() * 1000000.0 - (double)frame_ns) / 1000000.0;
+        if (latency >= 0 && latency < 5000) present_latency.store(latency);
+    }
+    A.obs_source_release(scene);
+}
+
+static LRESULT CALLBACK preview_proc(HWND h, UINT msg, WPARAM w, LPARAM l) {
+    if (msg == WM_CLOSE) { DestroyWindow(h); return 0; }
+    if (msg == WM_DESTROY) { PostQuitMessage(0); return 0; }
+    return DefWindowProcW(h, msg, w, l);
+}
+
+static void black_check_thread() {
+    std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+    Capture job;
+    A.obs_queue_task(OBS_TASK_GRAPHICS, capture_job, &job, true);
+    if (job.ok) {
+        std::string path = out_dir + "/black-check.rgba";
+        FILE *f = fopen(path.c_str(), "wb");
+        if (f) { fwrite(job.pixels.data(), 1, job.pixels.size(), f); fclose(f); }
+    }
+}
+
+static void display_thread() {
+    WNDCLASSEXW wc = {};
+    wc.cbSize = sizeof(wc);
+    wc.lpfnWndProc = preview_proc;
+    wc.hInstance = GetModuleHandleW(nullptr);
+    wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
+    wc.lpszClassName = L"F05DisplayPreview";
+    RegisterClassExW(&wc);
+    preview_hwnd = CreateWindowExW(0, L"F05DisplayPreview", L"F05 Display Preview",
+                                   WS_OVERLAPPEDWINDOW, 80, 80, 640, 360, nullptr, nullptr,
+                                   wc.hInstance, nullptr);
+    if (!preview_hwnd) return;
+    ShowWindow(preview_hwnd, SW_SHOWNOACTIVATE);
+    struct gs_init_data info = {};
+    info.cx = 640;
+    info.cy = 360;
+    info.num_backbuffers = 1;
+    info.format = GS_RGBA;
+    info.zsformat = GS_ZS_NONE;
+    info.window.hwnd = preview_hwnd;
+    preview_display = A.obs_display_create(&info, 0xFF000000);
+    if (preview_display) {
+        A.obs_display_add_draw_callback(preview_display, display_draw, nullptr);
+        fprintf(stats, "note,display_created\n");
+    } else {
+        fprintf(stats, "note,display_create_failed\n");
+    }
+    fflush(stats);
+    MSG msg;
+    while (ui_running && GetMessageW(&msg, nullptr, 0, 0)) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    if (preview_display) { A.obs_display_destroy(preview_display); preview_display = nullptr; }
+}
+
 // --- sampling -----------------------------------------------------------------------------
 static void stats_loop() {
     while (running && A.obs_get_video_frame_time() < 1000)  // wait for video
@@ -230,6 +325,14 @@ static void stats_loop() {
                 }
                 last_cpu = cpu;
                 have_cpu = true;
+            }
+        }
+        {
+            double pms = present_ms.exchange(-1.0);
+            double plat = present_latency.load();
+            if (pms >= 0.0) {
+                fprintf(stats, "present,%.3f,%.4f,%.3f\n", wall, pms, plat);
+                fflush(stats);
             }
         }
         if (wall - last_mem >= 60000.0) {
@@ -311,6 +414,13 @@ bool obs_module_load(void) {
         A.obs_register_source_s(&info, sizeof(info));
     }
 
+    const char *mode = getenv("YX_F05_PREVIEW");
+    if (profile == "preview" && mode && !strcmp(mode, "display")) {
+        ui_thread = std::thread(display_thread);
+        std::thread(black_check_thread).detach();
+        stats_thread = std::thread(stats_loop);
+        return true;
+    }
     if (profile == "preview") {
         const char *feed_path = getenv("YX_F05_FEED");
         if (!feed_path) return false;
@@ -328,6 +438,11 @@ void obs_module_unload(void) {
     running = false;
     if (stats_thread.joinable()) stats_thread.join();
     if (preview_thread.joinable()) preview_thread.join();
+    if (ui_thread.joinable()) {
+        ui_running = false;
+        if (preview_hwnd) PostMessageW(preview_hwnd, WM_CLOSE, 0, 0);
+        ui_thread.join();
+    }
     if (stats) { fclose(stats); stats = nullptr; }
     if (feed) { fclose(feed); feed = nullptr; }
 }

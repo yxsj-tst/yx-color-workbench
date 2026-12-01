@@ -224,7 +224,7 @@ def wait_stats(path: Path, timeout=60):
     return False
 
 
-def run_profile(version, profile, outdir, warmup, measure):
+def run_profile(version, profile, outdir, warmup, measure, preview_mode="display"):
     host = VERSIONS[version]
     spec = PROFILES[profile]
     d = outdir / version / profile
@@ -237,13 +237,15 @@ def run_profile(version, profile, outdir, warmup, measure):
     assert_no_obs_process()
 
     env = {k: v for k, v in os.environ.items() if not k.startswith("YX_")}
+    if spec["preview"] and preview_mode == "display":
+        env.update(YX_F05_PREVIEW="display")
     env.update(YX_F05_ISOLATED="1", YX_F05_STATS=str(stats),
                YX_F05_PROFILE=("preview" if spec["preview"] else ("filter" if spec["filter"] else "bypass")),
                YX_F05_EFFECT=str(EFFECT), YX_F05_OUT=str(d), YX_F05_FEED=str(feed))
 
     window = None
     window_started = None
-    if spec["preview"]:
+    if spec["preview"] and preview_mode == "window":
         feed.write_text("", encoding="utf-8")
         window_started = time.time()
         window = subprocess.Popen(
@@ -269,6 +271,7 @@ def run_profile(version, profile, outdir, warmup, measure):
         "version": version, "profile": profile, "collection": collection_name,
         "started_unix": started, "warmup_s": warmup, "measure_s": measure,
         "probe_ready_s": t_ready, "probe_ready": ready,
+        "preview_mode": preview_mode if spec["preview"] else None,
         "probe_sha256": sha(PROBE), "window_sha256": sha(WINDOW) if WINDOW.exists() else None,
         "collection_sha256": sha(collection), "effect_sha256": sha(EFFECT),
         "obs_exe_sha256": sha(exe), "obs_version": version,
@@ -311,6 +314,7 @@ def main():
     ap.add_argument("--profiles", default="A,B,C")
     ap.add_argument("--warmup", type=int, default=60)
     ap.add_argument("--measure", type=int, default=600)
+    ap.add_argument("--preview-mode", default="display", choices=["display", "window"])
     a = ap.parse_args()
     assert a.run.isalnum()
     out = PRIVATE / f"f05-perf-{a.run}"
@@ -322,7 +326,7 @@ def main():
         ensure_profile(VERSIONS[version])
         for profile in a.profiles.split(","):
             started = time.time()
-            d = run_profile(version, profile, out, a.warmup, a.measure)
+            d = run_profile(version, profile, out, a.warmup, a.measure, a.preview_mode)
             print(f"{version}/{profile}: {time.time()-started:.0f}s -> {d}", flush=True)
     print("done", out, flush=True)
 
