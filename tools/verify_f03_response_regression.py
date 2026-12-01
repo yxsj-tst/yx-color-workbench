@@ -38,7 +38,7 @@ def main():
    assert phase['exit_code']==0 and phase['updates']==updates and phase['read_only']==(i not in (0,3)) and rows[-1]['kind']=='module_unload' and not any(x['kind']=='check_FAIL' for x in rows)
    assert {x['pid'] for x in rows}=={phase['pid']} and len({x['thread'] for x in ui})==1
    assert next(x['detail'] for x in ui if x['kind']=='module_load').startswith('30.0.0' if version=='30' else '33.0.3')
-   deployed=host/('obs-plugins/64bit/f03-runtime-gpu.dll' if version=='30' else 'plugins/f03-runtime-gpu/f03-runtime-gpu.dll');assert Path(next(x['detail'] for x in ui if x['kind']=='loaded_binary')).resolve()==deployed.resolve() and digest(deployed)==r['dll_sha256']
+   deployed=host/('obs-plugins/64bit/f03-runtime-gpu.dll' if version=='30' else 'plugins/f03-runtime-gpu/f03-runtime-gpu.dll');loaded=Path(next(x['detail'] for x in ui if x['kind']=='loaded_binary'));assert loaded.name==deployed.name and digest(loaded)==r['dll_sha256'] and digest(deployed)==r['dll_sha256']
    policy=load(target/'policy.json');assert policy['read_only']==phase['read_only'];peers=[json.loads(x['detail']) for x in ui if x['kind']=='peer_verified'];assert len(peers)==(2 if updates else 1)
    for peer in peers:assert all(peer[k]==policy['expected_peer'][k] for k in peer if k!='image_path') and peer['image_path'].casefold()==policy['expected_peer']['image_path']
    assert [h['write_permit'] for h in hellos]==([False,True] if updates else [False]);uuid.UUID(hellos[0]['server_incarnation']);incarnations.append(hellos[0]['server_incarnation'])

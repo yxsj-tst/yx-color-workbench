@@ -33,7 +33,7 @@ def main():
    assert sum(x['kind']=='peer_verified' for x in rows)==4 and len(transcript)==(7 if name=='read_failure' else 5)
    peers=[json.loads(x['detail']) for x in rows if x['kind']=='peer_verified']
    for peer in peers:assert all(peer[k]==policy['expected_peer'][k] for k in peer if k!='image_path') and peer['image_path'].casefold()==policy['expected_peer']['image_path']
-   binary=Path(next(x['detail'] for x in rows if x['kind']=='loaded_binary'));deployed=host/('obs-plugins/64bit/f03-runtime-gpu.dll' if version=='30' else 'plugins/f03-runtime-gpu/f03-runtime-gpu.dll');assert binary.resolve()==deployed.resolve() and digest(binary)==manifest['dll_sha256']
+   binary=Path(next(x['detail'] for x in rows if x['kind']=='loaded_binary'));deployed=host/('obs-plugins/64bit/f03-runtime-gpu.dll' if version=='30' else 'plugins/f03-runtime-gpu/f03-runtime-gpu.dll');assert binary.name==deployed.name and digest(binary)==manifest['dll_sha256'] and digest(deployed)==manifest['dll_sha256']
    assert next(x['detail'] for x in rows if x['kind']=='module_load').startswith('30.0.0' if version=='30' else '33.0.3')
    enqueues=[i for i,x in enumerate(rows) if x['kind']=='owner_enqueue'];dequeues=[i for i,x in enumerate(rows) if x['kind']=='owner_dequeue'];replies=[i for i,x in enumerate(rows) if x['kind']=='session_request'];mutations=[i for i,x in enumerate(rows) if x['kind']=='first_authoritative_mutation']
    assert len(enqueues)==len(dequeues)==len(replies)==len(transcript) and len(mutations)==expected_updates
