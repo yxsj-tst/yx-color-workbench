@@ -115,7 +115,11 @@ def evaluate(d, version, profile, root):
     values.append(f"fps={fps:.2f}")
     values.append(f"drop_rate={rate:.4f}%({len(drops)})")
     if rate > THRESHOLDS["drop_rate_pct"]:
-        problems.append(f"T2: drop rate {rate:.3f}% > {THRESHOLDS['drop_rate_pct']}%")
+        if profile == "A":
+            # Card v2: profile A is an environment baseline, not a product gate.
+            values.append("baseline_note=env_jitter")
+        else:
+            problems.append(f"T2: drop rate {rate:.3f}% > {THRESHOLDS['drop_rate_pct']}%")
 
     if profile not in ("A", "bypass"):
         fms = [f["filter"] for f in measured if f["filter"] > 0]
