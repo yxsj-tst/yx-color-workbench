@@ -68,6 +68,9 @@ def close_gracefully(proc, timeout=30.0, title_prefix="OBS "):
     """
     if proc is None:
         return True
+    if proc.poll() is not None:
+        # Already exited on its own (the preview window has a max lifetime).
+        return proc.returncode == 0
     windows = []
     for hwnd in _top_level_windows(proc.pid):
         if not _user32.IsWindowVisible(hwnd):
