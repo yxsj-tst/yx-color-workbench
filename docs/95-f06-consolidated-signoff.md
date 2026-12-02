@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 分支 | `codex/f05-performance` |
+| 分支 | 实现基线 `codex/f05-performance`；W1a `final8` 材料在 `codex/f05-clean-machine`（从 `b9f9a31` 切出） |
 | 签收包提交 | 见文末「Git 记录」一节（本文件所在提交） |
 | 代码提交 | `f47267e`（F05 卡 v3 + 校验器 v3）；卡 v4 与校验器 v4 在签收包提交内。`final6` 原始数据不入库，只能按 meta 里的二进制哈希绑定 |
 | 历史来源 | F01–F03 证据产生于 `Documents` 检出（工具与 `9c1ff21` 同源）；F04 证据 `0ab67e6`；F05 证据 `f47267e`；F03 校验器放宽在 `6d67647` |
@@ -23,6 +23,7 @@
 | `review/runtime-private/f04-preview-window.exe` | `7ba8a1cc2721d544f4a89523ac926167e076511043b0e79c75090827f5d569b8` | F04 真实帧（run `n7`） |
 | `review/runtime-private/f04-preview-window.exe` | `a8294653a7cea161e5e18eceba6ec768dcee41708108feed93e2272beb34ab5c` | F05（run `final1`、`final2`） |
 | `review/runtime-private/f05-measure-probe.dll` | `729bd3b07d68424853a0df2f604f7a56bbb966d7cf5ba4fd3bb205a14731167e` | F05（`final6`，display 预览） |
+| `review/runtime-private/f05-measure-probe.dll` | `37d89c27888e9130a2198e46002a713c83434f20252acb5dc6022b3eec58f359` | F05（`final8`，当前源码重建，display 预览；与 `final6` 分开绑定） |
 
 窗口 EXE 实际有**三个**构建：`w7` 用 `63ce9076…`、`n7` 用 `7ba8a1cc…`（加了 `latency_ms`）、F05 用 `a8294653…`。当前磁盘只剩 F05 那个，n7/w7 的构建已不在位，且 `n7` 无法由固定提交重建——审定前必须按 run 分别对待，不能当成同一二进制。
 
@@ -34,7 +35,7 @@
 | F02 | `docs/86`–`87` | `review/f02-01-verification-2026-11-30.txt`、`review/f02-02-verification-2026-11-30.txt` | 静态审查文件（本轮未重跑，仅核对存在） | 范围内证据齐备，待签 |
 | F03 | `docs/88`–`89` | `f03-runtime-cases-30-r3` / `-33-r3`、`f03-runtime-regression-30/33-f3` | `verify_f03_runtime_evidence.py --run r3`、`verify_f03_response_regression.py --run f3` | 双版本通过（本轮复核重跑） |
 | F04 | `docs/90`–`92` | `f04-preview-w7`、`f04-native-n7` | `verify_f04_preview_evidence.py --run w7`、`verify_f04_native_preview.py --run n7 --versions 30,33` | 双版本 5/5，待签 |
-| F05 | `docs/93`（v4）–`97`、`docs/98`、`docs/99` | `f05-perf-final6`（作者单轮） | `verify_f05_performance.py --run final6 --versions 30,33` | 卡 v4 下单轮通过；同二进制 `final5` 33 档失败，稳定性未证（见 §5） |
+| F05 | `docs/93`（v4）–`101` | `f05-perf-final6`、`f05-perf-final8` | `verify_f05_performance.py --run final8 --versions 30,33` | `final8` 的 33/B 为 0.1307%（47 帧），超过 0.1%；F05 保持 blocked（见 §5） |
 
 ## 3. 18 项命令用例
 
@@ -98,9 +99,9 @@ F01/F02：`not_run`，只核对静态检查文件存在。
 ## 5. 审定前必须知道的事
 
 1. **两份检出的历史问题**：F01–F03 的原始证据是在 `D:\Users\Administrator\Documents\yx-color-workbench` 检出里跑出来的，F04/F05 在 `D:\Users\Administrator\Desktop\调色台\yx-color-workbench`。两者的 F03 工具源文件逐字节相同，二进制哈希一致。为本轮复核，F03 两个校验脚本把「部署路径必须相同」放宽为「名称相同 + 两边哈希都等于清单」，哈希校验没有放宽；这是证据工具在证据产生之后的修改，必须在此披露。
-2. **预览是权衡结果**：C 档最终实现为 OBS 进程内 `obs_display` 渲染到独立窗口（候选 #2），60 fps、预览渲染 p99 0.21–0.24 ms。代价是同一场景被渲染两次；真实呈现延迟未测（T5 量的是绘制偏移，不含交换/合成）。
+2. **预览是权衡结果**：C 档最终实现为 OBS 进程内 `obs_display` 渲染到独立窗口（候选 #2）。历史轮次预览渲染 p99 为 0.21–0.45 ms，`final8` 为 0.609–0.693 ms，仍低于 1.5 ms。代价是同一场景被渲染两次；真实呈现延迟未测（T5 量的是绘制偏移，不含交换/合成）。
 3. **P2 没有关闭**：所有调色结论都建立在 4K 合成色源上；真实相机 HLG/Log/采集卡链路仍无证据。P4 签收不等于色彩链路可信。
-5. **F05 只有一轮干净数据**：`final6` 的 B/C 是 0.0000% 掉帧，但同一二进制的 `final5` 在 33 档测得 1.141%/3.672%（按 v4 判失败）。签收表示接受「实现达标、长期稳定性未验证」，不是稳定性承诺。
+5. **F05 的唯一补测仍失败**：负责人指定当前已清理环境后只执行一轮 `final8`，没有重跑。33/B 为 0.1307%（47 帧），超过 v4 的 0.1% 绝对线；30/B、30/C、33/C 为 0。开测前仍可见 Codex/Edge WebView、DeepSeek Harness 等后台进程，因此不能把本轮扩大为无后台负载的新机证据。F05 保持 `blocked`；若负责人接受「实现侧其余指标达标、T2 环境不可验证」只能作为明确的限定结论，不能改写成本轮 T2 通过。
 6. **T8 黑帧只抽查一次**：进程启动约 2 秒后抓一帧 scene 图像做非零检查，不覆盖整段 10 分钟。
 7. **A 档异常不阻断 B/C**：v4 下只要 B/C 各自 ≤0.1% 即通过，即使 A 抖到 4%（`final5` 30 档就是这样）。A 是环境参照、不是产品档，但环境问题因此只被记录、不被拦截。
 4. **F05 的卡被改过三次（v2、v3、v4）**：v2 把 C 档从 4K 读回换成进程内 display；v3 把 T2 改为「相对基线 + 1.0% 护栏」；v4 在独立审查后**撤回 v3 的放宽**，B/C 回到 0.1% 绝对线，相对基线降为诊断。签收即表示接受这三次变更，不能事后按旧卡回溯。
