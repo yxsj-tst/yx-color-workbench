@@ -1,6 +1,7 @@
 """Verify F05 runs against the approved card (docs/93) with the card's own metrics.
 
-T2 uses per-frame intervals from OBS video frame time (delta > 1.5 x 16.67 ms).
+T2 uses per-frame intervals from OBS video frame time (delta > 1.5 x 16.67 ms),
+then compares B/C with the same-version, same-run A baseline and an absolute guardrail.
 T4 uses the OBS profiler difference between the preview profile and the filter
 profile (same machine, same OBS version), matching "preview adds to render cost".
 Fail-closed: missing evidence is INCOMPLETE, never ok.
@@ -18,7 +19,8 @@ PRIVATE = REPO / "review/runtime-private"
 FRAME_MS = 1000.0 / 60.0
 DROP_MS = 1.5 * FRAME_MS
 THRESHOLDS = {
-    "drop_rate_pct": 0.1,
+    "drop_relative_pp": 0.1,
+    "drop_absolute_pct": 1.0,
     "filter_p99_ms": 1.0,
     "preview_diff_p99_ms": 1.5,
     "latency_p95_ms": 120.0,
@@ -97,13 +99,13 @@ def evaluate(d, version, profile, root):
     measure_ms = float(meta["measure_s"]) * 1000.0
     frames, res, mem, _ready = load_stats(d / "stats.csv")
     if len(frames) < 100:
-        return [f"only {len(frames)} frame rows"], [], {}
+        return [f"only {len(frames)} frame rows"], [], {}, None
     _frames, _res, _mem, ready = load_stats(d / "stats.csv")
     t0 = ready if ready is not None else frames[0]["t"]
     start, end = t0 + warmup_ms, t0 + warmup_ms + measure_ms
     measured = [f for f in frames if start <= f["t"] <= end]
     if not measured:
-        return ["no frames inside the measured window"], [], {}
+        return ["no frames inside the measured window"], [], {}, None
     span = (measured[-1]["t"] - measured[0]["t"]) / 1000.0
     values.append(f"span_s={span:.1f}")
     if span < measure_ms / 1000.0 - 2.0:
@@ -114,13 +116,6 @@ def evaluate(d, version, profile, root):
     rate = 100.0 * len(drops) / len(measured)
     values.append(f"fps={fps:.2f}")
     values.append(f"drop_rate={rate:.4f}%({len(drops)})")
-    if rate > THRESHOLDS["drop_rate_pct"]:
-        if profile == "A":
-            # Card v2: profile A is an environment baseline, not a product gate.
-            values.append("baseline_note=env_jitter")
-        else:
-            problems.append(f"T2: drop rate {rate:.3f}% > {THRESHOLDS['drop_rate_pct']}%")
-
     if profile not in ("A", "bypass"):
         fms = [f["filter"] for f in measured if f["filter"] > 0]
         if len(fms) < len(measured) * 0.9:
@@ -214,7 +209,42 @@ def evaluate(d, version, profile, root):
         frame = d / ("black-check.rgba" if mode == "display" else "preview-frame.rgba")
         if not frame.exists() or not any(frame.read_bytes()[:65536]):
             problems.append("T8: preview frame missing or all zero")
-    return problems, pending, dict(v.split("=", 1) for v in values)
+    return problems, pending, dict(v.split("=", 1) for v in values), rate
+
+
+def apply_t2(profile, drop_rate, baseline, problems, pending, values):
+    """Apply card v3 T2 after all three profiles for a version are available."""
+    if drop_rate is None:
+        return
+    if baseline is None:
+        values["baseline"] = "missing"
+        values["relative_delta"] = "unknown"
+        values["relative_result"] = "unknown"
+        values["guardrail"] = "unknown"
+        pending.append("T2: same-round A baseline missing")
+        return
+
+    delta = drop_rate - baseline
+    values["baseline"] = f"{baseline:.4f}%"
+    values["relative_delta"] = f"{delta:+.4f}pp"
+    if profile == "A":
+        values["relative_result"] = "baseline_only"
+        values["guardrail"] = "not_applicable"
+        return
+
+    relative_limit = baseline + THRESHOLDS["drop_relative_pp"]
+    relative_ok = drop_rate <= relative_limit
+    guardrail_ok = drop_rate <= THRESHOLDS["drop_absolute_pct"]
+    values["relative_result"] = "pass" if relative_ok else "fail"
+    values["guardrail"] = "pass" if guardrail_ok else "fail"
+    if not relative_ok:
+        problems.append(
+            f"T2 relative above baseline: {profile} {drop_rate:.3f}% > "
+            f"A {baseline:.3f}% + {THRESHOLDS['drop_relative_pp']:.1f}pp")
+    if not guardrail_ok:
+        problems.append(
+            f"T2 absolute guardrail exceeded: {profile} {drop_rate:.3f}% > "
+            f"{THRESHOLDS['drop_absolute_pct']:.1f}%")
 
 
 def main():
@@ -225,13 +255,22 @@ def main():
     root = PRIVATE / f"f05-perf-{a.run}"
     failures = 0
     for version in a.versions.split(","):
+        results = []
         for profile in ("A", "B", "C"):
             d = root / version / profile
             if not (d / "stats.csv").exists():
+                results.append((profile, ["run data missing"], [], {}, None, True))
+                continue
+            problems, pending, values, drop_rate = evaluate(d, version, profile, root)
+            results.append((profile, problems, pending, values, drop_rate, False))
+
+        baseline = next((r[4] for r in results if r[0] == "A"), None)
+        for profile, problems, pending, values, drop_rate, missing in results:
+            if missing:
                 print(f"{version}/{profile}: MISSING")
                 failures += 1
                 continue
-            problems, pending, values = evaluate(d, version, profile, root)
+            apply_t2(profile, drop_rate, baseline, problems, pending, values)
             status = "ok" if not problems and not pending else ("FAIL" if problems else "INCOMPLETE")
             print(f"{version}/{profile}: {status} {json.dumps(values)}")
             for p in problems:
@@ -240,7 +279,7 @@ def main():
                 print("  - pending:", p)
             failures += len(problems) + len(pending)
     print(f"f05_performance: failures={failures}")
-    print("thresholds=docs/93 approved; metrics=T2 per-frame delta, T4 measured 4K readback p99")
+    print("thresholds=docs/93 v3 approved; metrics=T2 same-round A+0.1pp and 1.0% guardrail, T4 card-defined preview p99")
     return 1 if failures else 0
 
 
