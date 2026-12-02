@@ -121,6 +121,7 @@
 - [F05 候选 #2：进程内显示窗口预览](docs/97-f05-display-preview-results.md)
 - [F05 复测：T2 在本机不可复现](docs/98-f05-t2-environment-instability.md)
 - [F05 卡 v4 下的确认复测](docs/99-f05-card-v3-confirmation.md)
+- [F05 第三轮：T2 在本机仍不可验证](docs/100-f05-third-round-t2-unverifiable.md)
 - [F06 统一签收材料（P4 有限清单）](docs/95-f06-consolidated-signoff.md)
 
 P2 当前已有 Y′CbCr→BT.2020 scene-linear RGB 的合成向量验证记录；新增原色转换矩阵与向量只证明矩阵数学和坐标录入，不证明真实输入链路、HLG OOTF 或最终 SDR 映射。验证命令：`python -B tools/verify_working_domain.py`。
@@ -142,6 +143,7 @@ P2 当前已有 Y′CbCr→BT.2020 scene-linear RGB 的合成向量验证记录�
 ## 工程管理入口
 
 Codex执行规则见 [AGENTS.md](AGENTS.md)，任务、BA/设计、分支/PR、测试、独立review/QA与发布制度见 [工程流程](docs/engineering/README.md)。当前治理基线状态及本地验证见 [ENG-001](docs/engineering/tasks/ENG-001.md)；远端CI/保护是否已启用以该记录为准，不能由配置文件存在推断。工程基线不改变P4/P7状态；P4 仍待 F06 签收，P5–P7 未开始。
+
 
 
 
