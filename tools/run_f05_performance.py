@@ -218,7 +218,7 @@ def wait_stats(path: Path, timeout=60):
     while time.time() < end:
         if path.exists():
             lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-            if any(l == "ready" for l in lines):
+            if any(l.startswith("ready") for l in lines):
                 return True
         time.sleep(0.2)
     return False

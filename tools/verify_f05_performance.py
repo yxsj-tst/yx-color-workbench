@@ -20,7 +20,7 @@ FRAME_MS = 1000.0 / 60.0
 DROP_MS = 1.5 * FRAME_MS
 THRESHOLDS = {
     "drop_relative_pp": 0.1,
-    "drop_absolute_pct": 1.0,
+    "drop_absolute_pct": 0.1,
     "filter_p99_ms": 1.0,
     "preview_diff_p99_ms": 1.5,
     "latency_p95_ms": 120.0,
@@ -72,13 +72,6 @@ def load_latency(path):
     return out
 
 
-def profiler_p99(log_path):
-    if not log_path.exists():
-        return None
-    values = OUTPUT_FRAME_RE.findall(log_path.read_text(encoding="utf-8", errors="replace"))
-    return float(values[-1]) if values else None
-
-
 def sliding_windows(res, window_ms=10000.0):
     windows, acc, start = [], 0.0, None
     for row in res:
@@ -100,8 +93,7 @@ def evaluate(d, version, profile, root):
     frames, res, mem, _ready = load_stats(d / "stats.csv")
     if len(frames) < 100:
         return [f"only {len(frames)} frame rows"], [], {}, None
-    _frames, _res, _mem, ready = load_stats(d / "stats.csv")
-    t0 = ready if ready is not None else frames[0]["t"]
+    t0 = _ready if _ready is not None else frames[0]["t"]
     start, end = t0 + warmup_ms, t0 + warmup_ms + measure_ms
     measured = [f for f in frames if start <= f["t"] <= end]
     if not measured:
@@ -112,6 +104,9 @@ def evaluate(d, version, profile, root):
         pending.append(f"T1: span {span:.1f}s shorter than {measure_ms/1000:.0f}s")
 
     fps = len(measured) / span if span else 0
+    zero_deltas = sum(1 for f in measured if f["delta"] <= 0.0)
+    if zero_deltas > len(measured) * 0.5:
+        pending.append(f"T2: {zero_deltas} zero frame deltas; sampler suspect")
     drops = [f for f in measured if f["delta"] > DROP_MS]
     rate = 100.0 * len(drops) / len(measured)
     values.append(f"fps={fps:.2f}")
@@ -213,7 +208,12 @@ def evaluate(d, version, profile, root):
 
 
 def apply_t2(profile, drop_rate, baseline, problems, pending, values):
-    """Apply card v3 T2 after all three profiles for a version are available."""
+    """Apply card v4 T2.
+
+    Product profiles must stay at the v1-approved absolute line (0.1%). The
+    same-round A baseline is recorded as a diagnostic only: final5 showed the
+    jitter is not common-mode, so a relative rule cannot carry the verdict.
+    """
     if drop_rate is None:
         return
     if baseline is None:
@@ -234,17 +234,15 @@ def apply_t2(profile, drop_rate, baseline, problems, pending, values):
 
     relative_limit = baseline + THRESHOLDS["drop_relative_pp"]
     relative_ok = drop_rate <= relative_limit
-    guardrail_ok = drop_rate <= THRESHOLDS["drop_absolute_pct"]
+    absolute_ok = drop_rate <= THRESHOLDS["drop_absolute_pct"]
     values["relative_result"] = "pass" if relative_ok else "fail"
-    values["guardrail"] = "pass" if guardrail_ok else "fail"
+    values["absolute_result"] = "pass" if absolute_ok else "fail"
+    if not absolute_ok:
+        problems.append(
+            f"T2 absolute exceeded: {profile} {drop_rate:.3f}% > "
+            f"{THRESHOLDS['drop_absolute_pct']:.2f}%")
     if not relative_ok:
-        problems.append(
-            f"T2 relative above baseline: {profile} {drop_rate:.3f}% > "
-            f"A {baseline:.3f}% + {THRESHOLDS['drop_relative_pp']:.1f}pp")
-    if not guardrail_ok:
-        problems.append(
-            f"T2 absolute guardrail exceeded: {profile} {drop_rate:.3f}% > "
-            f"{THRESHOLDS['drop_absolute_pct']:.1f}%")
+        values["relative_diagnostic"] = "above_baseline_but_not_a_gate"
 
 
 def main():
@@ -264,6 +262,17 @@ def main():
             problems, pending, values, drop_rate = evaluate(d, version, profile, root)
             results.append((profile, problems, pending, values, drop_rate, False))
 
+        identities = {}
+        for profile in ("A", "B", "C"):
+            d = root / version / profile
+            if (d / "meta.json").exists():
+                m = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+                identities[profile] = (m.get("probe_sha256"), m.get("obs_exe_sha256"),
+                                       m.get("effect_sha256"))
+        if len(set(identities.values())) > 1:
+            for profile, _problems, pending, _values, _rate, missing in results:
+                if not missing:
+                    pending.append("evidence: A/B/C were produced by different binaries")
         baseline = next((r[4] for r in results if r[0] == "A"), None)
         for profile, problems, pending, values, drop_rate, missing in results:
             if missing:
@@ -279,7 +288,7 @@ def main():
                 print("  - pending:", p)
             failures += len(problems) + len(pending)
     print(f"f05_performance: failures={failures}")
-    print("thresholds=docs/93 v3 approved; metrics=T2 same-round A+0.1pp and 1.0% guardrail, T4 card-defined preview p99")
+    print("thresholds=docs/93 v4 approved; T2 absolute 0.1% with same-round A diagnostic; T4 preview render p99")
     return 1 if failures else 0
 
 

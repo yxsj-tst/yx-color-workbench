@@ -7,7 +7,9 @@
 | 项 | 值 |
 |---|---|
 | 分支 | `codex/f05-performance` |
-| 提交 | 当前 HEAD `f47267e`（F05 卡 v3 + `final6`）；F01–F04 证据提交为 `6a2378e`；F03 校验器放宽在 `6d67647` |
+| 签收包提交 | 见文末「Git 记录」一节（本文件所在提交） |
+| 代码/证据提交 | `f47267e`（F05 卡 v3 + `final6`）；卡 v4 与校验器 v4 在签收包提交内 |
+| 历史来源 | F01–F03 证据产生于 `Documents` 检出（工具与 `9c1ff21` 同源）；F04 证据 `0ab67e6`；F05 证据 `f47267e`；F03 校验器放宽在 `6d67647` |
 | 宿主 | OBS 30.0.0（`review/runtime-private`）、OBS 33.0.3（`review/runtime-private/obs-33.0.3`） |
 | 机器 | 本机 RTX 5060 Ti / D3D11，Windows，非客户机 |
 
@@ -45,21 +47,23 @@
 > 更正：下表为 F03–F05 的原文输出；F01/F02 本轮**没有重跑**，只核对了静态检查文件存在，不能算「输出粘原文」。
 
 ```text
-15 tests OK                                     (预览门禁模型)
-f04_preview_evidence: cases=5, failures=0        (run w7)
-f04_native_evidence: failures=0                  (run n7, 30+33)
-f05_performance: failures=0                      (run final1)
-f05_performance: failures=0                      (run final2)
-f03_evidence: obs=30/33, normal_exits=4/4, pixel_captures=25/25, cpu_rgb_error=1
-history_evidence: obs=30/33, native_processes=11/11, pixel_captures=70/70, cpu_rgb_error=1
+30/A: ok  fps=60.00 drop=0.0000%            (final6, 卡 v4)
+30/B: ok  fps=60.00 drop=0.0000%  filter_p99=0.032ms
+30/C: ok  fps=60.00 drop=0.0000%  display_p99=0.239ms  cpu=9.94%
+33/A: ok  fps=58.98 drop=1.7324%（仅基线，不参与判定）
+33/B: ok  fps=60.00 drop=0.0000%  filter_p99=0.016ms
+33/C: ok  fps=60.00 drop=0.0000%  display_p99=0.213ms  cpu=7.49%
+f05_performance: failures=0
 ```
 
-## 5. 审定前必须知道的三件事
+> 更正：上一版这里贴的是 `final1`/`final2`，当前校验器已无法解析那两个旧 stats（`ready` 行格式不同），且 `docs/94` 已声明它们不得作为通过依据。F01/F02 本轮 `not_run`，只核对静态检查文件存在。
+
+## 5. 审定前必须知道的事
 
 1. **两份检出的历史问题**：F01–F03 的原始证据是在 `D:\Users\Administrator\Documents\yx-color-workbench` 检出里跑出来的，F04/F05 在 `D:\Users\Administrator\Desktop\调色台\yx-color-workbench`。两者的 F03 工具源文件逐字节相同，二进制哈希一致。为本轮复核，F03 两个校验脚本把「部署路径必须相同」放宽为「名称相同 + 两边哈希都等于清单」，哈希校验没有放宽；这是证据工具在证据产生之后的修改，必须在此披露。
-2. **预览是权衡结果**：C 档从每帧 4K 读回（不合格）改为 OBS raw video 回调 15 fps / 640×360（通过），延迟 63 ms。15 fps 是否满足现场观感仍是产品判断。
+2. **预览是权衡结果**：C 档最终实现为 OBS 进程内 `obs_display` 渲染到独立窗口（候选 #2），60 fps、预览渲染 p99 0.21–0.24 ms。代价是同一场景被渲染两次；真实呈现延迟未测（T5 量的是绘制偏移，不含交换/合成）。
 3. **P2 没有关闭**：所有调色结论都建立在 4K 合成色源上；真实相机 HLG/Log/采集卡链路仍无证据。P4 签收不等于色彩链路可信。
-4. **F05 的卡被改过两次（v2、v3）**：v2 把 C 档从 4K 读回换成进程内 display；v3 把 T2 从绝对 0.1% 改为「同轮 A 基线 +0.1pp + 1.0% 绝对护栏」。变更理由与三轮证据见 `docs/96`–`docs/99`。签收即表示接受这两次变更，不能事后按旧卡回溯。
+4. **F05 的卡被改过三次（v2、v3、v4）**：v2 把 C 档从 4K 读回换成进程内 display；v3 把 T2 改为「相对基线 + 1.0% 护栏」；v4 在独立审查后**撤回 v3 的放宽**，B/C 回到 0.1% 绝对线，相对基线降为诊断。签收即表示接受这三次变更，不能事后按旧卡回溯。
 
 ## 6. 未覆盖清单
 
@@ -72,13 +76,21 @@ history_evidence: obs=30/33, native_processes=11/11, pixel_captures=70/70, cpu_r
 
 ## 7. 签收栏（待负责人填写）
 
+> 绑定版本以文末「Git 记录」为准；`f47267e` 里的旧版材料与当前内容不同，不要按那个提交号复核。
+
 | 项 | 结论（通过/不通过/有条件） | 签字人 | 日期 | 绑定版本 |
 |---|---|---|---|---|
 | F01 命令结果与恢复闭环 | | | | `6a2378e` |
 | F02 请求/响应入口失败关闭 | | | | `6a2378e` |
 | F03 运行中失效与读取不可用 | | | | `6a2378e` |
 | F04 独立预览最小可行性 | | | | `6a2378e` |
-| F05 性能判据与 4K60 | | | | `f47267e` |
-| **P4 整体** | | | | `f47267e` |
+| F05 性能判据与 4K60 | | | | 本材料提交 |
+| **P4 整体** | | | | 本材料提交 |
 
 签收前不得把本表之外的任何数字当作已批准；签收后也只代表 P4 范围，不代表 P5–P7 或产品发布。
+
+## Git 记录
+
+- 签收包提交：**本文件所在提交**，用 `git log -1 -- docs/95-f06-consolidated-signoff.md` 取得（分支 `codex/f05-performance`）；HEAD 应与之相同
+- 其父提交：`f47267e`（F05 卡 v3 + `final6` 原始证据）
+- 本材料不覆盖任何历史证据；旧 run 目录保持原样。
