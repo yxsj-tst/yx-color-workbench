@@ -25,20 +25,20 @@
 
 ```text
 30/A: ok {"span_s": "600.0", "fps": "60.00", "drop_rate": "0.0000%(0)", "cpu_avg": "6.42%", "cpu_p99": "8.74%", "mem_growth": "0.0MB", "baseline": "0.0000%", "relative_delta": "+0.0000pp", "relative_result": "baseline_only", "guardrail": "not_applicable"}
-30/B: ok {"span_s": "600.0", "fps": "60.00", "drop_rate": "0.0000%(0)", "filter_p99": "0.032ms", "cpu_avg": "8.22%", "cpu_p99": "12.49%", "mem_growth": "0.1MB", "baseline": "0.0000%", "relative_delta": "+0.0000pp", "relative_result": "pass", "guardrail": "pass"}
-30/C: ok {"span_s": "600.0", "fps": "60.00", "drop_rate": "0.0000%(0)", "filter_p99": "0.019ms", "display_p99": "0.239ms", "latency_p95": "0.2ms", "latency_p99": "0.3ms", "cpu_avg": "9.94%", "cpu_p99": "13.27%", "mem_growth": "0.0MB", "baseline": "0.0000%", "relative_delta": "+0.0000pp", "relative_result": "pass", "guardrail": "pass"}
+30/B: ok {"span_s": "600.0", "fps": "60.00", "drop_rate": "0.0000%(0)", "filter_p99": "0.032ms", "cpu_avg": "8.22%", "cpu_p99": "12.49%", "mem_growth": "0.1MB", "baseline": "0.0000%", "relative_delta": "+0.0000pp", "relative_result": "pass", "absolute_result": "pass"}
+30/C: ok {"span_s": "600.0", "fps": "60.00", "drop_rate": "0.0000%(0)", "filter_p99": "0.019ms", "display_p99": "0.239ms", "latency_p95": "0.2ms", "latency_p99": "0.3ms", "cpu_avg": "9.94%", "cpu_p99": "13.27%", "mem_growth": "0.0MB", "baseline": "0.0000%", "relative_delta": "+0.0000pp", "relative_result": "pass", "absolute_result": "pass"}
 33/A: ok {"span_s": "600.0", "fps": "58.98", "drop_rate": "1.7324%(613)", "cpu_avg": "7.35%", "cpu_p99": "12.33%", "mem_growth": "-7.9MB", "baseline": "1.7324%", "relative_delta": "+0.0000pp", "relative_result": "baseline_only", "guardrail": "not_applicable"}
-33/B: ok {"span_s": "600.0", "fps": "60.00", "drop_rate": "0.0000%(0)", "filter_p99": "0.016ms", "cpu_avg": "7.92%", "cpu_p99": "9.21%", "mem_growth": "-6.4MB", "baseline": "1.7324%", "relative_delta": "-1.7324pp", "relative_result": "pass", "guardrail": "pass"}
-33/C: ok {"span_s": "600.0", "fps": "60.00", "drop_rate": "0.0000%(0)", "filter_p99": "0.014ms", "display_p99": "0.213ms", "latency_p95": "0.2ms", "latency_p99": "0.2ms", "cpu_avg": "7.49%", "cpu_p99": "9.83%", "mem_growth": "-6.9MB", "baseline": "1.7324%", "relative_delta": "-1.7324pp", "relative_result": "pass", "guardrail": "pass"}
+33/B: ok {"span_s": "600.0", "fps": "60.00", "drop_rate": "0.0000%(0)", "filter_p99": "0.016ms", "cpu_avg": "7.92%", "cpu_p99": "9.21%", "mem_growth": "-6.4MB", "baseline": "1.7324%", "relative_delta": "-1.7324pp", "relative_result": "pass", "absolute_result": "pass"}
+33/C: ok {"span_s": "600.0", "fps": "60.00", "drop_rate": "0.0000%(0)", "filter_p99": "0.014ms", "display_p99": "0.213ms", "latency_p95": "0.2ms", "latency_p99": "0.2ms", "cpu_avg": "7.49%", "cpu_p99": "9.83%", "mem_growth": "-6.9MB", "baseline": "1.7324%", "relative_delta": "-1.7324pp", "relative_result": "pass", "absolute_result": "pass"}
 f05_performance: failures=0
-thresholds=docs/93 v3 approved; metrics=T2 same-round A+0.1pp and 1.0% guardrail, T4 card-defined preview p99
+thresholds=docs/93 v4 approved; T2 absolute 0.1% with same-round A diagnostic; T4 preview render p99
 ```
 
 ## 与 `final4` / `final5` 对比
 
 | 轮次 | 30 A/B/C 掉帧率 | 33 A/B/C 掉帧率 | v3 T2 结果 |
 |---|---|---|---|
-| `final4` | 1.1067% / 0 / 0 | 0.2283% / 0 / 0 | B、C 全通过 |
+| `final4` | 1.1067% / 0 / 0 | 0.2283% / 0 / 0 | v4 下 30 档因混二进制判 INCOMPLETE，33 通过 |
 | `final5` | 4.1319% / 0 / 0 | 0 / 1.1410% / 3.6724% | 33/B、33/C 相对与护栏均失败 |
 | `final6` | 0 / 0 / 0 | 1.7324% / 0 / 0 | B、C 全通过 |
 

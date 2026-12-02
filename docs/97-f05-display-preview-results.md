@@ -6,7 +6,7 @@
 
 | 档 | 30 fps / 掉帧 | 33 fps / 掉帧 | 判定 |
 |---|---|---|---|
-| A 旁路 | 59.34 / **1.107%** | 59.87 / **0.228%** | 未通过（T2） |
+| A 旁路 | 59.34 / 1.107% | 59.87 / 0.228% | 仅基线（v4 不参与判定） |
 | B 滤镜 | 60.00 / 0.000% | 60.00 / 0.000% | 通过 |
 | C 滤镜+预览 | 60.00 / 0.000% | 60.00 / 0.000% | 通过 |
 
@@ -62,8 +62,4 @@ python tools/run_f05_performance.py --run final4 --versions 30,33 --profiles C -
 python tools/verify_f05_performance.py --run final4 --versions 30,33
 ```
 
-```text
-30/A: FAIL  drop 1.107%   30/B: ok   30/C: ok
-33/A: FAIL  drop 0.228%   33/B: ok   33/C: ok
-f05_performance: failures=2
-```
+> 下面是当时的 v1 口径输出，仅作历史记录；当前校验器对 `final4` 的判定是：30/A、B、C `INCOMPLETE`（三档 probe 二进制不同），33 三档 `ok`，`failures=3`。

@@ -1,7 +1,8 @@
 """Verify F05 runs against the approved card (docs/93) with the card's own metrics.
 
 T2 uses per-frame intervals from OBS video frame time (delta > 1.5 x 16.67 ms),
-then compares B/C with the same-version, same-run A baseline and an absolute guardrail.
+then requires each product profile to stay at the v1-approved absolute 0.1% line
+(the same-round A baseline is recorded as a diagnostic only).
 T4 uses the OBS profiler difference between the preview profile and the filter
 profile (same machine, same OBS version), matching "preview adds to render cost".
 Fail-closed: missing evidence is INCOMPLETE, never ok.
@@ -268,8 +269,8 @@ def main():
             if (d / "meta.json").exists():
                 m = json.loads((d / "meta.json").read_text(encoding="utf-8"))
                 identities[profile] = (m.get("probe_sha256"), m.get("obs_exe_sha256"),
-                                       m.get("effect_sha256"))
-        if len(set(identities.values())) > 1:
+                                       m.get("effect_sha256"), m.get("window_sha256"))
+        if any(None in key for key in identities.values()) or len(set(identities.values())) > 1:
             for profile, _problems, pending, _values, _rate, missing in results:
                 if not missing:
                     pending.append("evidence: A/B/C were produced by different binaries")

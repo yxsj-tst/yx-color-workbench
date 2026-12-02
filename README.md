@@ -115,12 +115,12 @@
 - [F04-01 最小独立预览契约与帧门禁模型](docs/90-f04-minimal-preview-contract.md)
 - [F04-02 独立预览窗口候选与五类生命周期证据](docs/91-f04-preview-window-and-lifecycle-evidence.md)
 - [F04-03 真实 OBS 场景渲染到独立窗口的双版本证据](docs/92-f04-native-frame-path-evidence.md)
-- [F05 测量卡（已批准 v3）](docs/93-f05-measurement-card-proposal.md)
+- [F05 测量卡（已批准 v4）](docs/93-f05-measurement-card-proposal.md)
 - [F05 性能结果：4K60 三档双版本](docs/94-f05-performance-results.md)
 - [F05 按批准卡重测：未通过](docs/96-f05-remeasure-approved-metrics.md)
 - [F05 候选 #2：进程内显示窗口预览](docs/97-f05-display-preview-results.md)
 - [F05 复测：T2 在本机不可复现](docs/98-f05-t2-environment-instability.md)
-- [F05 测量卡 v3 确认复测](docs/99-f05-card-v3-confirmation.md)
+- [F05 卡 v4 下的确认复测](docs/99-f05-card-v3-confirmation.md)
 - [F06 统一签收材料（P4 有限清单）](docs/95-f06-consolidated-signoff.md)
 
 P2 当前已有 Y′CbCr→BT.2020 scene-linear RGB 的合成向量验证记录；新增原色转换矩阵与向量只证明矩阵数学和坐标录入，不证明真实输入链路、HLG OOTF 或最终 SDR 映射。验证命令：`python -B tools/verify_working_domain.py`。

@@ -1,0 +1,44 @@
+### F03 runtime
+f03_evidence: obs=30, normal_exits=4/4, queued_target_change_rejected=True, input_ABA_rejected=True, real_provenance_read_failure_null=True, known_result_preserved=True, recovery_and_reconnect_regrant=0, actual_updates=2, pixel_captures=25/25, cpu_rgb_error=1, alpha_error=0
+f03_evidence: obs=33, normal_exits=4/4, queued_target_change_rejected=True, input_ABA_rejected=True, real_provenance_read_failure_null=True, known_result_preserved=True, recovery_and_reconnect_regrant=0, actual_updates=2, pixel_captures=25/25, cpu_rgb_error=1, alpha_error=0
+scope=single_UI_owner_controlled_SDR_input_identity_epoch_and_real_binding_provenance_read_failure; camera_hotplug_general_external_writers_preview_performance_and_P4_signoff=unverified
+### F03 regression
+history_evidence: obs=30, native_processes=11/11, actual_updates=2, readonly_updates=0, pixel_captures=70/70, historical_result_revision=1, current_revision=2, A_proof_unchanged=True, A_retry_rollbacks=0, B_not_confirmed_by_A=True, missing_A_pin_unknown=True, privacy_queries_without_state=13/13, valid_after_rejection=13/13, corrupted_responses_rejected=5/5, poisoned_resends_blocked=5/5, cpu_rgb_error=1, alpha_error=0
+history_evidence: obs=33, native_processes=11/11, actual_updates=2, readonly_updates=0, pixel_captures=70/70, historical_result_revision=1, current_revision=2, A_proof_unchanged=True, A_retry_rollbacks=0, B_not_confirmed_by_A=True, missing_A_pin_unknown=True, privacy_queries_without_state=13/13, valid_after_rejection=13/13, corrupted_responses_rejected=5/5, poisoned_resends_blocked=5/5, cpu_rgb_error=1, alpha_error=0
+scope=history_and_strict_response_regression_on_F03_v3; runtime_fault_evidence=separate_f03_runtime_cases; general_migration_and_P4_signoff=unverified
+### F04 window
+normal: ok presented=6 rejects={}
+no_frame: ok presented=0 rejects={}
+stale: ok presented=1 rejects={'stale': 2}
+reconnect: ok presented=5 rejects={'capture_mismatch': 1, 'generation_mismatch': 1, 'invalidated': 1}
+close: ok presented=2 rejects={}
+f04_preview_evidence: cases=5, failures=0
+scope=window_gate_and_lifecycle_only; real_obs_frame_path_and_window_visual_similarity=unverified
+### F04 native
+30/normal: ok
+30/no_frame: ok
+30/stale: ok
+30/reconnect: ok
+30/close: ok
+33/normal: ok
+33/no_frame: ok
+33/stale: ok
+33/reconnect: ok
+33/close: ok
+f04_native_evidence: failures=0
+scope=real_obs_scene_render_to_window; performance_and_visual_colour_accuracy=unverified
+### F05 final6 v4
+30/A: ok {"span_s": "600.0", "fps": "60.00", "drop_rate": "0.0000%(0)", "cpu_avg": "6.42%", "cpu_p99": "8.74%", "mem_growth": "0.0MB", "baseline": "0.0000%", "relative_delta": "+0.0000pp", "relative_result": "baseline_only", "guardrail": "not_applicable"}
+30/B: ok {"span_s": "600.0", "fps": "60.00", "drop_rate": "0.0000%(0)", "filter_p99": "0.032ms", "cpu_avg": "8.22%", "cpu_p99": "12.49%", "mem_growth": "0.1MB", "baseline": "0.0000%", "relative_delta": "+0.0000pp", "relative_result": "pass", "absolute_result": "pass"}
+30/C: ok {"span_s": "600.0", "fps": "60.00", "drop_rate": "0.0000%(0)", "filter_p99": "0.019ms", "display_p99": "0.239ms", "latency_p95": "0.2ms", "latency_p99": "0.3ms", "cpu_avg": "9.94%", "cpu_p99": "13.27%", "mem_growth": "0.0MB", "baseline": "0.0000%", "relative_delta": "+0.0000pp", "relative_result": "pass", "absolute_result": "pass"}
+33/A: ok {"span_s": "600.0", "fps": "58.98", "drop_rate": "1.7324%(613)", "cpu_avg": "7.35%", "cpu_p99": "12.33%", "mem_growth": "-7.9MB", "baseline": "1.7324%", "relative_delta": "+0.0000pp", "relative_result": "baseline_only", "guardrail": "not_applicable"}
+33/B: ok {"span_s": "600.0", "fps": "60.00", "drop_rate": "0.0000%(0)", "filter_p99": "0.016ms", "cpu_avg": "7.92%", "cpu_p99": "9.21%", "mem_growth": "-6.4MB", "baseline": "1.7324%", "relative_delta": "-1.7324pp", "relative_result": "pass", "absolute_result": "pass"}
+33/C: ok {"span_s": "600.0", "fps": "60.00", "drop_rate": "0.0000%(0)", "filter_p99": "0.014ms", "display_p99": "0.213ms", "latency_p95": "0.2ms", "latency_p99": "0.2ms", "cpu_avg": "7.49%", "cpu_p99": "9.83%", "mem_growth": "-6.9MB", "baseline": "1.7324%", "relative_delta": "-1.7324pp", "relative_result": "pass", "absolute_result": "pass"}
+f05_performance: failures=0
+thresholds=docs/93 v4 approved; T2 absolute 0.1% with same-round A diagnostic; T4 preview render p99
+### preview model
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.000s
+
+OK
