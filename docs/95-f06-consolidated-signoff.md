@@ -7,7 +7,7 @@
 | 项 | 值 |
 |---|---|
 | 分支 | `codex/f05-performance` |
-| 提交 | 代码/证据 `6a2378e`；F03 校验器放宽在 `6d67647`，两者不同；F05 结论已因独立审查撤回 |
+| 提交 | 当前 HEAD `f47267e`（F05 卡 v3 + `final6`）；F01–F04 证据提交为 `6a2378e`；F03 校验器放宽在 `6d67647` |
 | 宿主 | OBS 30.0.0（`review/runtime-private`）、OBS 33.0.3（`review/runtime-private/obs-33.0.3`） |
 | 机器 | 本机 RTX 5060 Ti / D3D11，Windows，非客户机 |
 
@@ -20,7 +20,7 @@
 | `review/runtime-private/f04-preview-window.exe` | `63ce9076f327f0344c31c8b03113de5d4b3ee1ea14a0efa4d537e55c0ccc07fb` | F04 窗口侧（run `w7`） |
 | `review/runtime-private/f04-preview-window.exe` | `7ba8a1cc2721d544f4a89523ac926167e076511043b0e79c75090827f5d569b8` | F04 真实帧（run `n7`） |
 | `review/runtime-private/f04-preview-window.exe` | `a8294653a7cea161e5e18eceba6ec768dcee41708108feed93e2272beb34ab5c` | F05（run `final1`、`final2`） |
-| `review/runtime-private/f05-measure-probe.dll` | `13e4d1e90521041fec48534dd913246a7a5ff56bb04fc72a14a1735991e821d1` | F05 |
+| `review/runtime-private/f05-measure-probe.dll` | `729bd3b07d68424853a0df2f604f7a56bbb966d7cf5ba4fd3bb205a14731167e` | F05（`final6`，display 预览） |
 
 窗口 EXE 实际有**三个**构建：`w7` 用 `63ce9076…`、`n7` 用 `7ba8a1cc…`（加了 `latency_ms`）、F05 用 `a8294653…`。当前磁盘只剩 F05 那个，n7/w7 的构建已不在位，且 `n7` 无法由固定提交重建——审定前必须按 run 分别对待，不能当成同一二进制。
 
@@ -32,7 +32,7 @@
 | F02 | `docs/86`–`87` | `review/f02-01-verification-2026-11-30.txt`、`review/f02-02-verification-2026-11-30.txt` | 静态审查文件（本轮未重跑，仅核对存在） | 范围内证据齐备，待签 |
 | F03 | `docs/88`–`89` | `f03-runtime-cases-30-r3` / `-33-r3`、`f03-runtime-regression-30/33-f3` | `verify_f03_runtime_evidence.py --run r3`、`verify_f03_response_regression.py --run f3` | 双版本通过（本轮复核重跑） |
 | F04 | `docs/90`–`92` | `f04-preview-w7`、`f04-native-n7` | `verify_f04_preview_evidence.py --run w7`、`verify_f04_native_preview.py --run n7 --versions 30,33` | 双版本 5/5，待签 |
-| F05 | `docs/93`–`94` | `f05-perf-final1`、`f05-perf-final2` | `verify_f05_performance.py --run final1/final2 --versions 30,33` | 双版本三档全过，两轮一致 |
+| F05 | `docs/93`（v3）–`97`、`docs/98`、`docs/99` | `f05-perf-final6` | `verify_f05_performance.py --run final6 --versions 30,33` | 卡 v3 下双版本通过（作者测试；独立 review 待办） |
 
 ## 3. 18 项命令用例
 
@@ -59,6 +59,7 @@ history_evidence: obs=30/33, native_processes=11/11, pixel_captures=70/70, cpu_r
 1. **两份检出的历史问题**：F01–F03 的原始证据是在 `D:\Users\Administrator\Documents\yx-color-workbench` 检出里跑出来的，F04/F05 在 `D:\Users\Administrator\Desktop\调色台\yx-color-workbench`。两者的 F03 工具源文件逐字节相同，二进制哈希一致。为本轮复核，F03 两个校验脚本把「部署路径必须相同」放宽为「名称相同 + 两边哈希都等于清单」，哈希校验没有放宽；这是证据工具在证据产生之后的修改，必须在此披露。
 2. **预览是权衡结果**：C 档从每帧 4K 读回（不合格）改为 OBS raw video 回调 15 fps / 640×360（通过），延迟 63 ms。15 fps 是否满足现场观感仍是产品判断。
 3. **P2 没有关闭**：所有调色结论都建立在 4K 合成色源上；真实相机 HLG/Log/采集卡链路仍无证据。P4 签收不等于色彩链路可信。
+4. **F05 的卡被改过两次（v2、v3）**：v2 把 C 档从 4K 读回换成进程内 display；v3 把 T2 从绝对 0.1% 改为「同轮 A 基线 +0.1pp + 1.0% 绝对护栏」。变更理由与三轮证据见 `docs/96`–`docs/99`。签收即表示接受这两次变更，不能事后按旧卡回溯。
 
 ## 6. 未覆盖清单
 
@@ -77,7 +78,7 @@ history_evidence: obs=30/33, native_processes=11/11, pixel_captures=70/70, cpu_r
 | F02 请求/响应入口失败关闭 | | | | `6a2378e` |
 | F03 运行中失效与读取不可用 | | | | `6a2378e` |
 | F04 独立预览最小可行性 | | | | `6a2378e` |
-| F05 性能判据与 4K60 | | | | `6a2378e` |
-| **P4 整体** | | | | `6a2378e` |
+| F05 性能判据与 4K60 | | | | `f47267e` |
+| **P4 整体** | | | | `f47267e` |
 
 签收前不得把本表之外的任何数字当作已批准；签收后也只代表 P4 范围，不代表 P5–P7 或产品发布。
