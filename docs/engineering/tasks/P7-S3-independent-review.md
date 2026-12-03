@@ -116,3 +116,19 @@
 3. 全确认调色壳 `select_stage(2)` 再 `select_stage(6)`：`connected` / `target_confirmed` / `ambiguous_target` / `signal_confirmed` 不变，`can_write_obs` 仍为 `allowed/ok`。
 
 - 结论：**changes_requested**（B-01、B-02、R-01、R-02 关闭；B-03 未关闭，M7 与 M11 仍存活）。本段是对 `5fbe6f6` 的独立修复复核，**不代替 QA，也不构成合并或发布授权**。
+
+## 修复复核（B-03）
+
+- 对象：`git rev-parse HEAD` = `61602f2ffb9283773670086019d4c22406a72423`（`61602f2`，相对上轮 `5fbe6f6`）。分支 `codex/p7-s3-workbench-shell`。该提交只改测试与文档，`shell.py` 未动。审查者非作者；变异在 `%TEMP%\s3mut-recheck`（复制 `product/`）。未改产品代码，未 commit / push / merge，未写 evidence JSON。
+- 命令：`python -B -m unittest discover -s product/tests -p "test_s3_*.py" -v` → **Ran 13 tests in 0.001s / OK**（仓库内与临时副本基线一致）。
+- 上轮三条补测都落在现有用例里，不是空断言：
+  1. `test_signal_confirm_preconditions`：断线壳先 `set_target(confirmed=True)`，再 `set_signal_confirmed(True)` 必须抛 `ProtocolError`；signal 仍为 False，`can_write_obs` reason 仍为 `disconnected`。
+  2. `test_switch_does_not_grant_write_or_mutate_connection`：`WorkbenchShell(connected=False).select_stage(6)` 后 `connected` 仍为 False，写门禁与预览 reason 仍为 `disconnected`。
+  3. 同测后半：全确认调色壳 `select_stage(2)` 时 reason 为 `not_grading_stage`，且 connected / target / signal / ambiguous 保持；再 `select_stage(6)` 后这四项与往返前一致，`can_write_obs` 仍为 `allowed/ok`。未确认信号的 5→6 仍停在 `signal_unconfirmed`。
+- 变异（同一临时副本，改完即还原）：
+  - **M7 被杀死**：`test_signal_confirm_preconditions`（failures=1）。
+  - **M11 被杀死**：`test_switch_does_not_grant_write_or_mutate_connection`（failures=1）。
+  - 切阶段清掉已有 signal 的变异同样被该往返用例杀死。
+- **B-03 关闭。** 无新增 blocker。
+- 残留 minor 与上轮相同，仍可接受。其中 M12b（只在 ambiguous 时清 signal，`set_target(confirmed=False)` 不清）仍存活：新加的“取消目标也清 signal”断言写在 ambiguous 已经把 signal 清掉之后，只是再看一次 False。整段删除清 signal（M12）仍被 ambiguous 用例杀死。M18、layout status 写死 live、M21 也仍存活。
+- 结论：**reviewed**（B-01、B-02、B-03、R-01、R-02 均已关闭）。本段是对 `61602f2` 的独立修复复核，**不代替 QA，也不构成合并或发布授权**。

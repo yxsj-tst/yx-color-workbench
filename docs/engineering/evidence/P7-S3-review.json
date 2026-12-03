@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-S3",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-s3.workbench-shell",
+  "context": "cursor-review.p7-s3.9cd73ce3",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-S3-independent-review.md; STAGE_GOLDEN pins all nine (id,name,title,kind); M15/M16 killed; tip 61602f2"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-S3-independent-review.md; shared _can_write_obs used by API+snapshot; stage/signal/target/ambiguous/disconnected reasons pinned; M19 killed"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-S3-independent-review.md B-03 recheck; disconnected select_stage keeps connected=false (M11 killed); 6→2→6 preserves confirms; signal clear on ambiguous"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-S3-independent-review.md; disconnect clears has_frame; reconnect requires new frame (R-01); shared _preview; M20 killed"
+    }
+  ]
+}
