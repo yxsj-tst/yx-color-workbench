@@ -24,7 +24,7 @@ PR：https://github.com/yxsj-tst/yx-color-workbench/pull/4
 | 3 | `review/runtime-private/` 是否进入 diff | 否 | 通过：`origin/main...HEAD` 0 命中 |
 | 4 | 客户/私有素材是否入库 | 否 | 通过：未见 credential/pem/pfx/secret 路径 |
 | 5 | F04/F05 代码与 docs 是否同属隔离原型 | 是；非客户交付物 | 通过：仍标隔离原型；P7 产品代码在 PR #5 |
-| 6 | ENG merge-preflight 是否被跳过 | 合 main 前仍要走 | **blocked（预期）**：缺 review/QA/authorization 签收；`merge_executed=false` |
+| 6 | ENG merge-preflight 是否被跳过 | 合 main 前仍要走 | **blocked（预期）**：缺结构化签收评论；独立 review=reviewed、QA=pass 已落库，仍须负责人 attestation；`merge_executed=false` |
 | 7 | P5/P6/P7 文档状态是否与 tip 一致 | P5 有条件通过；P6 通过；P7 批准 | 独立审查曾 fail（110/116 §0、95 头部过期）；作者已修 §0/状态框，待重审 |
 | 8 | 单测：`test_preview_frame_model.py` | 本地可跑通 | 通过：15 OK（2026-12-03） |
 
