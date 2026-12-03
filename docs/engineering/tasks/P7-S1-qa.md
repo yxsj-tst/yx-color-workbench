@@ -24,7 +24,7 @@
   - OBS 管道、滤镜像素、UI、安装/签名、资源型 restore：`not_run`（非 S1 目标）。
   - 无 QA 缺陷开项。
 - 当前结论与允许推进范围：
-  - **QA pass：仅限 PR #5 S1 产品隔离模块**（绑定/写门/编解码/内存分发）在 tip `2e9e52f` 上的 AC-01…AC-04。
-  - 允许将该 tip 的 QA 记录提交负责人补 attestation；任何后续产品代码 tip 变更须重判。
+  - **QA pass：仅限 PR #5 S1 产品隔离模块**（绑定/写门/编解码/内存分发）在产品 tip `2e9e52f` 上的 AC-01…AC-04；本 QA 文档随 tip `68ea8ea`/`95e3772` 入库（docs-only）。
+  - 允许将该 head 的 QA 记录提交负责人补 attestation；任何后续 `product/` tip 变更须重判。
   - 不授权合并、不授权客户安装、不宣称 G2/OBS 宿主通过。
 - 负责人验收/部署授权另行记录：merge-preflight 仍需负责人结构化 review/QA/authorization 评论后方可 `eligible_for_manual_merge`。
