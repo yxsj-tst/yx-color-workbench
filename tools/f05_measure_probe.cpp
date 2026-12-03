@@ -1,7 +1,5 @@
-// F05 measurement probe v2: approved-card metrics.
-// - per-frame delta from OBS video frame time (T2: interval > 1.5 frames = drop)
-// - preview profile uses the approved 4K staging readback path (T4 is measured from
-//   the OBS profiler difference against the filter profile)
+// F05 callback sampler: schema 2. Tick timestamps and render events are queued
+// on the graphics thread; only the consumer writes per-frame evidence to disk.
 // Isolated prototype: YX_F05_ISOLATED=1 only.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -16,6 +14,7 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include "f05_sample_queue.hpp"
 #include <obs-module.h>
 #include <obs-frontend-api.h>
 #include <graphics/graphics.h>
@@ -27,6 +26,7 @@ MODULE_EXPORT const char *obs_module_description(void) { return "F05 approved-ca
 
 #define CORE_API(X)                                                                          \
     X(obs_enter_graphics) X(obs_leave_graphics) X(obs_queue_task) X(obs_get_video_frame_time) \
+    X(obs_add_tick_callback) X(obs_remove_tick_callback) \
     X(obs_source_get_width) X(obs_source_get_height) X(obs_source_video_render)               \
     X(obs_source_process_filter_begin_with_color_space) X(obs_source_process_filter_tech_end) \
     X(obs_register_source_s) X(obs_source_release)                                            \
@@ -66,6 +66,28 @@ static double now_ms() {
     return (double)t.QuadPart * 1000.0 / qpc_freq;
 }
 
+static F05Queue<8192> samples;
+static std::atomic<uint64_t> produced{0}, overflow{0};
+static void enqueue_sample(unsigned kind, uint64_t ns, double wall,
+                           double value = 0, double latency = 0) {
+    if (!running.load()) return;
+    F05Sample sample{kind, ++produced, ns, wall, value, latency};
+    if (!samples.push(sample)) ++overflow;
+}
+static void sample_tick(void *, float) {
+    enqueue_sample(1, A.obs_get_video_frame_time(), now_ms());
+}
+static uint64_t written = 0;
+static void drain_samples() {
+    F05Sample s;
+    while (samples.pop(s)) {
+        fprintf(stats, "sample,%u,%llu,%llu,%.6f,%.6f,%.6f\n", s.kind,
+                (unsigned long long)s.sequence, (unsigned long long)s.frame_ns,
+                s.wall_ms, s.value, s.latency_ms);
+        ++written;
+    }
+}
+
 // --- identity filter --------------------------------------------------------------------
 static gs_color_space filter_space(void *, size_t, const gs_color_space *) { return GS_CS_SRGB; }
 static const char *filter_name(void *) { return "F05 identity filter"; }
@@ -80,7 +102,9 @@ static void filter_render(void *opaque, gs_effect_t *) {
         A.obs_source_process_filter_tech_end(source, identity_effect, 0, 0, "IdentityPixels");
         ++filter_draws;
     }
-    filter_ms.store(now_ms() - start);
+    double elapsed = now_ms() - start;
+    filter_ms.store(elapsed);
+    enqueue_sample(2, A.obs_get_video_frame_time(), start, elapsed);
 }
 
 // --- approved preview path: 4K staging readback ------------------------------------------
@@ -191,20 +215,21 @@ static void preview_loop() {
 static HWND preview_hwnd = nullptr;
 static obs_display_t *preview_display = nullptr;
 static std::thread ui_thread;
+static std::thread black_thread;
 static std::atomic<bool> ui_running{true};
 static std::atomic<double> present_ms{-1.0};
 static std::atomic<double> present_latency{-1.0};
 
 static std::atomic<unsigned> draw_count{0};
 static void display_draw(void *, uint32_t cx, uint32_t cy) {
+    double start = now_ms();
+    long long frame_ns = (long long)A.obs_get_video_frame_time();
     unsigned dc = draw_count.fetch_add(1);
-    if (dc == 0) { fprintf(stats, "note,first_draw\n"); fflush(stats); }
+    (void)dc;
     obs_source_t *scene = A.obs_frontend_get_current_scene();
     if (!scene) return;
     unsigned w = A.obs_source_get_width(scene), h = A.obs_source_get_height(scene);
     if (!w || !h) { A.obs_source_release(scene); return; }
-    long long frame_ns = (long long)A.obs_get_video_frame_time();
-    double start = now_ms();
     A.gs_viewport_push();
     A.gs_projection_push();
     A.gs_ortho(0.0f, (float)cx, (float)cy, 0.0f, -100.0f, 100.0f);
@@ -220,8 +245,9 @@ static void display_draw(void *, uint32_t cx, uint32_t cy) {
     A.gs_viewport_pop();
     present_ms.store(now_ms() - start);
     if (frame_ns > 0) {
-        double latency = (now_ms() * 1000000.0 - (double)frame_ns) / 1000000.0;
+        double latency = start - (double)frame_ns / 1000000.0;
         if (latency >= 0 && latency < 5000) present_latency.store(latency);
+        enqueue_sample(3, (uint64_t)frame_ns, start, now_ms() - start, latency);
     }
     A.obs_source_release(scene);
 }
@@ -284,11 +310,11 @@ static void display_thread() {
 static void stats_loop() {
     while (running && A.obs_get_video_frame_time() < 1000)  // wait for video
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    uint64_t last_frame = 0;
     double last_sample = now_ms();
     double last_mem = last_sample;
     fprintf(stats, "ready,%.1f\n", last_sample);
     fflush(stats);
+    A.obs_add_tick_callback(sample_tick, nullptr);
     ULONGLONG last_cpu = 0;
     FILETIME create{}, exit{}, kernel{}, user{};
     bool have_cpu = false;
@@ -298,19 +324,7 @@ static void stats_loop() {
             running = false;
             break;
         }
-        uint64_t frame_time = A.obs_get_video_frame_time();
-        if (frame_time != last_frame && last_frame) {
-            double wall = now_ms();
-            double delta = (double)(frame_time - last_frame) / 1e6;
-            last_frame = frame_time;
-            double fms = filter_ms.load();
-            double cms = capture_ms.exchange(-1.0);
-            fprintf(stats, "frame,%.3f,%.3f,%.4f,%.4f\n", wall, delta,
-                    fms < 0 ? 0.0 : fms, cms < 0 ? 0.0 : cms);
-            fflush(stats);
-        } else if (!last_frame) {
-            last_frame = frame_time;
-        }
+        drain_samples();
         double wall = now_ms();
         if (wall - last_sample >= 1000.0) {
             double interval_ms = wall - last_sample;
@@ -320,19 +334,11 @@ static void stats_loop() {
                                 ((ULONGLONG)user.dwHighDateTime << 32 | user.dwLowDateTime);
                 if (have_cpu) {
                     double pct = 100.0 * ((double)(cpu - last_cpu) / 1e7) / (interval_ms / 1000.0);
-                    fprintf(stats, "res,%.1f,%.3f,%.3f\n", wall, interval_ms, pct);
+                    fprintf(stats, "res,%.6f,%.6f,%.6f\n", wall, interval_ms, pct);
                     fflush(stats);
                 }
                 last_cpu = cpu;
                 have_cpu = true;
-            }
-        }
-        {
-            double pms = present_ms.exchange(-1.0);
-            double plat = present_latency.load();
-            if (pms >= 0.0) {
-                fprintf(stats, "present,%.3f,%.4f,%.3f\n", wall, pms, plat);
-                fflush(stats);
             }
         }
         if (wall - last_mem >= 60000.0) {
@@ -344,8 +350,15 @@ static void stats_loop() {
             }
             last_mem = wall;
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
+    A.obs_remove_tick_callback(sample_tick, nullptr);
+    // running=false prevents new events. Synchronize any renderer already in flight.
+    A.obs_enter_graphics();
+    A.obs_leave_graphics();
+    drain_samples();
+    fprintf(stats, "integrity,%llu,%llu,%llu\n", (unsigned long long)produced.load(),
+            (unsigned long long)written, (unsigned long long)overflow.load());
     // final memory sample only if cadence would end short
     double stop_wall = now_ms();
     if (stop_wall - last_mem >= 50000.0) {
@@ -389,7 +402,7 @@ bool obs_module_load(void) {
     for (auto &ch : out_dir) if (ch == '\\') ch = '/';
     stats = fopen(stats_path, "w");
     if (!stats) return false;
-    fprintf(stats, "kind,a,b,c,d\n");
+    fprintf(stats, "schema,2\nkind,a,b,c,d\n");
     fflush(stats);
     profile = getenv("YX_F05_PROFILE") ? getenv("YX_F05_PROFILE") : "bypass";
 
@@ -417,7 +430,7 @@ bool obs_module_load(void) {
     const char *mode = getenv("YX_F05_PREVIEW");
     if (profile == "preview" && mode && !strcmp(mode, "display")) {
         ui_thread = std::thread(display_thread);
-        std::thread(black_check_thread).detach();
+        black_thread = std::thread(black_check_thread);
         stats_thread = std::thread(stats_loop);
         return true;
     }
@@ -438,6 +451,7 @@ void obs_module_unload(void) {
     running = false;
     if (stats_thread.joinable()) stats_thread.join();
     if (preview_thread.joinable()) preview_thread.join();
+    if (black_thread.joinable()) black_thread.join();
     if (ui_thread.joinable()) {
         ui_running = false;
         if (preview_hwnd) PostMessageW(preview_hwnd, WM_CLOSE, 0, 0);
@@ -445,4 +459,5 @@ void obs_module_unload(void) {
     }
     if (stats) { fclose(stats); stats = nullptr; }
     if (feed) { fclose(feed); feed = nullptr; }
+    timeEndPeriod(1);
 }

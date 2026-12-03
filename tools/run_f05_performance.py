@@ -308,6 +308,7 @@ def run_profile(version, profile, outdir, warmup, measure, preview_mode="display
 
 
 def main():
+    global PROBE
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--run", required=True)
     ap.add_argument("--versions", default="30")
@@ -315,7 +316,10 @@ def main():
     ap.add_argument("--warmup", type=int, default=60)
     ap.add_argument("--measure", type=int, default=600)
     ap.add_argument("--preview-mode", default="display", choices=["display", "window"])
+    ap.add_argument("--probe", type=Path, help="Explicit isolated probe artifact; defaults to historical path")
     a = ap.parse_args()
+    if a.probe:
+        PROBE = a.probe.resolve(strict=True)
     assert a.run.isalnum()
     out = PRIVATE / f"f05-perf-{a.run}"
     out.mkdir(exist_ok=True)

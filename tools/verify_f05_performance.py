@@ -14,6 +14,7 @@ import re
 import statistics
 import sys
 from pathlib import Path
+from f05_sample_metrics import read_callback_samples, clip_resources, rolling_cpu
 
 REPO = Path(__file__).resolve().parents[1]
 PRIVATE = REPO / "review/runtime-private"
@@ -92,6 +93,15 @@ def evaluate(d, version, profile, root):
     warmup_ms = float(meta["warmup_s"]) * 1000.0
     measure_ms = float(meta["measure_s"]) * 1000.0
     frames, res, mem, _ready = load_stats(d / "stats.csv")
+    callback_schema = (d / "stats.csv").read_text(encoding="utf-8").startswith("schema,2\n")
+    present_samples = []
+    if callback_schema:
+        frames, present_samples, integrity_errors = read_callback_samples(d / "stats.csv")
+        pending.extend(integrity_errors)
+        if warmup_ms != 60000 or measure_ms != 600000:
+            pending.append("T1: diagnostic duration, requires 60s warmup and 600s measurement")
+        if _ready is None:
+            pending.append("callback ready marker missing")
     if len(frames) < 100:
         return [f"only {len(frames)} frame rows"], [], {}, None
     t0 = _ready if _ready is not None else frames[0]["t"]
@@ -114,7 +124,8 @@ def evaluate(d, version, profile, root):
     values.append(f"drop_rate={rate:.4f}%({len(drops)})")
     if profile not in ("A", "bypass"):
         fms = [f["filter"] for f in measured if f["filter"] > 0]
-        if len(fms) < len(measured) * 0.9:
+        required_filter_samples = len(measured) if callback_schema else len(measured) * 0.9
+        if len(fms) < required_filter_samples:
             pending.append(f"T3: only {len(fms)} filter samples for {len(measured)} frames")
         else:
             fp99 = pct(fms, 99)
@@ -145,8 +156,16 @@ def evaluate(d, version, profile, root):
                     problems.append(f"T4: preview readback p99 {cp99:.3f}ms > {THRESHOLDS['preview_diff_p99_ms']}ms")
         lat = load_latency(d / "window-ledger.jsonl")
         if mode == "display":
-            lat = [float(l.split(",")[3]) for l in (d / "stats.csv").read_text(encoding="utf-8").splitlines()
-                   if l.startswith("present,")]
+            if callback_schema:
+                selected = [s for s in present_samples if start <= s['t'] <= end]
+                lat = [s['latency'] for s in selected]
+                if any(x < 0 for x in lat):
+                    pending.append("T5: negative callback offset")
+                pending.append("T4: OBS profiler covers full lifecycle, not isolated measurement window")
+                pending.append("T8: black-frame evidence is startup-only, not continuous")
+            else:
+                lat = [float(l.split(",")[3]) for l in (d / "stats.csv").read_text(encoding="utf-8").splitlines()
+                       if l.startswith("present,")]
         if len(lat) < 100:
             pending.append(f"T5: only {len(lat)} latency samples")
         else:
@@ -158,10 +177,14 @@ def evaluate(d, version, profile, root):
                 problems.append(f"T5: latency p99 {pct(lat,99):.1f} > {THRESHOLDS['latency_p99_ms']}")
 
     mres = [r for r in res if start <= r["t"] <= end]
+    if callback_schema:
+        mres = clip_resources(res, start, end)
     if mres:
         elapsed = sum(r["interval"] for r in mres)
         cpu_avg = sum(r["cpu"] * r["interval"] for r in mres) / elapsed
-        windows = sliding_windows(mres)
+        windows = rolling_cpu(mres) if callback_schema else sliding_windows(mres)
+        if callback_schema and not windows:
+            pending.append("T6: no fully covered rolling CPU window")
         values.append(f"cpu_avg={cpu_avg:.2f}%")
         if windows:
             values.append(f"cpu_p99={pct(windows,99):.2f}%")
