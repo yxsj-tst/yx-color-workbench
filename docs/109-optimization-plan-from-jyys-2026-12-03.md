@@ -15,7 +15,8 @@
 | docs/108 范围 | 已认可 |
 | ADR 0007 | accepted（候选 A） |
 | P5 | 有条件通过（α；docs/110 §11） |
-| P6–P7 | P6 为下一步；P7 未批 |
+| P6 | 正文 docs/116/117；Gate 待签 |
+| P7 | 未批 |
 
 ## 已落地产物
 
@@ -54,6 +55,13 @@
 
 1. P2 真机：`Sony HDMI → Magewell → OBS` 排期。
 2. 受限 SDR 垂直切片若要提前，单独书面范围。
+
+### O5 · P6（已开写）
+
+1. [x] 工程与交付规格：[docs/116](116-p6-engineering-and-delivery-specification.md)
+2. [x] 交付备份格式 v0：[docs/117](117-delivery-backup-format-v0.md)
+3. [ ] 负责人签收 docs/116 §11
+4. [ ] P7 实现批准包（垂直切片/验收/风险/预算）
 
 ## 明确不做（本优化回合）
 

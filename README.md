@@ -133,6 +133,8 @@
 - [PR #4 审阅清单](docs/115-pr4-review-checklist.md)
 - [工作区权威与合并卫生](docs/112-workspace-authority-and-merge-hygiene.md)
 - [预览会话头草案 v0](docs/113-preview-session-header-draft-v0.md)
+- [P6 工程与交付规格](docs/116-p6-engineering-and-delivery-specification.md)
+- [交付备份格式草案 v0](docs/117-delivery-backup-format-v0.md)
 - [ADR 0007 预览共享纹理传输（已接受）](docs/adr/0007-preview-shared-texture-transport.md)
 
 P2 当前已有 Y′CbCr→BT.2020 scene-linear RGB 的合成向量验证记录；新增原色转换矩阵与向量只证明矩阵数学和坐标录入，不证明真实输入链路、HLG OOTF 或最终 SDR 映射。验证命令：`python -B tools/verify_working_domain.py`。
