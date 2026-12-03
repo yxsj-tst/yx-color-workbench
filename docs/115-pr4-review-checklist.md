@@ -19,7 +19,7 @@ PR：https://github.com/yxsj-tst/yx-color-workbench/pull/4
 
 | # | 检查 | 期望 | 作者核对 2026-12-03 |
 |---|---|---|---|
-| 1 | 是否宣称 P4 无条件通过 / T2 正式通过 | 否；仅 W1b 有条件 | 通过：docs/95/108 仍写有条件；未把 T2 标正式通过 |
+| 1 | 是否宣称 P4 无条件通过 / T2 正式通过 | 否；仅 W1b 有条件 | 通过：docs/95 §5/§7 写有条件；未把 T2 标正式通过 |
 | 2 | 是否宣称 P2 真机关闭或产品客户安装 | 否 | 通过：README / docs/119 明确 P2 未关、安装另授权 |
 | 3 | `review/runtime-private/` 是否进入 diff | 否 | 通过：`origin/main...HEAD` 0 命中 |
 | 4 | 客户/私有素材是否入库 | 否 | 通过：未见 credential/pem/pfx/secret 路径 |

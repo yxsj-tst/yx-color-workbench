@@ -66,3 +66,44 @@
 | 6 | ENG merge-preflight 是否被跳过 | **not_run** | 本次未运行；作者记录 `status=blocked`，blockers=review/qa/authorization attestation missing，`merge_executed=false`（`PR4-author-verification.txt`，基于旧 tip 0cdaddf）。这是预期未满足状态，不是通过。 |
 | 7 | P5/P6/P7 文档状态是否与 tip 一致 | **fail** | README、`docs/03` 末段、`docs/110` §11、`docs/116` §11、`docs/119` §7 一致；但 `docs/110` §0、`docs/116` §0 停留在签收前状态，`docs/95` 头部/§2/§3/§5 与 §7 矛盾，F04/F05/F06 任务卡未更新（F-1/F-2/F-3）。 |
 | 8 | 单测 `test_preview_frame_model.py` | **pass** | 审查 tip 8b98857 重跑：`Ran 15 tests in 0.000s` / `OK`，exit 0。 |
+
+---
+
+## 修复复核
+
+- 复核对象：tip `0879472743295fc38acd532da5163f6b9434073a`（`docs(pr4): fix Gate status inconsistencies from independent review`，`git rev-parse HEAD` 已确认）；上一轮审查 tip 为 `8b98857c8083471a640027ab5271b38a14da4b95`。复核 diff：`git diff 8b98857 HEAD`，仅 `README.md`、`docs/03`、`docs/95`、`docs/108`、`docs/110`、`docs/115`、`docs/116`、`docs/engineering/tasks/F04|F05|F06.md`、本文件，无代码/证据/contracts 变更。
+- 独立性：与首轮相同，独立 agent 上下文，只读复核，只追加本节；不是 QA，不是合并授权。时间 2026-12-03。
+
+### 阻断项复核
+
+| ID | 复核结果 | 证据（tip 0879472） |
+|---|---|---|
+| F-1 `docs/95` 状态横幅 vs §7 | **pass** | 文档开头新增"2026-12-03 签收后状态（以 §7 为准）"：P4/F01–F05 已由 Dane 有条件签收（W1b；正式 T2 未验证通过；≠ P2 关闭、≠ 客户安装）；说明原第 3 行"不构成 P4 通过/签收栏留空"和 §2/§3/§5"待 F06 签收"为签收前历史；说明 §7"不批准 P5–P7"是当日范围，已被 `docs/119` §7 取代；说明 18 项正式命令用例仍记 `planned`。原第 3 行保留并标"（历史措辞）"，未改写证据。§7 签收栏、§5 的 F05 限定（`final8` 33/B 0.1307% 超线）未被放宽。仍存的"待 F06 签收"措辞已被横幅明确定性为历史，不再误导。 |
+| F-2 `docs/110` §0 / `docs/116` §0（及 `docs/03`） | **pass** | `docs/110` §0：P5 Gate=2026-12-03 有条件通过（§11；路径 α；docs/114；无真实 OBS；F→P6），P7=2026-12-03 批准（docs/119 §7；客户安装另授权）；头段改为"P7 产品编码已另由 docs/119 批准"。`docs/116` §0：P7=2026-12-03 批准（客户安装另授权）；头段说明 P6 签收当日"不批准 P7"为当时范围。`docs/03` 表前新增"当前状态以本表为准；下列「更新」各节按时间追加，保留历史措辞"，历史追加段未改写。 |
+| F-3 `F04.md` / `F05.md` / `F06.md` | **pass** | 三卡原"P4 整体未通过 / P4 未通过 / P4 未签收"措辞已删除；各追加 2026-12-03 说明：负责人已有条件签收（docs/95 §7），F05 仍注明正式 T2 未验证通过；三卡均写明独立 review/QA 对当前 tip 仍 pending（PR #4 文档卫生审查不代替）。F06 AC-05 标"（历史）"并指向 §7。 |
+
+### 相关低项复核
+
+| ID | 复核结果 | 说明 |
+|---|---|---|
+| F-4 `docs/108` §5 复选框 | **pass** | 两个复选框已勾选并附依据（`docs/119` §1.3；`docs/110` §11、`docs/114`；2026-12-03）。 |
+| F-5 `docs/115` | **partial** | 基准 tip 文字改为"曾对 0cdaddf/8b98857 检查；首轮独立审查判 changes_requested；须在新 tip 重审"，第 7 行改为"独立审查曾 fail…待重审"，未再夸大。第 1 行证据仍引用"docs/95/108 仍写有条件"（108 并无此论述），属低项，不影响结论。 |
+| F-6 空白警告 | **未修（低，作者可不修）** | `git diff --check origin/main...HEAD` 仍 166 条（多为 Markdown 行末双空格），`README.md:161` EOF 空行仍在。本轮未要求阻断；如合并门槛采用 `git diff --check`，需作者处理或书面声明。 |
+| F-7 README 隔离原型/远程 | **pass** | 阶段行补"F04/F05 等仍是隔离原型证据，不是客户交付物"；远程改为 `yxsj-tst/yx-color-workbench` 并说明 CODEOWNERS 路由 `@1997deng-alt`（与 `git remote -v` 一致）；"不代表 P4 已通过"改为"P4 为有条件通过，不等于无条件产品发布"。CODEOWNERS 所有者是否应改为 yxsj-tst，仍由负责人确认。 |
+
+### 新发现的残余项（低，不阻断）
+
+- R-1：`F06.md` 第 3 行状态头仍写"…第三次独立审查、QA 与负责人逐包及 P4 签字均未完成"；其下的 2026-12-03 追加说明已写明 §7 已签，但状态头本身对"P4 签字"过期。`F05.md` 状态头"待 F06 审查/签收"同理。建议各改半句（"P4 有条件签字已于 2026-12-03 完成；独立 review/QA 未完成"）。它低估而非夸大进度，不构成 Gate 通胀。
+
+### 复跑
+
+- 文件清单：`git diff --name-only origin/main...HEAD` 共 103 个文件（上轮 102 + 本文件），对 `runtime-private|yx_cwb_s1|^product/` 0 命中；`contracts/` 无改动。
+- `python -B -m unittest discover -s tools -p test_preview_frame_model.py` → `Ran 15 tests in 0.000s` / `OK`。
+- `python -B tools/ci/run_checks.py --suite portable` → `ci_suite=portable: passed; OBS_runtime_device_delivery=not_run`，exit 0（仅本机 portable；不是远端 CI）。
+- 未运行 `merge_preflight`（原因同上）；未核对远端 CI、F04/F05 原生代码、私有证据。
+
+### 修订后的结论：**reviewed**
+
+- 范围：`docs/115` 清单 1–5、7 与卫生（无私有文件、无 `product/yx_cwb_s1`、无 contracts 变更、无 Gate 通胀、P4–P7 状态在 README、`docs/03`、`docs/95`、`docs/110`、`docs/116`、`docs/119` 和三张任务卡之间一致）。F-1/F-2/F-3 全部 pass；无阻断。残余仅 F-5 部分项、F-6、R-1 三条低项。
+- 仅针对 tip `0879472743295fc38acd532da5163f6b9434073a`；之后任何新提交须重新确认本结论是否仍适用。
+- **仍不替代 QA、负责人结构化签收或合并授权。** `merge_preflight` 仍会因缺 QA 与授权签收而 `blocked`，这是预期状态；F04/F05/F06 实现的独立 review/QA 对当前版本仍 pending，本文件不覆盖。
