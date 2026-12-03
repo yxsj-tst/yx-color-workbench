@@ -111,7 +111,7 @@ GPU packed uniform 属实现细节，不进产品契约。
 
 ## 9. 走查场景（Gate 必过）
 
-记录表：[docs/111-p5-walkthrough-checklist.md](111-p5-walkthrough-checklist.md)。沿用草案场景，实现前必须可演示：
+记录表：[docs/111](111-p5-walkthrough-checklist.md)；首轮结果：[docs/114](114-p5-walkthrough-results-2026-12-03.md)（**有阻塞，未签收**）。沿用草案场景，实现前必须可演示：
 
 - **A** 设备上限 + 灯光未到 → 部分完成/二次优化待办  
 - **B** 信号解释不确定 → 三值可追踪，禁止静默猜测  

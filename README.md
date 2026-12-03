@@ -128,6 +128,8 @@
 - [优化执行单（JYYS 结构观察，2026-12-03）](docs/109-optimization-plan-from-jyys-2026-12-03.md)
 - [P5 调色台工作台规格（正式正文）](docs/110-p5-workbench-specification.md)
 - [P5 走查记录表](docs/111-p5-walkthrough-checklist.md)
+- [P5 走查结果 2026-12-03（有阻塞）](docs/114-p5-walkthrough-results-2026-12-03.md)
+- [PR #4 审阅清单](docs/115-pr4-review-checklist.md)
 - [工作区权威与合并卫生](docs/112-workspace-authority-and-merge-hygiene.md)
 - [预览会话头草案 v0](docs/113-preview-session-header-draft-v0.md)
 - [ADR 0007 预览共享纹理传输（已接受）](docs/adr/0007-preview-shared-texture-transport.md)

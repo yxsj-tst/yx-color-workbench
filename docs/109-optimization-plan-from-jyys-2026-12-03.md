@@ -46,8 +46,9 @@
 1. [x] 正式 P5 规格正文：[docs/110](110-p5-workbench-specification.md)
 2. [x] 参数模型写入 §6（`grade_state` + 少量具名键）
 3. [x] 走查记录表：[docs/111](111-p5-walkthrough-checklist.md)
-4. [ ] 走查 A–F + 窄窗 → docs/110 签收栏
+4. [x] 走查首轮完成：[docs/111](111-p5-walkthrough-checklist.md) / [docs/114](114-p5-walkthrough-results-2026-12-03.md)（有阻塞，**未**签 110）
 5. [x] 预览会话头草案 v0：[docs/113](113-preview-session-header-draft-v0.md)（升机器契约仍待 P5 Gate）
+6. [x] PR 审阅清单：[docs/115](115-pr4-review-checklist.md)
 
 ### O4 · 并行但不挡 P5 规格
 
