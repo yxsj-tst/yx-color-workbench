@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-S3",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-s3.workbench-shell",
+  "context": "cursor-qa.p7-s3.e3b7c41a",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-S3-qa.md AC-01; nine-stage golden matches docs/110 order; only stage 6 is grade; 13 S3 tests OK"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-S3-qa.md AC-02; stable write-gate reasons; snapshot parity; only fully confirmed grading stage allows write"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-S3-qa.md AC-03; stage switch keeps connection and signal; panel kind follows all nine stages"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-S3-qa.md AC-04; disconnect/no_frame unavailable; reconnect returns to live raw and graded only after a new frame"
+    }
+  ]
+}
