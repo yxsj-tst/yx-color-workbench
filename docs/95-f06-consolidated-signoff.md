@@ -24,6 +24,7 @@
 | `review/runtime-private/f04-preview-window.exe` | `a8294653a7cea161e5e18eceba6ec768dcee41708108feed93e2272beb34ab5c` | F05（run `final1`、`final2`） |
 | `review/runtime-private/f05-measure-probe.dll` | `729bd3b07d68424853a0df2f604f7a56bbb966d7cf5ba4fd3bb205a14731167e` | F05（`final6`，display 预览） |
 | `review/runtime-private/f05-measure-probe.dll` | `37d89c27888e9130a2198e46002a713c83434f20252acb5dc6022b3eec58f359` | F05（`final8`，当前源码重建，display 预览；与 `final6` 分开绑定） |
+| `review/runtime-private/f05-displaygap-build/f05-measure-probe.dll` | `71434a9fe09c6057d9ad4dafeb0ef8bd4b22570c5e3fcbf3298a8e6f85202567` | W1 诊断 `displaygap1`（OBS 30/33 C；记录窗口状态；非正式性能构建） |
 
 窗口 EXE 实际有**三个**构建：`w7` 用 `63ce9076…`、`n7` 用 `7ba8a1cc…`（加了 `latency_ms`）、F05 用 `a8294653…`。当前磁盘只剩 F05 那个，n7/w7 的构建已不在位，且 `n7` 无法由固定提交重建——审定前必须按 run 分别对待，不能当成同一二进制。
 
@@ -35,7 +36,7 @@
 | F02 | `docs/86`–`87` | `review/f02-01-verification-2026-11-30.txt`、`review/f02-02-verification-2026-11-30.txt` | 静态审查文件（本轮未重跑，仅核对存在） | 范围内证据齐备，待签 |
 | F03 | `docs/88`–`89` | `f03-runtime-cases-30-r3` / `-33-r3`、`f03-runtime-regression-30/33-f3` | `verify_f03_runtime_evidence.py --run r3`、`verify_f03_response_regression.py --run f3` | 双版本通过（本轮复核重跑） |
 | F04 | `docs/90`–`92` | `f04-preview-w7`、`f04-native-n7` | `verify_f04_preview_evidence.py --run w7`、`verify_f04_native_preview.py --run n7 --versions 30,33` | 双版本 5/5，待签 |
-| F05 | `docs/93`（v4）–`101` | `f05-perf-final6`、`f05-perf-final8` | `verify_f05_performance.py --run final8 --versions 30,33` | `final8` 的 33/B 为 0.1307%（47 帧），超过 0.1%；F05 保持 blocked（见 §5） |
+| F05 | `docs/93`（v4）–`107` | `f05-perf-final6`、`f05-perf-final8`、`windowdiag1`、`displaygap1` | `verify_f05_performance.py --run final8 --versions 30,33`；短诊断命令见 `docs/105`–`106` | 负责人已选择 W1b 限定接受；正式 T2 不通过/未验证，`final8` 33/B 超 0.1%，新短诊断仍有未覆盖项；F05 限定结论待 F06 签收（见 §5） |
 
 ## 3. 18 项命令用例
 
@@ -98,6 +99,8 @@ F01/F02：`not_run`，只核对静态检查文件存在。
 
 ## 5. 审定前必须知道的事
 
+> **2026-12-03 W1b 负责人决定（待 F06 签收，不代表签收已完成）**：负责人明确选择接受 F05 限定：「实现达标（预览 0.21–0.45 ms、CPU ≤16%、内存 ±8 MB），T2 在本机不可验证」。此限定引用历史实现指标，不宣称正式 T2 通过，也不覆盖新证据中的超线或缺帧。`final8` 的 33/B 正式 600 秒掉帧率为 0.1307%（47 帧），超过 `docs/93` 的 0.1% 线；`windowdiag1` 33/B 的 15 秒短段亦观测到 1/898（0.1114%），30/C 的 display/RGB 覆盖为 896/900。其后 `displaygap1` 30/C、33/C 各 30 秒均为 1800/1800 回调，但不能解释旧四帧缺口。原因没有被证明为环境问题，正式 T2 结论仍是**未验证/未通过**。负责人接受的是把这一限制带入 P4 审查，不是把失败改写成通过。详见 [docs/101](101-f05-current-machine-final8-t2-failure.md)、[docs/105](105-f05-window-profiler-rgb-evidence.md)、[docs/106](106-f05-display-gap-diagnosis.md)、[docs/107](107-f05-display-internal-observation-feasibility.md)。
+
 > 2026-12-03 T4/T8追加：[docs/105](105-f05-window-profiler-rgb-evidence.md) 提供新的schema3测量证据；T4短段p99为0.688/0.678ms，33/C有900/900帧非黑纹理见证，30/C只有896/900，仍不完整。33/B短段T2为0.1114%；注入黑帧负例已被检出。新构建不继承旧C档性能结论，正式测量/独立review/QA仍待，签收栏不变。
 
 > 2026-12-03 W1 修复追加：[docs/104](104-f05-callback-sampler-repair.md) 已将 T2 改为视频 tick 回调采集并增加队列完整性验证，同时修正 T3 帧关联、T5 采样时点/裁剪与 T6 窗口。双版本短时诊断已执行，最终资源精度修订仅有 33/B 短时证据；正式60+600秒测量、T4/T8范围及独立review/QA仍未完成。F05保持blocked，不代签。
@@ -107,7 +110,7 @@ F01/F02：`not_run`，只核对静态检查文件存在。
 1. **两份检出的历史问题**：F01–F03 的原始证据是在 `D:\Users\Administrator\Documents\yx-color-workbench` 检出里跑出来的，F04/F05 在 `D:\Users\Administrator\Desktop\调色台\yx-color-workbench`。两者的 F03 工具源文件逐字节相同，二进制哈希一致。为本轮复核，F03 两个校验脚本把「部署路径必须相同」放宽为「名称相同 + 两边哈希都等于清单」，哈希校验没有放宽；这是证据工具在证据产生之后的修改，必须在此披露。
 2. **预览是权衡结果**：C 档最终实现为 OBS 进程内 `obs_display` 渲染到独立窗口（候选 #2）。历史轮次预览渲染 p99 为 0.21–0.45 ms，`final8` 为 0.609–0.693 ms，仍低于 1.5 ms。代价是同一场景被渲染两次；真实呈现延迟未测（T5 量的是绘制偏移，不含交换/合成）。
 3. **P2 没有关闭**：所有调色结论都建立在 4K 合成色源上；真实相机 HLG/Log/采集卡链路仍无证据。P4 签收不等于色彩链路可信。
-5. **F05 的唯一补测仍失败**：负责人指定当前已清理环境后只执行一轮 `final8`，没有重跑。33/B 为 0.1307%（47 帧），超过 v4 的 0.1% 绝对线；30/B、30/C、33/C 为 0。开测前仍可见 Codex/Edge WebView、DeepSeek Harness 等后台进程，因此不能把本轮扩大为无后台负载的新机证据。F05 保持 `blocked`；若负责人接受「实现侧其余指标达标、T2 环境不可验证」只能作为明确的限定结论，不能改写成本轮 T2 通过。
+5. **F05 的正式补测未通过，负责人已选择限定接受**：`final8` 33/B 为 0.1307%（47 帧），超过 v4 的 0.1% 绝对线；30/B、30/C、33/C 为 0。开测前仍可见 Codex/Edge WebView、DeepSeek Harness 等后台进程，不是无后台负载的新机证据。负责人于 2026-12-03 选择 W1b，接受将「实现达标、T2 在本机不可验证」作为限定结论提交审查。此选择保留 `final8` 失败事实；后续 schema3 短测还发现 33/B 单帧超线及 30/C 缺失 display/RGB 帧，30 秒 `displaygap1` 未能定位旧缺口原因。T2 根因及正式达标仍未验证，不得写成通过；签收栏仍由负责人填写。
 6. **T8 黑帧只抽查一次**：进程启动约 2 秒后抓一帧 scene 图像做非零检查，不覆盖整段 10 分钟。
 7. **A 档异常不阻断 B/C**：v4 下只要 B/C 各自 ≤0.1% 即通过，即使 A 抖到 4%（`final5` 30 档就是这样）。A 是环境参照、不是产品档，但环境问题因此只被记录、不被拦截。
 4. **F05 的卡被改过三次（v2、v3、v4）**：v2 把 C 档从 4K 读回换成进程内 display；v3 把 T2 改为「相对基线 + 1.0% 护栏」；v4 在独立审查后**撤回 v3 的放宽**，B/C 回到 0.1% 绝对线，相对基线降为诊断。签收即表示接受这三次变更，不能事后按旧卡回溯。
