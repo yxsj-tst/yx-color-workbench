@@ -1,0 +1,22 @@
+P7-S3 author verification
+date: 2026-12-03
+note: B-03 retest pins after recheck (kill M7/M11)
+command: python -B -m unittest discover -s product/tests -p test_s3_*.py -v
+host: author workstation (no OBS/UI)
+
+test_bool_guards (test_s3_shell.PreviewTests.test_bool_guards) ... ok
+test_cannot_confirm_signal_without_target (test_s3_shell.PreviewTests.test_cannot_confirm_signal_without_target) ... ok
+test_disconnect_clears_confirmations_and_frame (test_s3_shell.PreviewTests.test_disconnect_clears_confirmations_and_frame) ... ok
+test_live_after_reconnect_requires_new_frame (test_s3_shell.PreviewTests.test_live_after_reconnect_requires_new_frame) ... ok
+test_unavailable_when_disconnected_or_no_frame (test_s3_shell.PreviewTests.test_unavailable_when_disconnected_or_no_frame) ... ok
+test_panel_follows_stage_kind (test_s3_shell.StageSwitchTests.test_panel_follows_stage_kind) ... ok
+test_signal_confirm_preconditions (test_s3_shell.StageSwitchTests.test_signal_confirm_preconditions) ... ok
+test_switch_does_not_grant_write_or_mutate_connection (test_s3_shell.StageSwitchTests.test_switch_does_not_grant_write_or_mutate_connection) ... ok
+test_nine_stages_full_golden (test_s3_shell.StageTableTests.test_nine_stages_full_golden) ... ok
+test_unknown_stage_rejected (test_s3_shell.StageTableTests.test_unknown_stage_rejected) ... ok
+test_allows_only_when_grading_and_ready (test_s3_shell.WriteGateTests.test_allows_only_when_grading_and_ready) ... ok
+test_blocks_with_stable_reasons (test_s3_shell.WriteGateTests.test_blocks_with_stable_reasons) ... ok
+test_disconnected_constructor_rejects_confirms_and_frames (test_s3_shell.WriteGateTests.test_disconnected_constructor_rejects_confirms_and_frames) ... ok
+----------------------------------------------------------------------
+Ran 13 tests in 0.001s
+OK
