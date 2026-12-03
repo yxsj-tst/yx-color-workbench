@@ -139,3 +139,32 @@
 B-1、B-3、M-1、M-2 及全部 Minor 已关闭；B-2 的边界/语义已修复，曲线测例仍缺；M-3 只修了单项极端值，组合溢出仍可复现。没有新的 Blocker，修完 R-1、R-2 后可在新 tip 上快速复核并转为 `reviewed`。
 
 本复核仍是独立审查记录，**不代替 QA，也不代替合并/发布授权**。QA 记录与合并授权仍为 pending；未宣称任何 OBS/GPU/真机验证。
+
+## 修复复核（二）：R-1 / R-2
+
+- 复核版本：`9652cefd43e098dd226963f867ba781b3586924b`（`git rev-parse HEAD` 已确认；单个新提交 `fix(s2): harden apply overflow and pin softclip knee`）。只复核 R-1、R-2；`contracts/` 仍无改动。未推送，未生成 evidence JSON，未启动 OBS。
+- `python -B -m unittest discover -s product/tests -p "test_s2_*.py" -v` → **Ran 18, OK**。
+- 方法同前：仓库外临时目录从 git 对象导出，变异后以 unittest 退出码判定，先确认未变异版本通过；另对运行时行为做随机探测。
+
+### 逐项结果
+
+| 编号 | 复核结果 | 证据 |
+|---|---|---|
+| R-1 合法组合溢出 | **行为 pass／回归钉住 partial（残留 Major R-5）** | 行为：上轮复现状态（`white=0.05, gamma=0.02, power=[8,1,1]`）现在在校验阶段被拒绝（`gamma` 下界改为 0.1，`test_rejects_bad_ranges_and_types` 新增 0.02 与 `exposure_ev=9` 两行；把下界改回 `>0` 的变异被杀）。`apply` 新增 `_finite_work`（±1e6 限幅、非有限值归一）与 `_pow_safe` 的 `OverflowError` 捕获。5.9 万组随机合法状态（含 `white-black` 低至 1e-9、`5e-324`、各参数取上下界、`unconfirmed`）：**0 个异常，0 个像素越出 `[black,white]` 或非有限**；上限组合与极小 span 也返回有限值。**但**见 R-5：这两层防护没有任何测例钉住。 |
+| R-2 softclip 曲线 | **pass（高侧）／低侧与曲线形状未钉（Minor R-6）** | 新增 `test_softclip_knee_differs_from_hard_clamp`（`white=1.0, soft=0.2`，输入 0.85：硬夹取为 0.85，软削波须低于它、高于 0.8、不超过 1.0）。上轮存活的“两个膝同时删除（退化为硬夹取）”“高侧膝改成常数 `hi`”“高侧膝起点改成 `hi`”“高侧指数常数改错”现在均被杀。 |
+
+### 残留问题
+
+- **R-5（Major，R-1 的回归钉住）**：`test_extreme_legal_state_does_not_overflow` 用 `white=0.1, gamma=0.1, power=[8,1,1], exposure=8`，该状态**即使没有任何防护也不会溢出**，所以测不到修复。同时去掉 `_finite_work` 与 `_pow_safe` 的捕获后，18 个测试仍全绿（rc=0）；单独去掉 `_finite_work` 两处防护中的一层，也都存活（两层互相冗余，且各自单独删除不被测试发现）。在两层都去掉的副本里，下面这个**合法**状态抛 `OverflowError`，只去掉 `_finite_work` 时则静默输出 `[0,1,1]`（NaN 变黑），有防护时输出 `[1,1,1]`：
+  `input.white=1e-9, input.gamma=0.1, cdl.power=[8,1,1]`，输入 `[[1,1,1]]`（通过 `validate_grade_state`）。
+  建议加一条测例：用上述状态调用 `apply_grade_state`，断言不抛异常、输出有限且在 [0,1]，并断言期望值 `[1,1,1]`。这样两层防护被删任一层都会失败。随机探测表明：去掉防护、保留 `gamma>=0.1` 时，4 万次中仍有 1847 次 `OverflowError`，所以防护不是死代码，缺的只是测例。
+- **R-6（Minor，不阻断）**：低侧软膝没有测例（单独删除 `_soft_toward_lo`、把低侧膝改成常数 `lo`、起点改成 `lo`、改错指数常数均存活）；高侧也只钉住“存在且有界”，不钉形状（把膝改成线性 `knee + 0.5t` 存活）。AC-04 当前文字为“膝部渐近，不越出 black/white”，范围已钉；低侧对称用例与一个手算金值（例如 `soft=0.2`、`x=0.85` → `1 - 0.2*exp(-0.25) ≈ 0.844249`）建议顺手补上。
+- **R-3、R-4（Minor，延续，未复核）**：`schema`/`exposure_ev` 范围/布尔当数字的校验分支覆盖，及测试里 `cases[:-1]` 的遗留写法；本轮新增的 `exposure_ev=9` 测例已覆盖 `exposure_ev` 范围一项（该项关闭），其余两项仍开放。
+
+### 复核结论
+
+**changes_requested**（Blocker：**0**；残留 Major：**1**，即 R-5）。
+
+R-1 的**行为**已修复且经随机探测验证，R-2 的高侧目标已钉住；但 R-1 的防护层没有任何会失败的测例，同一类 false green 在本评审首轮即被列为阻断项（B-1），因此不能给 `reviewed`。补上 R-5 的一条测例并复跑即可转为 `reviewed`；R-6 可同时补，也可留作后续 Minor。
+
+本复核仍是独立审查记录，**不代替 QA，也不代替合并/发布授权**。QA 记录与合并授权仍为 pending；未宣称任何 OBS/GPU/真机验证。

@@ -194,14 +194,27 @@ class ApplyTests(unittest.TestCase):
         self.assertLessEqual(soft_out[0], 1.0)
 
     def test_extreme_legal_state_does_not_overflow(self):
+        # Without work-limit guards this legal combo OverflowError'd on CPython.
         state = neutral_grade_state()
-        state["input"]["white"] = 0.1
+        state["input"]["black"] = 0.0
+        state["input"]["white"] = 1e-9
         state["input"]["gamma"] = 0.1
         state["cdl"]["power"] = [8.0, 1.0, 1.0]
-        state["primary"]["exposure_ev"] = 8.0
         out = apply_grade_state([[1.0, 1.0, 1.0]], state)[0]
         self.assertTrue(all(math.isfinite(c) for c in out))
-        self.assertTrue(all(0.0 <= c <= 1.0 for c in out))
+        self.assertTrue(almost(out, [1.0, 1.0, 1.0]))
+
+    def test_softclip_low_knee_differs_from_hard_clamp(self):
+        hard = neutral_grade_state()
+        soft = neutral_grade_state()
+        soft["output"]["black"] = 0.0
+        soft["output"]["softclip"] = 0.2
+        sample = [[0.15, 0.15, 0.15]]
+        hard_out = apply_grade_state(sample, hard)[0]
+        soft_out = apply_grade_state(sample, soft)[0]
+        self.assertTrue(almost(hard_out, [0.15, 0.15, 0.15]))
+        self.assertGreater(soft_out[0], hard_out[0] + 1e-6)
+        self.assertLess(soft_out[0], 0.2)
 
 
 if __name__ == "__main__":

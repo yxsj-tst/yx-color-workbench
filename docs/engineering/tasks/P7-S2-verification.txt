@@ -1,6 +1,6 @@
 P7-S2 author verification
 date: 2026-12-03
-note: after R-1/R-2 softclip+overflow fixes
+note: after R-5 overflow-pin + low softclip knee
 command: python -B -m unittest discover -s product/tests -p test_s2_*.py -v
 host: author workstation (no OBS)
 
@@ -15,6 +15,7 @@ test_pipeline_order_input_before_cdl (test_s2_apply.ApplyTests.test_pipeline_ord
 test_primary_exposure_contrast_wb_sat (test_s2_apply.ApplyTests.test_primary_exposure_contrast_wb_sat) ... ok
 test_rejects_non_finite_pixels (test_s2_apply.ApplyTests.test_rejects_non_finite_pixels) ... ok
 test_softclip_knee_differs_from_hard_clamp (test_s2_apply.ApplyTests.test_softclip_knee_differs_from_hard_clamp) ... ok
+test_softclip_low_knee_differs_from_hard_clamp (test_s2_apply.ApplyTests.test_softclip_low_knee_differs_from_hard_clamp) ... ok
 test_unconfirmed_bypasses_input_shaping (test_s2_apply.ApplyTests.test_unconfirmed_bypasses_input_shaping) ... ok
 test_hash_changes_with_content (test_s2_grade_state.GradeStateTests.test_hash_changes_with_content) ... ok
 test_int_float_and_neg_zero_normalize (test_s2_grade_state.GradeStateTests.test_int_float_and_neg_zero_normalize) ... ok
@@ -23,5 +24,5 @@ test_neutral_validates_and_hashes_stable (test_s2_grade_state.GradeStateTests.te
 test_rejects_bad_ranges_and_types (test_s2_grade_state.GradeStateTests.test_rejects_bad_ranges_and_types) ... ok
 test_rejects_extra_and_missing (test_s2_grade_state.GradeStateTests.test_rejects_extra_and_missing) ... ok
 ----------------------------------------------------------------------
-Ran 18 tests in 0.001s
+Ran 19 tests in 0.001s
 OK
