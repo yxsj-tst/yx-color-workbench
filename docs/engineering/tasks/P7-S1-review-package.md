@@ -1,6 +1,6 @@
 # P7-S1 review 包
 
-状态：awaiting_recheck（首次独立审查 `changes_requested`；作者已修 B-1/M-1/L-1/L-2）
+状态：**reviewed**（修复复核 tip `7c6174a`；见 `P7-S1-independent-review.md` §修复复核）。QA / 合并授权仍 pending。
 
 ## 给独立审查者
 

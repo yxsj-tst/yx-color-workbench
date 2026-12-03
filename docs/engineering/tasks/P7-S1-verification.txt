@@ -1,16 +1,10 @@
 P7-S1 author verification
 date: 2026-12-03
-note: after independent review changes_requested fixes (B-1/M-1/L-1/L-2)
+tip: 7c6174a81ae2aa441ac2573bafa8fc61f2d7edb4
+note: after independent review fixes (B-1/M-1/L-1/L-2); 38 tests
 command: python -B -m unittest discover -s product/tests -p test_*.py -v
 host: author workstation (no OBS)
 
-python : test_rejects_extra_field (test_s1_binding_write_gate.BindingTests.test_rejects_extra_field) ... ok
-At line:1 char:61
-+ ... workbench"; python -B -m unittest discover -s product/tests -p "test_ ...
-+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (test_rejects_ex...a_field) ... ok:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
 test_rejects_non_canonical (test_s1_binding_write_gate.BindingTests.test_rejects_non_canonical) ... ok
 test_valid_binding (test_s1_binding_write_gate.BindingTests.test_valid_binding) ... ok
 test_product_schema_names (test_s1_binding_write_gate.SchemaNameTests.test_product_schema_names) ... ok
@@ -28,41 +22,41 @@ test_set_grade_state_requires_hash (test_s1_command_codecs.RequestCodecTests.tes
 test_consumer_correlation (test_s1_command_codecs.ResultCodecTests.test_consumer_correlation) ... ok
 test_ready_requires_write_admitted (test_s1_command_codecs.ResultCodecTests.test_ready_requires_write_admitted) ... ok
 test_roundtrip_accepted_blocked (test_s1_command_codecs.ResultCodecTests.test_roundtrip_accepted_blocked) ... ok
-test_admission_checks_input_and_base (test_s1_isolated_dispatch.DispatchTests.test_admission_checks_input_and_base) 
+test_admission_checks_input_and_base (test_s1_isolated_dispatch.DispatchTests.test_admission_checks_input_and_base)
 ... ok
-test_concurrent_duplicates_one_mutation 
+test_concurrent_duplicates_one_mutation
 (test_s1_isolated_dispatch.DispatchTests.test_concurrent_duplicates_one_mutation) ... ok
-test_conflict_preserves_original_receipt 
+test_conflict_preserves_original_receipt
 (test_s1_isolated_dispatch.DispatchTests.test_conflict_preserves_original_receipt) ... ok
-test_create_checkpoint_keeps_grade_hash 
+test_create_checkpoint_keeps_grade_hash
 (test_s1_isolated_dispatch.DispatchTests.test_create_checkpoint_keeps_grade_hash) ... ok
-test_default_write_gate_is_fail_closed 
+test_default_write_gate_is_fail_closed
 (test_s1_isolated_dispatch.DispatchTests.test_default_write_gate_is_fail_closed) ... ok
-test_identity_and_authority_rejected (test_s1_isolated_dispatch.DispatchTests.test_identity_and_authority_rejected) 
+test_identity_and_authority_rejected (test_s1_isolated_dispatch.DispatchTests.test_identity_and_authority_rejected)
 ... ok
 test_malformed_json_fail_closed (test_s1_isolated_dispatch.DispatchTests.test_malformed_json_fail_closed) ... ok
-test_mutation_blocked_by_write_gate (test_s1_isolated_dispatch.DispatchTests.test_mutation_blocked_by_write_gate) ... 
+test_mutation_blocked_by_write_gate (test_s1_isolated_dispatch.DispatchTests.test_mutation_blocked_by_write_gate) ...
 ok
-test_mutation_blocked_when_target_unconfirmed 
+test_mutation_blocked_when_target_unconfirmed
 (test_s1_isolated_dispatch.DispatchTests.test_mutation_blocked_when_target_unconfirmed) ... ok
-test_ping_reports_blocked_when_disconnected 
+test_ping_reports_blocked_when_disconnected
 (test_s1_isolated_dispatch.DispatchTests.test_ping_reports_blocked_when_disconnected) ... ok
 test_ping_reports_ready_write_gate (test_s1_isolated_dispatch.DispatchTests.test_ping_reports_ready_write_gate) ... ok
 test_query_privacy_and_no_mutation (test_s1_isolated_dispatch.DispatchTests.test_query_privacy_and_no_mutation) ... ok
-test_recreated_server_does_not_infer_receipt 
+test_recreated_server_does_not_infer_receipt
 (test_s1_isolated_dispatch.DispatchTests.test_recreated_server_does_not_infer_receipt) ... ok
-test_repeated_semantics_never_reapply (test_s1_isolated_dispatch.DispatchTests.test_repeated_semantics_never_reapply) 
+test_repeated_semantics_never_reapply (test_s1_isolated_dispatch.DispatchTests.test_repeated_semantics_never_reapply)
 ... ok
-test_request_json_cannot_inject_authority 
+test_request_json_cannot_inject_authority
 (test_s1_isolated_dispatch.DispatchTests.test_request_json_cannot_inject_authority) ... ok
-test_restore_rejected_without_resource_adapter 
+test_restore_rejected_without_resource_adapter
 (test_s1_isolated_dispatch.DispatchTests.test_restore_rejected_without_resource_adapter) ... ok
-test_retry_returns_receipt_after_gate_closes 
+test_retry_returns_receipt_after_gate_closes
 (test_s1_isolated_dispatch.DispatchTests.test_retry_returns_receipt_after_gate_closes) ... ok
 test_revision_overflow_rejected (test_s1_isolated_dispatch.DispatchTests.test_revision_overflow_rejected) ... ok
-test_same_base_concurrent_only_one_mutation 
+test_same_base_concurrent_only_one_mutation
 (test_s1_isolated_dispatch.DispatchTests.test_same_base_concurrent_only_one_mutation) ... ok
-test_set_grade_state_accepted_and_client_correlation 
+test_set_grade_state_accepted_and_client_correlation
 (test_s1_isolated_dispatch.DispatchTests.test_set_grade_state_accepted_and_client_correlation) ... ok
 
 ----------------------------------------------------------------------

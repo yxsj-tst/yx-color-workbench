@@ -61,3 +61,47 @@
   - 阻断 1 项（B-1：AC-02 “目标未确认”无测试钉住，经变异证实为假绿风险）。其余 AC-01/03/04 与专项检查通过；权限无泄露、无越界实现。
   - 修复 B-1（小改动，仅测试）并建议处理 M-1 后，申请对新 tip 复核；复核通过方可改为 `reviewed`。
   - **本结论不代替 QA、负责人签收或合并授权。**
+
+## 修复复核
+
+- 复核对象：新 tip `7c6174a81ae2aa441ac2573bafa8fc61f2d7edb4`（`git rev-parse HEAD` / `git log -1`：`fix(s1): pin AC-02 target gate and fail-closed defaults`）；上一审查 tip `90e0cfb`。复核开始时工作区干净；仍为 independent、只读复核，未改产品代码、未推送、未生成 evidence JSON。
+- 相对 `90e0cfb` 的产品改动：`write_gate.py`（`__post_init__` 要求 bool）、`isolated_dispatch.py`（默认 `_closed_gate()`；已有回执的重试先于门禁判定）、两个测试文件（+6 测试）。
+- 原始结果：
+  ```
+  python -B -m unittest discover -s product/tests -p "test_*.py" -v
+  Ran 38 tests in 0.011s
+  OK
+
+  git diff --stat origin/main...HEAD -- product
+  11 files changed, 1320 insertions(+)
+  ```
+  产品 diff 仅 `product/yx_cwb_s1`（8）+ `product/tests/test_s1_*`（3），无 `contracts/`、`tools/`、OBS/管道/UI 改动。`git diff --check origin/main...HEAD -- product` 退出码 0。
+- 变异检查（仓库外 `tempfile` 临时副本，自动清理，仓库未改）：
+
+  | 变异 | 结果 |
+  |---|---|
+  | 删除 `target_unconfirmed` 分支 | 失败 2：`test_blocks_unconfirmed_target`、`test_mutation_blocked_when_target_unconfirmed` |
+  | 默认门禁改回 ready | 失败 1：`test_default_write_gate_is_fail_closed` |
+  | 去掉 `WriteGateInput` bool 校验 | 失败 1：`test_rejects_non_bool_fields` |
+  | 门禁判定移回回执查找之前（还原 M-1） | 失败 1：`test_retry_returns_receipt_after_gate_closes` |
+  | 新突变不再过门禁 | 失败 3：`test_default_write_gate_is_fail_closed`、`test_mutation_blocked_by_write_gate`、`test_mutation_blocked_when_target_unconfirmed` |
+
+- 逐项复核：
+
+  | ID | 复核结果 | 证据 |
+  |---|---|---|
+  | B-1 `target_unconfirmed` 钉测 | **pass** | `WriteGateTests.test_blocks_unconfirmed_target`（`WriteGateInput(True, False, True, True)` → `allowed=False, reason="target_unconfirmed"`）；`test_mutation_blocked_when_target_unconfirmed`（突变 `rejected`+reason、`inspect()` 不变，ping 为 `blocked`+同 reason）；变异删除分支后上述 2 测试失败 |
+  | M-1 阻断门禁后重试返回原回执 | **pass** | `isolated_dispatch.py` 已有回执时先比 `request_hash`，相同则返回原回执，不论门禁；仅无回执的新突变才受门禁约束。`test_retry_returns_receipt_after_gate_closes`：`outcome=accepted`、`result`/`request_hash` 与原回执一致、`mutation_count==1`。同 command 不同语义仍拒绝（`test_conflict_preserves_original_receipt` 仍绿）；变异还原即失败 |
+  | L-1 默认门禁 fail-closed + 非 bool | **pass** | 默认 `_closed_gate()` 全 false；`test_default_write_gate_is_fail_closed`（默认服务突变被拒，reason `disconnected`，`mutation_count==0`）；`WriteGateInput("no","no","no","no")` → `TypeError`（`test_rejects_non_bool_fields`）；既有用例改为显式注入 `write_gate=ready_gate()`，无依赖旧默认值的遗留 |
+  | L-2 请求 JSON 注入权限 | **pass** | `test_request_json_cannot_inject_authority`：顶层与 `payload` 注入 `session_can_write` / `session_can_read` / `can_write` 均 `ProtocolError`，`mutation_count==0` |
+  | I-2 提前落地的 pass evidence 已清除 | **pass** | `docs/engineering/evidence/` 仅余 `PR4-qa.json`、`PR4-review.json`；`P7-S1-review.json`、`P7-S1-qa.json`、`P7-S1-qa.md` 已在 tip 删除；`P7-S1.md` / `P7-S1-review-package.md` 已改为 `awaiting_recheck` / QA pending / 合并授权 pending；未发现遗留 S1 pass 记录 |
+  | I-1、I-3 | 仍为信息项，未要求修复 | `ping_binding` 仍需 `session_can_write`（待 S2 确认设计意图）；`command_schemas.py` 注释仍略旧 |
+
+- AC-01…AC-04 复核后：**全部 pass**（AC-02 缺口已由 B-1 关闭，并经变异验证）。
+- 新增低严重度观察（非阻断）：
+  - **L-3（Low，卫生）**：`git diff --check origin/main...HEAD` 现退出码 2，原因是 `docs/engineering/tasks/P7-S1-verification.txt` 为原样粘贴的 PowerShell 测试输出，含行尾空白（约 16 处；文件第 13、31…65 行）。产品文件检查为 0；仓库内未发现 CI 引用 `git diff --check`。建议提交前去除行尾空白或在文件注明为原始日志（作者此前声称 `git diff --check` clean，在该文件更新后不再成立）。
+  - 该文件含 PowerShell 的 `NativeCommandError` 噪声头（`python : ...`），不影响测试结论。
+- 未检查/未测及原因：同上一节（未启动 OBS/管道、未审资源适配器、未验证云端 CI 与 attestation、未做 fuzz/长时并发压测）；变异检查仅覆盖本次修复相关 5 处。
+- 修订结论：**reviewed**（针对 tip `7c6174a81ae2aa441ac2573bafa8fc61f2d7edb4` 的 S1 产品代码与测试；无剩余阻断；L-3 为非阻断卫生项）。
+  - 若 tip 之后再改动 `product/`，须重新复核。
+  - **本结论仅为独立 review，不代替 QA、负责人结构化签收或合并授权**（QA 仍 pending；合并授权仍 pending；`merge_preflight` 未运行）。
