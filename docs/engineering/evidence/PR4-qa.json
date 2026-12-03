@@ -1,0 +1,52 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "PR4",
+  "role": "qa",
+  "implementation_context": "cursor-author.pr4.f05-clean-machine",
+  "context": "cursor-qa.pr4.8d1c94a8",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "PR4-qa.md AC-01; README/docs/95 keep conditional P4 and formal T2 not passed"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "PR4-qa.md AC-02; P2 open and customer install not authorized across Gate docs"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "PR4-qa.md AC-03; restricted_path_matches=0 for runtime-private and product/yx_cwb_s1"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "PR4-qa.md AC-04; portable hygiene passed; no obvious secrets/binaries in diff"
+    },
+    {
+      "id": "AC-05",
+      "result": "pass",
+      "evidence": "PR4-qa.md AC-05; F04/F05 labeled isolated prototype; not customer delivery"
+    },
+    {
+      "id": "AC-06",
+      "result": "pass",
+      "evidence": "PR4-qa.md AC-06; merge_preflight blocked without attestations as designed; not skipped"
+    },
+    {
+      "id": "AC-07",
+      "result": "pass",
+      "evidence": "PR4-qa.md AC-07; P5/P6/P7 status boxes consistent with tip on 4157521 content lineage"
+    },
+    {
+      "id": "AC-08",
+      "result": "pass",
+      "evidence": "PR4-qa.md AC-08; preview model 15 OK; portable+windows suites passed locally"
+    }
+  ]
+}
