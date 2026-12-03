@@ -30,7 +30,7 @@
   | AC-03 产品 schema/编解码 | pass | `…command-request.v0` / `…command-result.v0`；拒 scratch；ping/checkpoint/set/restore 字段；ready 需 write_admitted |
   | AC-04 隔离分发 | pass | 写门+revision；重试不重放；冲突保回执；restore 拒；并发单突变；query 错 hash 不泄观测；重建服务不推断回执 |
 
-- 修复复核与版本：首次独立审查；tip `2e9e52f5c9266ee59d794950ad32f275d29ef94c`。其后若再改产品代码，须重审本结论。
+- 修复复核与版本：首次独立审查；产品 tip `2e9e52f5c9266ee59d794950ad32f275d29ef94c`。本报告随 docs-only tip `68ea8ea63cc958c4ff8fa0f5209ca3af9188e75a` 入库（无产品代码变更）。其后若再改 `product/`，须重审本结论。
 - 未检查/未测及原因：
   - 未启动 OBS、未接命名管道、未测真实滤镜/预览。
   - 未做资源型 `restore_grade_state`（明确非目标）。
