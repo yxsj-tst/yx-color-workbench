@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-S4",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-s4.preview-session",
+  "context": "cursor-review.p7-s4.5ef53670",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-S4-independent-review.md; CWBP 128B round-trip; corrupt magic/header_size/version unpack+availability invalid_header; tip 8597371"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-S4-independent-review.md; heartbeat_timeout and producer_gone pinned; default 2000ms timeout pinned"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-S4-independent-review.md; retired/active token reuse rejected; new token reconnect ok"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-S4-independent-review.md; short_edge 0 preserved + clamp; single-dimension zero geometry no_frame; integer bounds"
+    }
+  ]
+}

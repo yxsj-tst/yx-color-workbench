@@ -65,3 +65,38 @@
   - 未把 docs/90 的完整判定顺序（capture_id、binding_generation、250 ms 旧帧预算、`writes_issued`）当作本刀 AC。ADR 0007 的验收第 1 条要到真实预览接线才成立；
   - 并发未测（本模块没有锁）。
 - 结论：**changes_requested**（2 个 Blocker，均为 AC 负例未钉住导致的假绿；M1–M5 规定变异已被杀死，已核对的产品路径与 AC 一致）。本 review 为独立审查记录，**不代替 QA 与合并/发布授权**。
+
+## 修复复核
+
+- 对象：`git rev-parse HEAD` = `85973719cb0e722e16b435b665742ecb33a4e36a`（`8597371`，晚于首次审查 tip `62b9f3e`）。分支 `codex/p7-s4-preview-session`。该提交改 `header.py`（token/字段上界、`struct.error` 收成 `ProtocolError`、magic 注释）和 `test_s4_session.py`，并更新任务卡/作者验证日志。`session.py` 未改。审查者非作者；变异在 `%TEMP%\s4mut-recheck`（复制 `product/`）。未改产品代码，未 commit / push / merge，未写 evidence JSON。
+- 相对 `origin/main...HEAD` 仍无 `contracts/`。
+- 命令：`python -B -m unittest discover -s product/tests -p "test_s4_*.py" -v` → **Ran 10 tests in 0.001s / OK**（仓库内与临时副本基线一致）。作者日志也是 10 OK，该日志不是本复核证据。
+- 新测试钉的是上次假绿点，不是空断言：
+  1. `test_unpack_and_consumer_reject_corrupt_bytes` 用手工 128 字节（不经过 `pack_header`）覆盖坏 magic、`header_size=64`、`version=2`：`unpack_header` 抛 `ProtocolError`，已绑定消费者的 `availability` 为 `unavailable/invalid_header`。
+  2. `test_no_frame_when_geometry_or_handle_missing` 分别断言 `1280×0` 与 `0×720` 为 `no_frame`。
+  3. `test_short_edge_normalize_and_header_zero_preserved` 与往返用例要求 `make_live_header(short_edge=0)` 经 pack/unpack 后仍为 0。
+  4. 同批：`flags=2` 与 `reserved0=1` 在 pack 上拒绝；默认构造器在 `now=2000` 仍 live、`now=2001` 为 `heartbeat_timeout`；`session_token=-1`、`2**64`、`width=2**32` 在 `validate_header` 上拒绝；format 2 可往返。
+
+### 变异（临时副本，改完即还原）
+
+| 状态 | 变异 | 测试结果 |
+|---|---|---|
+| 被杀死 | **M6** 不查 `header_size` 字段 | `test_unpack_and_consumer_reject_corrupt_bytes` |
+| 被杀死 | **M7** 几何只看宽；**M8** 几何只看高 | `test_no_frame_when_geometry_or_handle_missing` |
+| 被杀死 | **M12** `unpack_header` 不再 `validate_header` | `test_unpack_and_consumer_reject_corrupt_bytes` |
+| 被杀死 | **M24** `validate_header` 拒绝 `short_edge==0` | 往返与 `test_short_edge_normalize_and_header_zero_preserved` |
+| 被杀死 | **M25** 非法头在 `availability` 改判 live | `test_unpack_and_consumer_reject_corrupt_bytes` |
+| 被杀死 | **M13** 未知 flags 放行；**M14** 三段 reserved 全删 | `test_rejects_illegal_fields_on_pack` |
+| 被杀死 | **M20** 默认超时改成 `10**12` | `test_default_heartbeat_timeout_is_2000ms` |
+| 被杀死（顺带） | **M23** `>` 改成 `>=`；**M2b** 去掉 token 的 `as_int`；**M22** 去掉 format 2 | 默认超时/边界、token=0 与上界、format 2 往返 |
+| 存活（残留，非 blocker） | **M14b** 只删 `reserved1`/`reserved2`；**Mheight** 只去掉 height 的 u32 上界 | 10 OK |
+
+- **B-01 关闭。** M6、M12、M25 被杀死。解码和消费者入口都会拒绝坏 magic / 假 `header_size` / 错 version。
+- **B-02 关闭。** M7、M8、M24 被杀死。单边为 0 的几何是 `no_frame`；头路径保留 `short_edge=0`。钳制逻辑未改。
+- **R-02 关闭。** M13、M14 被杀死。只删 `reserved1`/`reserved2`（M14b）仍存活：用例只喂了 `reserved0=1`。实现仍拒绝后两段，不单独再开 blocker。
+- **R-03 关闭。** M20 被杀死。恰好等于 2000 ms 仍 live 的边界也已被钉住（M23 被杀死）。
+- **R-04 关闭（点名的三个值）。** 负 token、`2**64`、`width=2**32` 现在由 `validate_header` 拒绝，M2b 被杀死。只去掉 height 上界（Mheight）仍存活，其余 u32/u64 上界同样只是并列抽样。`struct.error` → `ProtocolError` 的包装没有单独用例，因为这些上界在打包前就已经拒绝。不重开 R-04。
+- **R-01 仍在，不阻断。** 注释写明常数表整数的小端字节不是 ASCII 字形顺序；新断言是 `blob[:4] == struct.pack("<I", MAGIC)`，钉住的是这个整数，不是 `b"CWBP"`。docs/113 布局表仍写「必须 = CWBP」。本模块两侧一致，留给机器契约选定线上 4 字节。
+- **R-05、R-06、R-07 的未建模部分仍在。** `frame_seq` 倒序与 docs/90 全顺序仍不在本刀。非零 `capture_id` / binding / revision / sync 有往返断言，但 pack/unpack 仍共用布局，字段对调不会被发现。format 2 已由 M22 钉住。`close()` 与 `heartbeat_in_future` 仍无用例。
+- 无新增 blocker。
+- 结论：**reviewed**（B-01、B-02 关闭；R-02、R-03、R-04 的点名项关闭）。本段是对 `8597371` 的独立修复复核，**不代替 QA，也不构成合并或发布授权**。
