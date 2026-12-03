@@ -101,3 +101,41 @@
 3 个 Blocker（B-1 AC-03 公式测例不足、B-2 softclip 越出 SDR 区间且测例掩盖、B-3 内容哈希未被钉住）和 3 个 Major 须先处理。
 
 本记录是独立审查（`independent`）的结论，**不代替 QA，也不代替合并/发布授权**。QA 记录与合并授权仍为 pending。
+
+
+## 修复复核
+
+- 复核版本：`73f5dba8b8e84c411768287b734fa4ba3b614681`（`git rev-parse HEAD` 已确认；在 `e71a972` 之上新增 `fix(s2): pin grade formulas, softclip bounds, and content hash`）。
+- 复核者：同一独立审查者，角色仍为 **independent**；未改动产品代码、测试或契约，未推送，未生成 evidence JSON，未启动 OBS。`contracts/` 仍无改动。
+- 本机 `python -B -m unittest discover -s product/tests -p "test_s2_*.py" -v` → **Ran 16, OK**（作者的 `P7-S2-verification.txt` 列出同样 16 项，m-2 关闭）。
+- 变异复核方法：在仓库外临时目录从 git 对象导出两个版本，逐个变异并以 unittest 退出码判定（先确认未变异版本通过）。另做 2 万组随机合法状态的范围/单调性探测。
+- **更正**：上一轮变异统计用的是对输出文本的不区分大小写匹配，`OK` 会被 traceback 里的 `look` 等词误判。按退出码重跑 `e71a972`：22 个变异中 **18 个存活**，不是 15/20；方向与结论不变。
+
+### 逐项结果
+
+| 编号 | 复核结果 | 证据 |
+|---|---|---|
+| B-1 AC-03 公式未钉牢 | **pass** | 新增 `test_cdl_slope_offset_power_and_sat`、`test_primary_exposure_contrast_wb_sat`、`test_input_gamma_gain_black_white`、`test_lut_enabled_blends_and_noop_paths`、`test_cdl_negative_pow_keeps_sign`、`test_pipeline_order_input_before_cdl`。原先存活的 cdl/primary 饱和、contrast、WB（R、B）、gamma、gain、input black/white、LUT 混合（无效果、仅满强度）、LUT enabled、负值 pow、unconfirmed 旁路等 14 个变异，现在全部被杀。 |
+| B-2 softclip 越界与测例掩盖 | **pass（边界）／partial（曲线）** | 语义已在 AC-04 写明：输出落在 `[output.black, output.white] ∩ [0,1]`，且校验要求 `softclip <= white-black`，`black/white` 限制在 [0,1]。2 万组随机合法状态下像素全部在 `[black, white]` 内且有限；软削波在 `softclip == span`（两个膝重叠）时仍单调。任一侧的单独夹取变异、或夹取+软膝同时删除的组合变异都被杀，说明上下界被钉住。**但** `softclip` 曲线本身没有测例：同时删除两个软膝（只剩硬夹取），16 个测试仍全绿；单独把膝改成常数、或把膝起点改成 `hi` 也都存活。见下文 R-2。 |
+| B-3 内容哈希未钉住 | **pass** | 新增 `NEUTRAL_HASH` 金值、`test_hash_changes_with_content`（slope、lut.enabled、profile、exposure 四个字段）、`test_int_float_and_neg_zero_normalize`（`1`/`1.0` 与 `-0.0`/`0.0` 同哈希，m-1 同时关闭）。“哈希恒为常数”“哈希含 revision”“不折叠负零”三个变异均被杀。 |
+| M-1 AC-02 “任意样本” | **pass** | AC-02 已收窄为 [0,1] 内样本，越界样本受输出夹取；`_as_pixels` 现在只接受 list/tuple 与 int/float，拒绝 NaN/Inf、布尔值、字符串（已复现拒绝），`test_rejects_non_finite_pixels` 钉住。 |
+| M-2 `TypeError` | **pass** | `input.profile` 先检查 `str`；`[]` 现在抛 `ProtocolError`，测例已加，去掉该检查的变异被杀。 |
+| M-3 `OverflowError` / 静默黑帧 | **partial／fail（残留）** | 校验加了范围：`gain<=16`、`gamma∈(0,4]`、`contrast<=8`、`slope<=16`、`power<=8`、`offset∈[-1,1]`、输入/输出黑白在 [0,1]，上轮的 `power=1e6`、`gain=1e308` 现在被拒绝。**但**合法范围的组合仍会抛 `OverflowError`：`input.white=0.05, input.gamma=0.02, cdl.power=[8,1,1]`，输入 `[1,1,1]` → `OverflowError: (34, 'Result too large')`（该状态能通过校验并得到哈希）。随机合法状态探测也在不到 2 万次内命中同一异常。见 R-1。 |
+| m-1 `-0.0` 哈希 | **pass** | 同 B-3。 |
+| m-2 verification.txt 少一行 | **pass** | 已列出完整 16 项。 |
+| m-3 像素类型宽松 | **pass** | 同 M-1。 |
+
+### 残留问题
+
+- **R-1（Major，M-3 残留）**：合法的 `grade_state` 在输入阶段 `x ** (1/gamma)` 与后续 `power` 叠加时仍可抛出非 `ProtocolError` 的 `OverflowError`。输入阶段 `(pixel-black)/span` 可达 `1/(white-black)`（最大 1e4 量级，因 white 下限仅为 `>black`），再叠 `1/gamma` 最大 100 次方。建议二选一：收紧下界（例如 `white-black >= 0.05`、`gamma >= 0.2`）并用上述极端组合做拒绝/通过测例；或在 `apply` 中显式捕获/限幅（`OverflowError`、非有限中间值），并补测。
+- **R-2（Major，B-2 曲线部分）**：任务卡 AC-04 现称“softclip 为膝部渐近，不越出 black/white”，但没有任何测例会在 softclip 退化为硬夹取时失败。建议在 `black=0.1, white=0.9, softclip=0.3` 下断言：膝下点不变、膝内点严格低于 `white` 且单调、`hi` 处有手算金值；低侧对称。当前测例只断言范围，因此该 AC-04 子句仍是文档承诺而非受测事实。
+- **R-3（Minor，延续）**：`schema` 检查、`exposure_ev` 范围、布尔值当数字三个校验分支仍无测例（删除后 16 个测试仍全绿）。属于 AC-01 的“非法输入拒绝”覆盖，建议顺手补三行断言；不阻断。
+- **R-4（Minor）**：`test_rejects_bad_ranges_and_types` 里保留了 `("output","softclip",1.0)` 一行并用 `cases[:-1]` 跳过，注释“ok actually”是遗留；可清理，不影响结论。
+
+### 复核结论
+
+**changes_requested**（Blocker：**0**；残留 Major：**2**，即 R-1、R-2）。
+
+B-1、B-3、M-1、M-2 及全部 Minor 已关闭；B-2 的边界/语义已修复，曲线测例仍缺；M-3 只修了单项极端值，组合溢出仍可复现。没有新的 Blocker，修完 R-1、R-2 后可在新 tip 上快速复核并转为 `reviewed`。
+
+本复核仍是独立审查记录，**不代替 QA，也不代替合并/发布授权**。QA 记录与合并授权仍为 pending；未宣称任何 OBS/GPU/真机验证。

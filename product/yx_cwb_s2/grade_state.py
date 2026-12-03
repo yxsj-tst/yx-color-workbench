@@ -72,7 +72,7 @@ def validate_grade_state(raw: dict) -> dict:
     require(0.0 <= black <= 1.0, "input.black out of range")
     require(0.0 <= white <= 1.0, "input.white out of range")
     require(white > black, "input.white must be > input.black")
-    require(0.0 < gamma <= 4.0, "input.gamma out of range")
+    require(0.1 <= gamma <= 4.0, "input.gamma out of range")
     require(0.0 < gain <= 16.0, "input.gain out of range")
 
     primary = raw["primary"]

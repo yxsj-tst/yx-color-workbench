@@ -180,6 +180,29 @@ class ApplyTests(unittest.TestCase):
         self.assertTrue(all(c >= 0.1 - 1e-12 for c in low_out))
         self.assertTrue(all(c >= 0.0 for c in low_out))
 
+    def test_softclip_knee_differs_from_hard_clamp(self):
+        hard = neutral_grade_state()
+        soft = neutral_grade_state()
+        soft["output"]["softclip"] = 0.2
+        # 0.85 is inside the high knee (1.0-0.2, 1.0); soft must change it.
+        sample = [[0.85, 0.85, 0.85]]
+        hard_out = apply_grade_state(sample, hard)[0]
+        soft_out = apply_grade_state(sample, soft)[0]
+        self.assertTrue(almost(hard_out, [0.85, 0.85, 0.85]))
+        self.assertLess(soft_out[0], hard_out[0] - 1e-6)
+        self.assertGreater(soft_out[0], 0.8)
+        self.assertLessEqual(soft_out[0], 1.0)
+
+    def test_extreme_legal_state_does_not_overflow(self):
+        state = neutral_grade_state()
+        state["input"]["white"] = 0.1
+        state["input"]["gamma"] = 0.1
+        state["cdl"]["power"] = [8.0, 1.0, 1.0]
+        state["primary"]["exposure_ev"] = 8.0
+        out = apply_grade_state([[1.0, 1.0, 1.0]], state)[0]
+        self.assertTrue(all(math.isfinite(c) for c in out))
+        self.assertTrue(all(0.0 <= c <= 1.0 for c in out))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

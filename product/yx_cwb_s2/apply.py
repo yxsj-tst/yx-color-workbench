@@ -34,11 +34,29 @@ def _sat(pixel: list[float], amount: float) -> None:
         pixel[c] = y + amount * (pixel[c] - y)
 
 
+_WORK_LIMIT = 1_000_000.0
+
+
+def _finite_work(value: float) -> float:
+    if not math.isfinite(value):
+        return math.copysign(_WORK_LIMIT, 1.0 if value == 0.0 else value)
+    if value > _WORK_LIMIT:
+        return _WORK_LIMIT
+    if value < -_WORK_LIMIT:
+        return -_WORK_LIMIT
+    return value
+
+
 def _pow_safe(value: float, power: float) -> float:
-    if value < 0.0:
-        # ASC CDL power is defined on the shaped signal; keep sign for negatives.
-        return -((-value) ** power)
-    return value**power
+    try:
+        if value < 0.0:
+            # ASC CDL power is defined on the shaped signal; keep sign for negatives.
+            result = -((-value) ** power)
+        else:
+            result = value**power
+    except OverflowError:
+        result = math.copysign(_WORK_LIMIT, -1.0 if value < 0.0 else 1.0)
+    return _finite_work(result)
 
 
 def _soft_toward_hi(x: float, hi: float, soft: float) -> float:
@@ -75,7 +93,7 @@ def apply_grade_state(rgb: Sequence[Sequence[float]], state: dict) -> list[list[
             for c in range(3):
                 x = (pixel[c] - black) / span
                 x = max(0.0, x)
-                pixel[c] = gain * _pow_safe(x, 1.0 / gamma)
+                pixel[c] = _finite_work(gain * _pow_safe(x, 1.0 / gamma))
 
     primary = gs["primary"]
     exposure = 2.0 ** primary["exposure_ev"]
@@ -85,12 +103,14 @@ def apply_grade_state(rgb: Sequence[Sequence[float]], state: dict) -> list[list[
     wb_b = 1.0 - wb
     contrast = primary["contrast"]
     for pixel in pixels:
-        pixel[0] *= exposure * wb_r
-        pixel[1] *= exposure
-        pixel[2] *= exposure * wb_b
+        pixel[0] = _finite_work(pixel[0] * exposure * wb_r)
+        pixel[1] = _finite_work(pixel[1] * exposure)
+        pixel[2] = _finite_work(pixel[2] * exposure * wb_b)
         for c in range(3):
-            pixel[c] = 0.5 + contrast * (pixel[c] - 0.5)
+            pixel[c] = _finite_work(0.5 + contrast * (pixel[c] - 0.5))
         _sat(pixel, primary["saturation"])
+        for c in range(3):
+            pixel[c] = _finite_work(pixel[c])
 
     cdl = gs["cdl"]
     slope = cdl["slope"]
@@ -100,6 +120,8 @@ def apply_grade_state(rgb: Sequence[Sequence[float]], state: dict) -> list[list[
         for c in range(3):
             pixel[c] = _pow_safe(pixel[c] * slope[c] + offset[c], power[c])
         _sat(pixel, cdl["saturation"])
+        for c in range(3):
+            pixel[c] = _finite_work(pixel[c])
 
     lut = gs["lut"]
     if lut["enabled"] and lut["intensity"] > 0.0:
@@ -108,7 +130,7 @@ def apply_grade_state(rgb: Sequence[Sequence[float]], state: dict) -> list[list[
         for pixel in pixels:
             for c in range(3):
                 looked = 0.5 + 0.92 * (pixel[c] - 0.5)
-                pixel[c] = (1.0 - t) * pixel[c] + t * looked
+                pixel[c] = _finite_work((1.0 - t) * pixel[c] + t * looked)
 
     out = gs["output"]
     lo = out["black"]

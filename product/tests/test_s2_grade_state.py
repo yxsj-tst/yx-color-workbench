@@ -68,6 +68,8 @@ class GradeStateTests(unittest.TestCase):
             ("input", "profile", []),
             ("cdl", "power", [1e6, 1.0, 1.0]),
             ("input", "gain", 1e308),
+            ("input", "gamma", 0.02),
+            ("primary", "exposure_ev", 9.0),
             ("output", "softclip", 1.0),  # span is 1.0 ok actually - use softclip > span
         ]
         for group, field, value in cases[:-1]:
@@ -76,6 +78,10 @@ class GradeStateTests(unittest.TestCase):
                 state["cdl"]["power"] = value
             elif group == "input" and field == "profile":
                 state["input"]["profile"] = value
+            elif group == "input" and field == "gamma":
+                state["input"]["gamma"] = value
+            elif group == "primary" and field == "exposure_ev":
+                state["primary"]["exposure_ev"] = value
             else:
                 state[group][field] = value
             with self.assertRaises(ProtocolError):
