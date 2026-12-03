@@ -21,7 +21,7 @@
 - P3 领域与状态模型：负责人已批准规划 Gate，四份 v0 领域契约冻结。P4 仍须验证 OBS 身份持久性、revision、原子事务、只读重连和输入变化检测。
 - P4 技术原型：**2026-12-03 有条件通过**（[F06 签收](docs/95-f06-consolidated-signoff.md)）。F01–F04 范围内有条件通过；F05 为 W1b 有条件（正式 T2 未验证通过，失败事实保留）。不等于 P2 关闭或产品发布。
 - P5：**2026-12-03 有条件通过**（路径 α；[docs/110](docs/110-p5-workbench-specification.md) §11；走查 [docs/114](docs/114-p5-walkthrough-results-2026-12-03.md)；F/备份→P6；无真实 OBS）。
-- P6：下一步（含备份/恢复完整 UI）；P7 未批准前不写产品代码。
+- P6：正文见 [docs/116](docs/116-p6-engineering-and-delivery-specification.md)、[docs/117](docs/117-delivery-backup-format-v0.md)；**Gate 未过**。P7 未批准前不写产品代码。
 
 详见：
 
