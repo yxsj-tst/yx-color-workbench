@@ -7,12 +7,14 @@ from dataclasses import dataclass
 
 from .protocol import ProtocolError, as_int, require
 
-MAGIC = 0x43574250  # "CWBP"
+MAGIC = 0x43574250  # docs/113 constant table (LE wire bytes != ASCII glyph order)
 VERSION = 1
 HEADER_SIZE = 128
 DEFAULT_HEARTBEAT_TIMEOUT_MS = 2000
 SHORT_EDGE_MIN = 720
 SHORT_EDGE_MAX = 2160
+U32_MAX = 0xFFFFFFFF
+U64_MAX = 0xFFFFFFFFFFFFFFFF
 
 FORMAT_RGBA16F_LE = 1
 FORMAT_BGRA8_UNORM = 2
@@ -77,20 +79,25 @@ def validate_header(header: SessionHeader) -> SessionHeader:
     require(header.magic == MAGIC, "invalid magic")
     require(header.version == VERSION, "unsupported version")
     require(header.header_size == HEADER_SIZE, "invalid header_size")
-    require(header.session_token != 0, "session_token must be non-zero")
+    as_int(header.session_token, label="session_token", minimum=1, maximum=U64_MAX)
     require(header.format_code in ALLOWED_FORMATS, "unsupported format_code")
     require(header.stage in ALLOWED_STAGES, "unsupported stage")
     require(header.reserved0 == 0, "reserved0 must be 0")
     require(header.reserved1 == 0, "reserved1 must be 0")
     require(header.reserved2 == 0, "reserved2 must be 0")
     require((header.flags & ~FLAG_PRODUCER_ALIVE) == 0, "unknown flags set")
-    as_int(header.producer_pid, label="producer_pid", minimum=0)
-    as_int(header.width, label="width", minimum=0)
-    as_int(header.height, label="height", minimum=0)
-    as_int(header.frame_seq, label="frame_seq", minimum=0)
-    as_int(header.heartbeat_tick_ms, label="heartbeat_tick_ms", minimum=0)
-    as_int(header.gpu_handle_key, label="gpu_handle_key", minimum=0)
-    as_int(header.sync_state, label="sync_state", minimum=0)
+    as_int(header.flags, label="flags", minimum=0, maximum=U32_MAX)
+    as_int(header.producer_pid, label="producer_pid", minimum=0, maximum=U32_MAX)
+    as_int(header.width, label="width", minimum=0, maximum=U32_MAX)
+    as_int(header.height, label="height", minimum=0, maximum=U32_MAX)
+    as_int(header.frame_seq, label="frame_seq", minimum=0, maximum=U32_MAX)
+    as_int(header.heartbeat_tick_ms, label="heartbeat_tick_ms", minimum=0, maximum=U64_MAX)
+    as_int(header.capture_id_lo, label="capture_id_lo", minimum=0, maximum=U64_MAX)
+    as_int(header.capture_id_hi, label="capture_id_hi", minimum=0, maximum=U64_MAX)
+    as_int(header.binding_generation, label="binding_generation", minimum=0, maximum=U64_MAX)
+    as_int(header.revision, label="revision", minimum=0, maximum=U64_MAX)
+    as_int(header.gpu_handle_key, label="gpu_handle_key", minimum=0, maximum=U64_MAX)
+    as_int(header.sync_state, label="sync_state", minimum=0, maximum=U64_MAX)
     normalized = normalize_short_edge(header.short_edge)
     if normalized != header.short_edge:
         return SessionHeader(**{**header.__dict__, "short_edge": normalized})
@@ -99,30 +106,33 @@ def validate_header(header: SessionHeader) -> SessionHeader:
 
 def pack_header(header: SessionHeader) -> bytes:
     header = validate_header(header)
-    return _STRUCT.pack(
-        header.magic,
-        header.version,
-        header.header_size,
-        header.flags,
-        header.producer_pid,
-        header.short_edge,
-        header.width,
-        header.height,
-        header.format_code,
-        header.frame_seq,
-        header.session_token,
-        header.heartbeat_tick_ms,
-        header.capture_id_lo,
-        header.capture_id_hi,
-        header.binding_generation,
-        header.revision,
-        header.stage,
-        header.reserved0,
-        header.gpu_handle_key,
-        header.sync_state,
-        header.reserved1,
-        header.reserved2,
-    )
+    try:
+        return _STRUCT.pack(
+            header.magic,
+            header.version,
+            header.header_size,
+            header.flags,
+            header.producer_pid,
+            header.short_edge,
+            header.width,
+            header.height,
+            header.format_code,
+            header.frame_seq,
+            header.session_token,
+            header.heartbeat_tick_ms,
+            header.capture_id_lo,
+            header.capture_id_hi,
+            header.binding_generation,
+            header.revision,
+            header.stage,
+            header.reserved0,
+            header.gpu_handle_key,
+            header.sync_state,
+            header.reserved1,
+            header.reserved2,
+        )
+    except struct.error as exc:
+        raise ProtocolError(f"header pack overflow: {exc}") from exc
 
 
 def unpack_header(blob: bytes) -> SessionHeader:
