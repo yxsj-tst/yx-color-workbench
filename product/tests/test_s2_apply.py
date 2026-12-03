@@ -194,7 +194,7 @@ class ApplyTests(unittest.TestCase):
         self.assertLessEqual(soft_out[0], 1.0)
 
     def test_extreme_legal_state_does_not_overflow(self):
-        # Without work-limit guards this legal combo OverflowError'd on CPython.
+        # Without _finite_work this legal combo OverflowError'd / NaN'd on CPython.
         state = neutral_grade_state()
         state["input"]["black"] = 0.0
         state["input"]["white"] = 1e-9
@@ -203,6 +203,15 @@ class ApplyTests(unittest.TestCase):
         out = apply_grade_state([[1.0, 1.0, 1.0]], state)[0]
         self.assertTrue(all(math.isfinite(c) for c in out))
         self.assertTrue(almost(out, [1.0, 1.0, 1.0]))
+
+        # Without OverflowError catch in _pow_safe, white=1e-300 overflows.
+        tiny = neutral_grade_state()
+        tiny["input"]["black"] = 0.0
+        tiny["input"]["white"] = 1e-300
+        tiny["input"]["gamma"] = 0.1
+        tiny_out = apply_grade_state([[1.0, 1.0, 1.0]], tiny)[0]
+        self.assertTrue(all(math.isfinite(c) for c in tiny_out))
+        self.assertTrue(almost(tiny_out, [1.0, 1.0, 1.0]))
 
     def test_softclip_low_knee_differs_from_hard_clamp(self):
         hard = neutral_grade_state()

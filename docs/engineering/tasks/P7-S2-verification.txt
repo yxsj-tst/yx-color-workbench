@@ -1,6 +1,6 @@
 P7-S2 author verification
 date: 2026-12-03
-note: after R-5 overflow-pin + low softclip knee
+note: after R-7 OverflowError-catch pin
 command: python -B -m unittest discover -s product/tests -p test_s2_*.py -v
 host: author workstation (no OBS)
 

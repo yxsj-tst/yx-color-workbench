@@ -168,3 +168,30 @@ B-1、B-3、M-1、M-2 及全部 Minor 已关闭；B-2 的边界/语义已修复�
 R-1 的**行为**已修复且经随机探测验证，R-2 的高侧目标已钉住；但 R-1 的防护层没有任何会失败的测例，同一类 false green 在本评审首轮即被列为阻断项（B-1），因此不能给 `reviewed`。补上 R-5 的一条测例并复跑即可转为 `reviewed`；R-6 可同时补，也可留作后续 Minor。
 
 本复核仍是独立审查记录，**不代替 QA，也不代替合并/发布授权**。QA 记录与合并授权仍为 pending；未宣称任何 OBS/GPU/真机验证。
+
+## 修复复核（三）：R-5 / R-6
+
+- 复核版本：`cb178331a32c02c9921ad37f8a4f906240743ef5`（`git rev-parse HEAD` 已确认；单个新提交 `test(s2): pin overflow guard with reproducing extreme state`）。`product/yx_cwb_s2/` 相对 `9652cef` **无改动**，只改了测试与文档；`contracts/` 无改动。未推送，未生成 evidence JSON，未启动 OBS。
+- `python -B -m unittest discover -s product/tests -p "test_s2_*.py" -v` → **Ran 19, OK**。
+- 方法同前：仓库外临时目录从 git 对象导出，变异后以退出码判定，先确认未变异版本通过。
+
+### 逐项结果
+
+| 编号 | 复核结果 | 证据 |
+|---|---|---|
+| R-5 溢出防护钉住 | **partial（残留 Major R-7）** | `test_extreme_legal_state_does_not_overflow` 改为 `white=1e-9, gamma=0.1, power=[8,1,1]`，期望 `[1,1,1]`（正是上轮给出的复现）。变异结果：`_finite_work` 改成恒等 → **被杀**；两层防护同时删除 → **被杀**；`_WORK_LIMIT` 提到 1e300 → **被杀**。**但** `_pow_safe` 的 `OverflowError` 捕获单独删除 → **仍存活**，而它保护的是另一条可达路径，见 R-7。 |
+| R-6 低侧软膝 | **pass** | 新增 `test_softclip_low_knee_differs_from_hard_clamp`（`black=0, soft=0.2`，输入 0.15）。删除 `_soft_toward_lo`、低侧膝改成常数 `lo`、起点改成 `lo`、改错指数常数，现在全部被杀。 |
+
+### 残留问题
+
+- **R-7（Major，R-5 的另一半）**：`_pow_safe` 里的 `except OverflowError` 单独删除后 19 个测试仍全绿，而它挡住的是一条**合法状态可达**的崩溃路径：`input.white=1e-300, input.gamma=0.1`（默认中性其余字段），输入 `[[1,1,1]]`。该状态通过 `validate_grade_state`；有防护时输出 `[1,1,1]`，只删除捕获时抛 `OverflowError`（输入阶段 `x=1e300`，`x**10` 溢出，早于 `_finite_work`）。上轮我写的验收标准是“两层防护被删任一层都会失败”，目前只满足一层。建议：再加一条测例（或在现有测例里加一个子用例）：`white=1e-300, gamma=0.1`，断言不抛异常且输出 `[1,1,1]`。
+- **R-8（Minor，不阻断，未复核项的现状）**：软膝形状只钉到“存在、有界、不同于硬夹取”，高侧或低侧改成线性膝仍存活；`_finite_work` 的 NaN 归一分支（改为返回 0.0）也存活。AC-04 文字（范围）已钉，建议后续补一个手算金值，不要求本轮处理。
+- **R-3、R-4（Minor，延续）**：`schema` 检查、布尔值当数字的校验分支无测例；`cases[:-1]` 遗留写法。同前，不阻断。
+
+### 复核结论
+
+**changes_requested**（Blocker：**0**；残留 Major：**1**，即 R-7）。
+
+R-6 已关闭；R-5 对 `_finite_work` 层已钉住，但同一类崩溃的另一条路径（输入阶段 `pow` 溢出）仍没有会失败的测例。补上 R-7 的一条测例并复跑后，即可转为 `reviewed`；其余均为 Minor。
+
+本复核仍是独立审查记录，**不代替 QA，也不代替合并/发布授权**。QA 记录与合并授权仍为 pending；未宣称任何 OBS/GPU/真机验证。
