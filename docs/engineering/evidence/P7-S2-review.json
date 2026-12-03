@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-S2",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-s2.grade-state",
+  "context": "cursor-review.p7-s2.922289d1",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-S2-independent-review.md; validate_grade_state exact fields; content_hash golden+sensitivity; tip eabb321 lineage"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-S2-independent-review.md; neutral Rec.709 identity in unit cube; non-finite pixels ProtocolError"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-S2-independent-review.md; primary/CDL/LUT/order golden tests; mutants of formulas killed"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-S2-independent-review.md; softclip stays in [black,white]∩[0,1]; named keys yx_cwb.*; overflow guards pinned"
+    }
+  ]
+}
