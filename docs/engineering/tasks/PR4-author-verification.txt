@@ -1,0 +1,17 @@
+PR #4 author verification
+date: 2026-12-03
+branch: codex/f05-clean-machine
+head: 0cdaddf982d668b1f56d82b8823cb5011847d9c8
+checklist: docs/115-pr4-review-checklist.md
+
+command: python -B -m unittest discover -s tools -p test_preview_frame_model.py -v
+result: Ran 15 tests in 0.000s / OK
+
+command: python -B tools/ci/merge_preflight.py --pr 4
+result: exit 2 / status=blocked
+blockers: review_attestation_missing, qa_attestation_missing, authorization_attestation_missing
+merge_executed: false
+
+diff hygiene: origin/main...HEAD file_count=101; runtime-private matches=0
+
+note: author checklist fill-in only; independent review/QA/merge authorization still required

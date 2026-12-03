@@ -1,0 +1,52 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "PR4",
+  "role": "review",
+  "implementation_context": "cursor-author.pr4.f05-clean-machine",
+  "context": "cursor-review.pr4.c7f4f98d",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "docs/115#1; docs/95 §5/§7; no unconditional P4 or formal T2 pass claims; PR4-independent-review.md"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "docs/115#2; README and docs/119 retain P2 open and no customer-install auth"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "docs/115#3; origin/main...HEAD has zero review/runtime-private paths"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "docs/115#4; no credential/pem/pfx/secret paths or binary private assets in PR diff"
+    },
+    {
+      "id": "AC-05",
+      "result": "pass",
+      "evidence": "docs/115#5; F04/F05 sources remain Isolated prototype with YX_F0x_ISOLATED gates; no product/yx_cwb_s1 in PR #4"
+    },
+    {
+      "id": "AC-06",
+      "result": "pass",
+      "evidence": "docs/115#6; merge_preflight --pr 4 fail-closed without attestations; merge_executed=false"
+    },
+    {
+      "id": "AC-07",
+      "result": "pass",
+      "evidence": "docs/115#7; after F-1/F-2/F-3 fixes, docs/95/110/116/119 status boxes match signed P5/P6/P7 outcomes; re-check reviewed"
+    },
+    {
+      "id": "AC-08",
+      "result": "pass",
+      "evidence": "docs/115#8; test_preview_frame_model.py 15 OK on reviewed tip"
+    }
+  ]
+}
