@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-S1",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-s1.binding-command",
+  "context": "cursor-review.p7-s1.610d8fb0",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-S1-independent-review.md; binding.validate_binding exact fields + canonical UUID; BindingTests; product tip 7c6174a"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-S1-independent-review.md fix recheck; target_unconfirmed WriteGate+dispatch tests; mutant deleting branch fails 2 tests"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-S1-independent-review.md; product command-request/result.v0 codecs; rejects scratch; ready requires write_admitted"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-S1-independent-review.md; IsolatedCommandServer admission/retry-after-gate-close/conflict/restore-reject/concurrency; 38 tests OK"
+    }
+  ]
+}

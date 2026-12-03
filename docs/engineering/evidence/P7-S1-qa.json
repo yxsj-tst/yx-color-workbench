@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-S1",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-s1.binding-command",
+  "context": "cursor-qa.p7-s1.fd9677e6",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-S1-qa.md AC-01; BindingTests + ProtocolError probe for invalid UUID; 38/38 suite OK"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-S1-qa.md AC-02; disconnected + target_unconfirmed WriteGate and dispatch paths"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-S1-qa.md AC-03; product schema/codecs roundtrip; scratch rejected; ready reason constrained"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-S1-qa.md AC-04; fail-closed default; receipt after gate close; authority injection refused; concurrency"
+    }
+  ]
+}
