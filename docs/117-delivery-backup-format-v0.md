@@ -1,6 +1,6 @@
 # 交付备份格式草案 v0
 
-状态：**proposed**（随 P6 审定）。配套 docs/116 §5。  
+状态：**accepted**（2026-12-03，随 P6 Gate；docs/118 默认）。配套 docs/116 §5。  
 自研格式；不兼容、不解析第三方备份包。
 
 ## 1. 文件
@@ -10,7 +10,7 @@
 | 扩展名 | `.yxcb`（YX Color Backup） |
 | 容器 | ZIP（store 或 deflate）；根目录固定布局 |
 | 主清单 | `manifest.json`（UTF-8） |
-| 整包校验 | 外置 `*.yxcb.sha256` 或清单内 `package_sha256`（实现二选一，发布前冻结） |
+| 整包校验 | **必须**外置 `*.yxcb.sha256`（对 `.yxcb` 文件）；**并且**包内 `integrity/files.sha256` |
 
 ## 2. 根目录布局
 
@@ -84,10 +84,11 @@ integrity/
 ## 5. 校验规则（恢复前）
 
 1. `format` / `format_version` 已知。  
-2. `integrity/files.sha256` 与每个文件一致。  
-3. 每个 `required` 资源存在且哈希匹配。  
-4. 绑定身份与当前设备枚举可对齐；否则拒绝（首版无跨设备覆盖）。  
-5. `schema_versions` 可迁移或精确匹配。  
+2. 外置 `*.yxcb.sha256` 与 `.yxcb` 文件字节一致。  
+3. `integrity/files.sha256` 与每个包内文件一致。  
+4. 每个 `required` 资源存在且哈希匹配。  
+5. 绑定身份与当前设备枚举可对齐；否则拒绝（首版无跨设备覆盖）。  
+6. `schema_versions` 可迁移或精确匹配。  
 
 任一步失败 → 不写滤镜状态；已建恢复点保留。
 
