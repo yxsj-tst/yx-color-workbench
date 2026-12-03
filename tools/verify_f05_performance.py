@@ -15,6 +15,8 @@ import statistics
 import sys
 from pathlib import Path
 from f05_sample_metrics import read_callback_samples, clip_resources, rolling_cpu
+from f05_sample_metrics import profiler_window, check_rgb_coverage
+from f05_sample_metrics import observed_black_frames
 
 REPO = Path(__file__).resolve().parents[1]
 PRIVATE = REPO / "review/runtime-private"
@@ -93,11 +95,15 @@ def evaluate(d, version, profile, root):
     warmup_ms = float(meta["warmup_s"]) * 1000.0
     measure_ms = float(meta["measure_s"]) * 1000.0
     frames, res, mem, _ready = load_stats(d / "stats.csv")
-    callback_schema = (d / "stats.csv").read_text(encoding="utf-8").startswith("schema,2\n")
+    schema = (d / "stats.csv").read_text(encoding="utf-8").splitlines()[0]
+    window_schema = schema == 'schema,3'
+    callback_schema = schema in ('schema,2','schema,3')
     present_samples = []
     if callback_schema:
         frames, present_samples, integrity_errors = read_callback_samples(d / "stats.csv")
         pending.extend(integrity_errors)
+        if meta.get('test_black_at') is not None:
+            pending.append("diagnostic black-frame injection enabled")
         if warmup_ms != 60000 or measure_ms != 600000:
             pending.append("T1: diagnostic duration, requires 60s warmup and 600s measurement")
         if _ready is None:
@@ -135,7 +141,18 @@ def evaluate(d, version, profile, root):
 
     if profile == "C":
         mode = meta.get("preview_mode") or "window"
-        if mode == "display":
+        if mode == "display" and window_schema:
+            try:
+                cp99, count = profiler_window(d,start,end)
+                if abs(count-len(measured))>2:
+                    pending.append("T4: profiler/frame coverage mismatch")
+                values.append(f"display_p99={cp99:.3f}ms")
+                values.append(f"display_samples={count}")
+                if cp99>THRESHOLDS['preview_diff_p99_ms']:
+                    problems.append(f"T4: display render p99 {cp99:.3f}ms > 1.5ms")
+            except (ValueError,OSError) as exc:
+                pending.append(f"T4: {exc}")
+        elif mode == "display":
             text = (d / "obs.log").read_text(encoding="utf-8", errors="replace") if (d / "obs.log").exists() else ""
             matches = RENDER_DISPLAYS_RE.findall(text)
             if not matches:
@@ -161,8 +178,19 @@ def evaluate(d, version, profile, root):
                 lat = [s['latency'] for s in selected]
                 if any(x < 0 for x in lat):
                     pending.append("T5: negative callback offset")
-                pending.append("T4: OBS profiler covers full lifecycle, not isolated measurement window")
-                pending.append("T8: black-frame evidence is startup-only, not continuous")
+                if not window_schema:
+                    pending.append("T4: OBS profiler covers full lifecycle, not isolated measurement window")
+                    pending.append("T8: black-frame evidence is startup-only, not continuous")
+                else:
+                    observed_black=observed_black_frames(frames,present_samples,start,end)
+                    values.append(f"black_frames={observed_black}")
+                    if observed_black:
+                        problems.append(f"T8: {observed_black} observed black preview texture frame(s)")
+                    try:
+                        black,count=check_rgb_coverage(frames,present_samples,start,end)
+                        values.append(f"rgb_checked={count}")
+                    except ValueError as exc:
+                        pending.append(f"T8: {exc}")
             else:
                 lat = [float(l.split(",")[3]) for l in (d / "stats.csv").read_text(encoding="utf-8").splitlines()
                        if l.startswith("present,")]
@@ -223,7 +251,7 @@ def evaluate(d, version, profile, root):
             pending.append("T8: forced close used")
         if not (d / "obs.log").exists():
             pending.append("T8: no OBS log retained")
-    if profile == "C":
+    if profile == "C" and not window_schema:
         mode = meta.get("preview_mode") or "window"
         frame = d / ("black-check.rgba" if mode == "display" else "preview-frame.rgba")
         if not frame.exists() or not any(frame.read_bytes()[:65536]):

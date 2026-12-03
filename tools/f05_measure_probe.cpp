@@ -19,6 +19,7 @@
 #include <obs-frontend-api.h>
 #include <graphics/graphics.h>
 #include <graphics/vec4.h>
+#include <util/profiler.h>
 
 OBS_DECLARE_MODULE()
 MODULE_EXPORT const char *obs_module_name(void) { return "F05 measurement probe v2"; }
@@ -27,6 +28,9 @@ MODULE_EXPORT const char *obs_module_description(void) { return "F05 approved-ca
 #define CORE_API(X)                                                                          \
     X(obs_enter_graphics) X(obs_leave_graphics) X(obs_queue_task) X(obs_get_video_frame_time) \
     X(obs_add_tick_callback) X(obs_remove_tick_callback) \
+    X(profile_snapshot_create) X(profile_snapshot_free) X(profiler_snapshot_dump_csv) \
+    X(obs_get_base_effect) X(gs_effect_get_param_by_name) X(gs_effect_set_texture) \
+    X(gs_effect_loop) X(gs_draw_sprite) X(gs_texrender_reset) \
     X(obs_source_get_width) X(obs_source_get_height) X(obs_source_video_render)               \
     X(obs_source_process_filter_begin_with_color_space) X(obs_source_process_filter_tech_end) \
     X(obs_register_source_s) X(obs_source_release)                                            \
@@ -221,6 +225,31 @@ static std::atomic<double> present_ms{-1.0};
 static std::atomic<double> present_latency{-1.0};
 
 static std::atomic<unsigned> draw_count{0};
+static gs_texrender_t *checked_preview = nullptr;
+struct BlackSlot { gs_stagesurf_t *surface = nullptr; uint64_t ns = 0; double wall = 0; };
+static BlackSlot black_slots[3];
+static unsigned black_index = 0;
+
+static void check_preview_texture(gs_texture_t *texture, uint64_t ns, double wall) {
+    auto &slot = black_slots[black_index++ % 3];
+    if (!slot.surface) slot.surface = A.gs_stagesurface_create(640, 360, GS_RGBA);
+    if (!slot.surface) return; // missing evidence fails coverage verification
+    if (slot.ns) {
+        uint8_t *bytes = nullptr;
+        uint32_t pitch = 0;
+        if (A.gs_stagesurface_map(slot.surface, &bytes, &pitch)) {
+            if (pitch >= 640 * 4) {
+                unsigned pixel=0;
+                uint32_t rgb=f05_rgb_witness(bytes, pitch, 640, 360, pixel);
+                enqueue_sample(4, slot.ns, slot.wall, (double)rgb, (double)pixel);
+            }
+            A.gs_stagesurface_unmap(slot.surface);
+        }
+    }
+    A.gs_stage_texture(slot.surface, texture);
+    slot.ns = ns;
+    slot.wall = wall;
+}
 static void display_draw(void *, uint32_t cx, uint32_t cy) {
     double start = now_ms();
     long long frame_ns = (long long)A.obs_get_video_frame_time();
@@ -239,7 +268,24 @@ static void display_draw(void *, uint32_t cx, uint32_t cy) {
     A.gs_enable_blending(false);
     vec4 clear = {0.0f, 0.0f, 0.0f, 1.0f};
     A.gs_clear(GS_CLEAR_COLOR, &clear, 1, 0);
-    A.obs_source_video_render(scene);
+    if (!checked_preview) checked_preview = A.gs_texrender_create(GS_RGBA, GS_ZS_NONE);
+    if (checked_preview) A.gs_texrender_reset(checked_preview);
+    if (checked_preview && A.gs_texrender_begin_with_color_space(checked_preview, 640, 360, GS_CS_SRGB)) {
+        A.gs_matrix_push();
+        A.gs_matrix_identity();
+        A.gs_ortho(0, (float)w, 0, (float)h, -100, 100);
+        A.gs_clear(GS_CLEAR_COLOR, &clear, 1, 0);
+        const char *inject = getenv("YX_F05_TEST_BLACK_AT");
+        if (!inject || dc != (unsigned)strtoul(inject, nullptr, 10)) A.obs_source_video_render(scene);
+        A.gs_matrix_pop();
+        A.gs_texrender_end(checked_preview);
+        auto *texture = A.gs_texrender_get_texture(checked_preview);
+        auto *effect = A.obs_get_base_effect(OBS_EFFECT_DEFAULT);
+        A.gs_ortho(0, (float)cx, 0, (float)cy, -100, 100);
+        A.gs_effect_set_texture(A.gs_effect_get_param_by_name(effect, "image"), texture);
+        while (A.gs_effect_loop(effect, "Draw")) A.gs_draw_sprite(texture, 0, cx, cy);
+        check_preview_texture(texture, (uint64_t)frame_ns, start);
+    }
     A.gs_blend_state_pop();
     A.gs_projection_pop();
     A.gs_viewport_pop();
@@ -307,11 +353,24 @@ static void display_thread() {
 }
 
 // --- sampling -----------------------------------------------------------------------------
+static void dump_profile(const char *label) {
+    double before = now_ms();
+    auto *snapshot = A.profile_snapshot_create();
+    double after = now_ms();
+    std::string path = out_dir + "/profiler-" + label + ".csv";
+    bool ok = snapshot && A.profiler_snapshot_dump_csv(snapshot, path.c_str());
+    if (snapshot) A.profile_snapshot_free(snapshot);
+    fprintf(stats, "profile_%s,%.6f,%.6f,%u\n", label, before, after, ok ? 1 : 0);
+}
 static void stats_loop() {
     while (running && A.obs_get_video_frame_time() < 1000)  // wait for video
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     double last_sample = now_ms();
     double last_mem = last_sample;
+    const char *warm = getenv("YX_F05_WARMUP_S"), *measure = getenv("YX_F05_MEASURE_S");
+    double begin_profile = last_sample + (warm ? atof(warm) : 60.0) * 1000.0;
+    double end_profile = begin_profile + (measure ? atof(measure) : 600.0) * 1000.0;
+    bool dumped_start = false, dumped_end = false;
     fprintf(stats, "ready,%.1f\n", last_sample);
     fflush(stats);
     A.obs_add_tick_callback(sample_tick, nullptr);
@@ -326,6 +385,8 @@ static void stats_loop() {
         }
         drain_samples();
         double wall = now_ms();
+        if (!dumped_start && wall >= begin_profile) { dump_profile("start"); dumped_start = true; }
+        if (!dumped_end && wall >= end_profile) { dump_profile("end"); dumped_end = true; }
         if (wall - last_sample >= 1000.0) {
             double interval_ms = wall - last_sample;
             last_sample = wall;
@@ -402,7 +463,7 @@ bool obs_module_load(void) {
     for (auto &ch : out_dir) if (ch == '\\') ch = '/';
     stats = fopen(stats_path, "w");
     if (!stats) return false;
-    fprintf(stats, "schema,2\nkind,a,b,c,d\n");
+    fprintf(stats, "schema,3\nkind,a,b,c,d\n");
     fflush(stats);
     profile = getenv("YX_F05_PROFILE") ? getenv("YX_F05_PROFILE") : "bypass";
 
@@ -457,6 +518,10 @@ void obs_module_unload(void) {
         if (preview_hwnd) PostMessageW(preview_hwnd, WM_CLOSE, 0, 0);
         ui_thread.join();
     }
+    A.obs_enter_graphics();
+    for (auto &slot : black_slots) if (slot.surface) A.gs_stagesurface_destroy(slot.surface);
+    if (checked_preview) A.gs_texrender_destroy(checked_preview);
+    A.obs_leave_graphics();
     if (stats) { fclose(stats); stats = nullptr; }
     if (feed) { fclose(feed); feed = nullptr; }
     timeEndPeriod(1);

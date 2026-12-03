@@ -3,6 +3,11 @@
 #include <thread>
 
 int main() {
+    uint8_t pixels[16]={0,0,0,255,0,0,0,255,0,0,0,255,0,0,0,255};
+    unsigned pixel=99;
+    assert(f05_rgb_witness(pixels,8,2,2,pixel)==0); // alpha alone is not evidence
+    pixels[14]=7;
+    assert(f05_rgb_witness(pixels,8,2,2,pixel)==0x070000 && pixel==3);
     F05Queue<4> tiny;
     F05Sample out;
     for (uint64_t i=1;i<=3;++i) assert(tiny.push({1,i,i*16666667,0,0,0}));

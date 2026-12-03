@@ -224,7 +224,7 @@ def wait_stats(path: Path, timeout=60):
     return False
 
 
-def run_profile(version, profile, outdir, warmup, measure, preview_mode="display"):
+def run_profile(version, profile, outdir, warmup, measure, preview_mode="display", test_black_at=None):
     host = VERSIONS[version]
     spec = PROFILES[profile]
     d = outdir / version / profile
@@ -239,7 +239,10 @@ def run_profile(version, profile, outdir, warmup, measure, preview_mode="display
     env = {k: v for k, v in os.environ.items() if not k.startswith("YX_")}
     if spec["preview"] and preview_mode == "display":
         env.update(YX_F05_PREVIEW="display")
+        if test_black_at is not None:
+            env["YX_F05_TEST_BLACK_AT"] = str(test_black_at)
     env.update(YX_F05_ISOLATED="1", YX_F05_STATS=str(stats),
+               YX_F05_WARMUP_S=str(warmup), YX_F05_MEASURE_S=str(measure),
                YX_F05_PROFILE=("preview" if spec["preview"] else ("filter" if spec["filter"] else "bypass")),
                YX_F05_EFFECT=str(EFFECT), YX_F05_OUT=str(d), YX_F05_FEED=str(feed))
 
@@ -272,6 +275,7 @@ def run_profile(version, profile, outdir, warmup, measure, preview_mode="display
         "started_unix": started, "warmup_s": warmup, "measure_s": measure,
         "probe_ready_s": t_ready, "probe_ready": ready,
         "preview_mode": preview_mode if spec["preview"] else None,
+        "test_black_at": test_black_at,
         "probe_sha256": sha(PROBE), "window_sha256": sha(WINDOW) if WINDOW.exists() else None,
         "collection_sha256": sha(collection), "effect_sha256": sha(EFFECT),
         "obs_exe_sha256": sha(exe), "obs_version": version,
@@ -282,7 +286,7 @@ def run_profile(version, profile, outdir, warmup, measure, preview_mode="display
     window_clean = None
     probe_stopped = False
     try:
-        time.sleep(warmup + measure)
+        time.sleep(warmup + measure + 0.25)  # drain delayed per-frame RGB checks after formal interval
     finally:
         (d / "stop").write_text("stop\n", encoding="ascii")
         stop_deadline = time.time() + 10.0
@@ -317,6 +321,7 @@ def main():
     ap.add_argument("--measure", type=int, default=600)
     ap.add_argument("--preview-mode", default="display", choices=["display", "window"])
     ap.add_argument("--probe", type=Path, help="Explicit isolated probe artifact; defaults to historical path")
+    ap.add_argument("--test-black-at", type=int, help="Diagnostic only: clear one display frame to black")
     a = ap.parse_args()
     if a.probe:
         PROBE = a.probe.resolve(strict=True)
@@ -330,7 +335,7 @@ def main():
         ensure_profile(VERSIONS[version])
         for profile in a.profiles.split(","):
             started = time.time()
-            d = run_profile(version, profile, out, a.warmup, a.measure, a.preview_mode)
+            d = run_profile(version, profile, out, a.warmup, a.measure, a.preview_mode, a.test_black_at)
             print(f"{version}/{profile}: {time.time()-started:.0f}s -> {d}", flush=True)
     print("done", out, flush=True)
 
