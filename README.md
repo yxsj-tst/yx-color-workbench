@@ -20,8 +20,8 @@
 - P2 色彩契约：进行中。Y′CbCr→BT.2020 scene-linear、线性原色转换和 HLG display EOTF/OOTF 已有固定向量；hard baseline 6/6、Annex 5 soft-gamut 13/13 通过。匿名合成 A/B 套件已建立；另从用户 OBS SDR 录像固定了 10 帧私有现场场景验证板，用于检查中性起点、调整余量和伪影，不规定固定人物效果。原始 HLG 输入和真实设备链路仍未关闭。
 - P3 领域与状态模型：负责人已批准规划 Gate，四份 v0 领域契约冻结。P4 仍须验证 OBS 身份持久性、revision、原子事务、只读重连和输入变化检测。
 - P4 技术原型：**2026-12-03 有条件通过**（[F06 签收](docs/95-f06-consolidated-signoff.md)）。F01–F04 范围内有条件通过；F05 为 W1b 有条件（正式 T2 未验证通过，失败事实保留）。不等于 P2 关闭或产品发布。
-- P5：正式规格正文见 [docs/110](docs/110-p5-workbench-specification.md)；范围与预览 ADR 已认可。**Gate 未过**（待走查 A–F）。
-- P6–P7：未开始；实现批准前不开始产品代码开发。
+- P5：**2026-12-03 有条件通过**（路径 α；[docs/110](docs/110-p5-workbench-specification.md) §11；走查 [docs/114](docs/114-p5-walkthrough-results-2026-12-03.md)；F/备份→P6；无真实 OBS）。
+- P6：下一步（含备份/恢复完整 UI）；P7 未批准前不写产品代码。
 
 详见：
 
@@ -128,7 +128,8 @@
 - [优化执行单（JYYS 结构观察，2026-12-03）](docs/109-optimization-plan-from-jyys-2026-12-03.md)
 - [P5 调色台工作台规格（正式正文）](docs/110-p5-workbench-specification.md)
 - [P5 走查记录表](docs/111-p5-walkthrough-checklist.md)
-- [P5 走查结果 2026-12-03（有阻塞）](docs/114-p5-walkthrough-results-2026-12-03.md)
+- [P5 走查结果（α 第二轮可签）](docs/114-p5-walkthrough-results-2026-12-03.md)
+- [P5 走查原型](docs/prototypes/p5-walkthrough-console.html)
 - [PR #4 审阅清单](docs/115-pr4-review-checklist.md)
 - [工作区权威与合并卫生](docs/112-workspace-authority-and-merge-hygiene.md)
 - [预览会话头草案 v0](docs/113-preview-session-header-draft-v0.md)

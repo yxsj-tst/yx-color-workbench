@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P5 走查原型 · 预览主导场次工作台</title>
+<style>
+:root{color-scheme:dark;--bg:#111416;--panel:#1b2023;--line:#343d40;--text:#edf1ef;--muted:#9da9a7;--green:#68d4ad;--amber:#f0bd69;--red:#ff827a;font:14px/1.45 "Segoe UI","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}
+button,select{font:inherit;color:inherit;background:#273033;border:1px solid var(--line);border-radius:8px;padding:8px 11px;cursor:pointer}
+button.primary{background:#225940;border-color:#347d5c}button.danger{background:#4a2220;border-color:#8a3d38}
+button:disabled{opacity:.45;cursor:not-allowed}
+.top{display:grid;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:#15191b}
+.top-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.brand{font-weight:750}.badge,.pill{font-size:12px;border:1px solid var(--line);padding:4px 8px;border-radius:999px;color:var(--muted)}
+.pill .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px}
+.pill.warn .dot{background:var(--amber)}.pill.bad .dot{background:var(--red)}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));gap:8px}
+.tri .cell{background:#202729;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px}
+.tri b{display:block;margin-top:2px;color:var(--text)}.tiny{font-size:12px;color:var(--muted)}
+.warn{color:var(--amber)}.good{color:var(--green)}.bad{color:var(--red)}
+.layout{display:grid;grid-template-columns:200px minmax(420px,1fr) minmax(280px,320px);gap:12px;padding:12px 16px 24px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stage{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border-color:transparent;color:#c0cbca;padding:8px;margin:2px 0}
+.stage.done .num{background:#1c4d3b;color:var(--green)}.stage.current{background:#283230;border:1px solid #3e6657;color:#fff}
+.num{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#293235;font-size:11px}
+.preview{min-height:360px;border-radius:10px;background:radial-gradient(ellipse at 50% 66%,#303a39,#151a1c);position:relative;display:grid;place-items:center}
+.preview.blocked{outline:2px solid #8a3d38}.sil{width:100px;height:200px;background:linear-gradient(#737c76,#505956);opacity:.7;clip-path:polygon(35% 0,65% 0,78% 18%,100% 38%,78% 46%,73% 36%,72% 62%,88% 100%,12% 100%,28% 61%,27% 37%,21% 47%,0 39%,20% 17%)}
+.preview-label{position:absolute;top:12px;left:12px}.preview-foot{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;gap:8px;align-items:end}
+.context{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.mini{background:#202729;border:1px solid var(--line);border-radius:8px;padding:10px;min-height:64px}
+.stack{display:grid;gap:10px}label.row{display:flex;justify-content:space-between;gap:8px}
+input[type=range]{width:100%;accent-color:var(--green)}.actions{display:flex;flex-wrap:wrap;gap:8px}
+.notice{border-left:3px solid var(--amber);background:#30271b;color:#f5dcae;padding:9px 10px;border-radius:4px;font-size:12px}
+.notice.bad{border-left-color:var(--red);background:#3a1d1c;color:#ffc9c5}
+.check{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #2c3437}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:12px}
+.banner{margin:0 16px 8px;padding:10px 12px;border-radius:8px;background:#3a1d1c;border:1px solid #8a3d38;color:#ffc9c5;display:none}
+.banner.show{display:block}
+@media(max-width:1050px){.layout{grid-template-columns:1fr}.tri{grid-template-columns:1fr}.context{grid-template-columns:1fr}.preview{min-height:280px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <div class="brand">YX COLOR <span class="tiny">/ P5 走查原型</span></div>
+    <span class="badge" id="room">娱星 · 1 号直播间</span>
+    <span class="badge">女团 A 档 · 主机位</span>
+    <span class="pill" id="connPill"><i class="dot"></i><span id="connText">OBS 已连接</span></span>
+    <span class="tiny" id="targetLabel">主机位 / Capture HDMI</span>
+    <span style="flex:1"></span>
+    <button id="btnToggleConn" type="button">模拟断线</button>
+    <button id="btnSwitch" type="button">切换目标</button>
+  </div>
+  <div class="tri" id="signalTri" title="输入解释三值">
+    <div class="cell">检测值<div class="tiny">设备/OBS 读数</div><b id="detVal">4K60 · YUY2 · Limited?</b></div>
+    <div class="cell">指定值<div class="tiny">调试师确认</div><b id="specVal">待指定</b></div>
+    <div class="cell">采用值<div class="tiny">实际生效</div><b id="adoptVal" class="warn">沿用上次有效 · 待确认</b></div>
+  </div>
+</header>
+<div class="banner" id="failBanner">目标不可用：已停止写入。请重新选择并确认源/滤镜身份后再编辑。</div>
+<div class="layout">
+  <aside class="panel">
+    <div class="top-row" style="justify-content:space-between"><b>调试流程</b><span class="tiny" id="prog">1 / 8</span></div>
+    <div id="stages" class="stack" style="margin-top:10px"></div>
+    <p class="tiny" style="margin-top:12px">未完成环节可留待二次优化。切换阶段不改 OBS（本原型无写通道演示时以「可写」标志表示）。</p>
+  </aside>
+  <section class="panel">
+    <div class="top-row" style="justify-content:space-between;margin-bottom:10px">
+      <div><div class="tiny" id="stepEyebrow">阶段</div><b id="stepTitle">标题</b></div>
+      <div class="actions" id="midActions"></div>
+    </div>
+    <div class="preview" id="preview">
+      <span class="pill preview-label" id="previewPill"><i class="dot"></i><span id="previewLabel">OBS 预览 · graded 示意</span></span>
+      <div class="sil" id="sil"></div>
+      <div class="preview-foot">
+        <div><div class="tiny">当前目标</div><b id="previewTarget">主机位 · Capture HDMI</b><div class="tiny">本机预览，不代表平台端验收</div></div>
+        <div class="tiny" id="writeFlag">写入：允许（已确认目标）</div>
+      </div>
+    </div>
+    <div class="context" id="contextRow"></div>
+  </section>
+  <aside class="panel stack" id="rightPanel"></aside>
+</div>
+<script>
+const STEPS = [
+  {id:0,name:'接单对接',title:'确认负责人与调试范围',kind:'record'},
+  {id:1,name:'设备摸底',title:'设备与能力说明',kind:'device'},
+  {id:2,name:'相机与机位',title:'记录相机/构图（外部）',kind:'record'},
+  {id:3,name:'灯光布局',title:'灯光检查与外部待办',kind:'lights'},
+  {id:4,name:'联动复核',title:'相机与灯光联动',kind:'record'},
+  {id:5,name:'OBS 信号',title:'确认输入解释与中性起点',kind:'signal'},
+  {id:6,name:'OBS 调色',title:'一级校正与输出限幅',kind:'grade'},
+  {id:7,name:'伴侣协同',title:'直播伴侣外部复核记录',kind:'companion'},
+  {id:8,name:'验收交付',title:'客户验收与备份（备份 UI → P6）',kind:'accept'}
+];
+
+const state = {
+  step: 6,
+  connected: true,
+  targetConfirmed: true,
+  ambiguousTarget: false,
+  signalConfirmed: false,
+  detected: '4K60 · YUY2 · Limited?',
+  specified: null, // null = 待指定
+  adopted: '沿用上次有效 · 待确认',
+  lightsWaiting: true,
+  companionDone: false,
+  noStreamTest: true,
+  grade: {exposure:0, wb:0, contrast:1, sat:1, cdlSlope:1, cdlOffset:0, cdlPower:1, lut:24, outBlack:0, outWhite:1, softclip:0.1}
+};
+
+function canWrite(){
+  return state.connected && state.targetConfirmed && !state.ambiguousTarget && state.signalConfirmed && state.step === 6;
+}
+
+function renderStages(){
+  const el = document.getElementById('stages');
+  el.innerHTML = STEPS.map(s => {
+    const done = s.id < state.step;
+    const cur = s.id === state.step;
+    const mark = done ? '✓' : (s.id+1);
+    return `<button type="button" class="stage ${done?'done':''} ${cur?'current':''}" data-step="${s.id}"><span class="num">${mark}</span><span>${s.name}</span></button>`;
+  }).join('');
+  el.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { state.step = +b.dataset.step; render(); });
+  document.getElementById('prog').textContent = `${Math.min(state.step+1, STEPS.length)} / ${STEPS.length}`;
+}
+
+function renderTop(){
+  const pill = document.getElementById('connPill');
+  const text = document.getElementById('connText');
+  const banner = document.getElementById('failBanner');
+  const btn = document.getElementById('btnToggleConn');
+  if (!state.connected) {
+    pill.className = 'pill bad'; text.textContent = 'OBS 已断开';
+    banner.classList.add('show');
+    btn.textContent = '模拟重连';
+  } else if (state.ambiguousTarget) {
+    pill.className = 'pill warn'; text.textContent = '目标待确认';
+    banner.classList.add('show');
+    banner.textContent = '检测到同名源候选，已停止写入。请显式选择目标。';
+    btn.textContent = '模拟断线';
+  } else {
+    pill.className = 'pill'; text.textContent = 'OBS 已连接';
+    banner.classList.remove('show');
+    banner.textContent = '目标不可用：已停止写入。请重新选择并确认源/滤镜身份后再编辑。';
+    btn.textContent = '模拟断线';
+  }
+  document.getElementById('detVal').textContent = state.detected;
+  document.getElementById('specVal').textContent = state.specified || '待指定';
+  document.getElementById('specVal').className = state.specified ? 'good' : 'warn';
+  const adopt = document.getElementById('adoptVal');
+  if (!state.signalConfirmed) {
+    adopt.textContent = state.adopted;
+    adopt.className = 'warn';
+  } else {
+    adopt.textContent = state.specified;
+    adopt.className = 'good';
+  }
+}
+
+function contextCards(){
+  const s = STEPS[state.step];
+  const cards = [
+    {t:'输入链路', b: state.signalConfirmed ? state.specified : '范围待确认', c: state.signalConfirmed ? '' : 'warn'},
+    {t:'灯光联动', b: state.lightsWaiting ? '基础完成 · 待灯光老师' : '灯光已复核', c: state.lightsWaiting ? 'warn' : 'good'},
+    {t:'后续交付', b: state.noStreamTest ? '开播未测 · 备份→P6' : '待客户验收', c: 'warn'}
+  ];
+  if (s.kind === 'accept') {
+    cards[2] = {t:'备份/恢复', b:'P6 规格承接 · 本屏仅占位', c:'warn'};
+  }
+  document.getElementById('contextRow').innerHTML = cards.map(c =>
+    `<div class="mini"><div class="tiny">${c.t}</div><b class="${c.c||''}">${c.b}</b></div>`
+  ).join('');
+}
+
+function rightPanel(){
+  const s = STEPS[state.step];
+  const root = document.getElementById('rightPanel');
+  const locked = !canWrite() && s.kind === 'grade';
+  if (s.kind === 'grade') {
+    const g = state.grade;
+    root.innerHTML = `
+      <div class="top-row" style="justify-content:space-between"><h3 style="margin:0">OBS 调色</h3><span class="tiny">${locked?'只读·不可写':'可写'}</span></div>
+      <div class="tiny">滤镜实例 · grade_state MVP（CDL，非曲线）</div>
+      ${locked ? '<div class="notice bad">未满足写入条件（连接/目标确认/信号确认）。</div>' : ''}
+      <div class="stack">
+        <label class="row">曝光 <b id="v_exp">${g.exposure.toFixed(1)}</b></label>
+        <input type="range" min="-2" max="2" step="0.1" value="${g.exposure}" data-k="exposure" ${locked?'disabled':''}>
+        <label class="row">白平衡微调 <b id="v_wb">${g.wb} K</b></label>
+        <input type="range" min="-1000" max="1000" step="50" value="${g.wb}" data-k="wb" ${locked?'disabled':''}>
+        <label class="row">对比 <b id="v_con">${g.contrast.toFixed(2)}</b></label>
+        <input type="range" min="0.5" max="1.5" step="0.01" value="${g.contrast}" data-k="contrast" ${locked?'disabled':''}>
+        <label class="row">饱和 <b id="v_sat">${g.sat.toFixed(2)}</b></label>
+        <input type="range" min="0" max="2" step="0.01" value="${g.sat}" data-k="sat" ${locked?'disabled':''}>
+        <div class="tiny" style="margin-top:4px">ASC CDL（MVP 影调；不用曲线）</div>
+        <label class="row">slope <b id="v_sl">${g.cdlSlope.toFixed(2)}</b></label>
+        <input type="range" min="0.5" max="1.5" step="0.01" value="${g.cdlSlope}" data-k="cdlSlope" ${locked?'disabled':''}>
+        <label class="row">offset <b id="v_of">${g.cdlOffset.toFixed(2)}</b></label>
+        <input type="range" min="-0.2" max="0.2" step="0.01" value="${g.cdlOffset}" data-k="cdlOffset" ${locked?'disabled':''}>
+        <label class="row">power <b id="v_pw">${g.cdlPower.toFixed(2)}</b></label>
+        <input type="range" min="0.5" max="1.5" step="0.01" value="${g.cdlPower}" data-k="cdlPower" ${locked?'disabled':''}>
+        <label class="row">LUT 强度 <b id="v_lut">${g.lut}%</b></label>
+        <input type="range" min="0" max="100" step="1" value="${g.lut}" data-k="lut" ${locked?'disabled':''}>
+        <div class="tiny">输出限幅 SDR</div>
+        <label class="row">black <b id="v_ob">${g.outBlack.toFixed(2)}</b></label>
+        <input type="range" min="0" max="0.2" step="0.01" value="${g.outBlack}" data-k="outBlack" ${locked?'disabled':''}>
+        <label class="row">white <b id="v_ow">${g.outWhite.toFixed(2)}</b></label>
+        <input type="range" min="0.8" max="1.2" step="0.01" value="${g.outWhite}" data-k="outWhite" ${locked?'disabled':''}>
+        <label class="row">softclip <b id="v_sc">${g.softclip.toFixed(2)}</b></label>
+        <input type="range" min="0" max="0.3" step="0.01" value="${g.softclip}" data-k="softclip" ${locked?'disabled':''}>
+      </div>
+      <div class="actions">
+        <button type="button" ${locked?'disabled':''}>调前/调后</button>
+        <button type="button" ${locked?'disabled':''}>撤销</button>
+        <button class="primary" type="button" ${locked?'disabled':''}>保存基线</button>
+      </div>`;
+    root.querySelectorAll('input[type=range]').forEach(inp => {
+      inp.oninput = () => {
+        const k = inp.dataset.k; let v = +inp.value; state.grade[k] = v;
+        const map = {
+          exposure:['v_exp', v.toFixed(1)], wb:['v_wb', v+' K'], contrast:['v_con', v.toFixed(2)], sat:['v_sat', v.toFixed(2)],
+          cdlSlope:['v_sl', v.toFixed(2)], cdlOffset:['v_of', v.toFixed(2)], cdlPower:['v_pw', v.toFixed(2)], lut:['v_lut', v+'%'],
+          outBlack:['v_ob', v.toFixed(2)], outWhite:['v_ow', v.toFixed(2)], softclip:['v_sc', v.toFixed(2)]
+        };
+        const m = map[k]; if (m) document.getElementById(m[0]).textContent = m[1];
+      };
+    });
+    return;
+  }
+  if (s.kind === 'signal') {
+    root.innerHTML = `
+      <h3 style="margin:0">输入解释</h3>
+      <div class="notice">未知范围不得静默猜测。确认前技术转换旁路，调色写入关闭。</div>
+      <div class="stack">
+        <label class="tiny">指定值</label>
+        <select id="specSelect">
+          <option value="">待指定</option>
+          <option value="SDR Rec.709 Limited">SDR Rec.709 Limited</option>
+          <option value="SDR Rec.709 Full">SDR Rec.709 Full</option>
+        </select>
+        <button class="primary" type="button" id="btnConfirmSignal" ${!state.connected||state.ambiguousTarget?'disabled':''}>确认采用指定值</button>
+        <button type="button" id="btnSignalChange">模拟信号格式变化</button>
+      </div>
+      <div class="kv" style="margin-top:12px">
+        <span>检测</span><b>${state.detected}</b>
+        <span>指定</span><b>${state.specified||'—'}</b>
+        <span>采用</span><b>${state.signalConfirmed?state.specified:state.adopted}</b>
+        <span>调色可写</span><b class="${canWrite()?'good':'warn'}">${canWrite()?'是':'否'}</b>
+      </div>`;
+    document.getElementById('specSelect').value = state.specified || '';
+    document.getElementById('specSelect').onchange = e => { state.specified = e.target.value || null; state.signalConfirmed = false; render(); };
+    document.getElementById('btnConfirmSignal').onclick = () => {
+      if (!state.specified) { alert('请先指定'); return; }
+      state.signalConfirmed = true; state.adopted = state.specified; render();
+    };
+    document.getElementById('btnSignalChange').onclick = () => {
+      state.detected = '4K30 · NV12 · Full?';
+      state.signalConfirmed = false;
+      state.adopted = '变化后未确认 · 暂停新编辑';
+      if (state.step === 6) state.step = 5;
+      render();
+    };
+    return;
+  }
+  if (s.kind === 'device') {
+    root.innerHTML = `
+      <h3 style="margin:0">设备能力</h3>
+      <label class="check"><input type="checkbox" checked disabled><span><b>OBS 30/33 隔离宿主</b><div class="tiny">已验证（原型证据）</div></span></label>
+      <label class="check"><input type="checkbox" checked disabled><span><b>Magewell 4K Pro</b><div class="tiny">现场经验 · USB 带宽待测</div></span></label>
+      <label class="check"><input type="checkbox" disabled><span><b>本机 4K60 稳定</b><div class="tiny">未知 · 不显示为已支持</div></span></label>
+      <div class="notice" style="margin-top:8px">超出已验证能力时只提示风险，不自动阻断场次。</div>`;
+    return;
+  }
+  if (s.kind === 'lights') {
+    root.innerHTML = `
+      <h3 style="margin:0">灯光布局</h3>
+      <label class="check"><input type="checkbox" id="chkLights" ${state.lightsWaiting?'':'checked'}><span><b>灯光老师在场并完成复核</b></div></label>
+      <div class="notice">当前可标「等待外部条件 / 部分完成」。不在此遥控灯具。</div>
+      <div class="actions"><button type="button" id="btnLightTodo">生成二次优化待办</button></div>
+      <div class="tiny" id="lightNote">${state.lightsWaiting?'待办：灯光老师复核 · 负责人：现场调试师':''}</div>`;
+    document.getElementById('chkLights').onchange = e => { state.lightsWaiting = !e.target.checked; render(); };
+    document.getElementById('btnLightTodo').onclick = () => { state.lightsWaiting = true; render(); };
+    return;
+  }
+  if (s.kind === 'companion') {
+    root.innerHTML = `
+      <h3 style="margin:0">直播伴侣协同</h3>
+      <div class="notice">只记录外部检查；不读写伴侣参数，不混入 grade_state。</div>
+      <label class="check"><input type="checkbox" id="chkComp" ${state.companionDone?'checked':''}><span><b>已在伴侣中完成色调/美颜复核</b></span></label>
+      <label>摘要<textarea id="compNote" style="width:100%;min-height:72px;margin-top:6px;background:#202729;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px">对比：OBS 基础调色后，伴侣美颜略提亮。</textarea></label>`;
+    document.getElementById('chkComp').onchange = e => { state.companionDone = e.target.checked; };
+    return;
+  }
+  if (s.kind === 'accept') {
+    root.innerHTML = `
+      <h3 style="margin:0">验收交付</h3>
+      <label class="check"><input type="checkbox" checked disabled><span><b>开播/平台画面</b><div class="tiny">未测试 / 未授权（当前项目暂缓）</div></span></label>
+      <label class="check"><input type="checkbox" ${state.noStreamTest?'checked':''} id="chkNoStream"><span><b>记录「开播未测」</b></span></label>
+      <div class="notice">交付摘要须写清验收覆盖到 OBS 本地预览，不得写成平台已验收。</div>
+      <div class="notice" style="margin-top:8px">客户备份/恢复完整 UI 与校验流 → <b>P6</b>。本屏仅占位，不假装可恢复。</div>
+      <div class="actions"><button type="button" disabled title="P6">生成备份（P6）</button><button class="primary" type="button">保存场次摘要</button></div>`;
+    document.getElementById('chkNoStream').onchange = e => { state.noStreamTest = e.target.checked; render(); };
+    return;
+  }
+  // generic record
+  root.innerHTML = `
+    <h3 style="margin:0">${s.name}</h3>
+    <div class="notice">本阶段为现场记录/外部协作，不写 OBS 调色参数。</div>
+    <label>备注<textarea style="width:100%;min-height:90px;margin-top:8px;background:#202729;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px" placeholder="记录本阶段要点"></textarea></label>
+    <div class="actions" style="margin-top:8px"><button class="primary" type="button">记录本阶段</button></div>
+    <div class="kv" style="margin-top:12px"><span>调色写入</span><b class="warn">关闭</b><span>原因</span><b>非 OBS 调色阶段</b></div>`;
+}
+
+function renderMid(){
+  const s = STEPS[state.step];
+  document.getElementById('stepEyebrow').textContent = `第 ${s.id+1} 步 / ${s.name}`;
+  document.getElementById('stepTitle').textContent = s.title;
+  const prev = document.getElementById('preview');
+  const write = document.getElementById('writeFlag');
+  if (!state.connected || state.ambiguousTarget) {
+    prev.classList.add('blocked');
+    document.getElementById('previewLabel').textContent = '无可用帧 · 目标失效';
+    document.getElementById('sil').style.opacity = '.15';
+    write.textContent = '写入：已停止';
+    write.className = 'tiny bad';
+  } else {
+    prev.classList.remove('blocked');
+    document.getElementById('previewLabel').textContent = s.kind === 'grade' ? 'OBS 预览 · graded 示意' : 'OBS 预览 · 示意（阶段记录中）';
+    document.getElementById('sil').style.opacity = '.7';
+    if (canWrite()) { write.textContent = '写入：允许（已确认目标+信号）'; write.className = 'tiny good'; }
+    else { write.textContent = '写入：关闭'; write.className = 'tiny warn'; }
+  }
+  const actions = [];
+  if (s.kind === 'grade') {
+    actions.push('<button type="button">分屏</button>','<button type="button">示波器</button>');
+  }
+  if (state.ambiguousTarget) {
+    actions.push('<button class="primary" type="button" id="btnConfirmTarget">确认当前目标</button>');
+  }
+  document.getElementById('midActions').innerHTML = actions.join('');
+  const c = document.getElementById('btnConfirmTarget');
+  if (c) c.onclick = () => { state.ambiguousTarget = false; state.targetConfirmed = true; render(); };
+}
+
+function render(){
+  renderTop();
+  renderStages();
+  renderMid();
+  contextCards();
+  rightPanel();
+}
+
+document.getElementById('btnToggleConn').onclick = () => {
+  if (!state.connected) {
+    state.connected = true;
+    state.ambiguousTarget = true; // 重连后必须确认
+    state.targetConfirmed = false;
+  } else {
+    state.connected = false;
+    state.targetConfirmed = false;
+  }
+  render();
+};
+document.getElementById('btnSwitch').onclick = () => {
+  state.ambiguousTarget = true;
+  state.targetConfirmed = false;
+  render();
+};
+
+render();
+</script>
+</body>
+</html>
