@@ -38,7 +38,7 @@
 
 1. [x] 权威检出与归档说明：[docs/112](112-workspace-authority-and-merge-hygiene.md)；Documents 已放 `READ_ONLY_ARCHIVE.md`
 2. [x] README 阶段句已改为 P4 有条件通过 / P5 正文待走查
-3. [ ] 合入 main（需 PR + merge-preflight；不自动合并）
+3. [x] PR 已开：https://github.com/yxsj-tst/yx-color-workbench/pull/4 （合入仍需 preflight/授权）
 4. [x] 提交本轮文档（108–112、签收与 README 等）并推送当前分支
 
 ### O3 · P5 Gate 材料
@@ -47,7 +47,7 @@
 2. [x] 参数模型写入 §6（`grade_state` + 少量具名键）
 3. [x] 走查记录表：[docs/111](111-p5-walkthrough-checklist.md)
 4. [ ] 走查 A–F + 窄窗 → docs/110 签收栏
-5. [ ] 预览字节级契约草案（P5 Gate 后、P7 前）
+5. [x] 预览会话头草案 v0：[docs/113](113-preview-session-header-draft-v0.md)（升机器契约仍待 P5 Gate）
 
 ### O4 · 并行但不挡 P5 规格
 

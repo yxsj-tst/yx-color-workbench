@@ -129,6 +129,7 @@
 - [P5 调色台工作台规格（正式正文）](docs/110-p5-workbench-specification.md)
 - [P5 走查记录表](docs/111-p5-walkthrough-checklist.md)
 - [工作区权威与合并卫生](docs/112-workspace-authority-and-merge-hygiene.md)
+- [预览会话头草案 v0](docs/113-preview-session-header-draft-v0.md)
 - [ADR 0007 预览共享纹理传输（已接受）](docs/adr/0007-preview-shared-texture-transport.md)
 
 P2 当前已有 Y′CbCr→BT.2020 scene-linear RGB 的合成向量验证记录；新增原色转换矩阵与向量只证明矩阵数学和坐标录入，不证明真实输入链路、HLG OOTF 或最终 SDR 映射。验证命令：`python -B tools/verify_working_domain.py`。
