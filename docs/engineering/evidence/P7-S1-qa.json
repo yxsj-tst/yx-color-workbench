@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-S1",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-s1.binding-command",
+  "context": "cursor-qa.p7-s1.25ee03",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-S1-qa.md AC-01; product unittest BindingTests 3 OK; 32/32 suite OK on tip 2e9e52f"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-S1-qa.md AC-02; WriteGateTests 5 OK; mutation/ping blocked paths OK"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-S1-qa.md AC-03; Request/Result codec tests OK; schema names frozen to product v0"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-S1-qa.md AC-04; DispatchTests 16 OK including concurrency/conflict/restore reject"
+    }
+  ]
+}
