@@ -4,7 +4,7 @@ PR：https://github.com/yxsj-tst/yx-color-workbench/pull/4
 分支：`codex/f05-clean-machine` → `main`  
 目的：P4 有条件收口证据 + P5/P6 Gate + P7 批准包与工程基线；**不**自动合并；**不含** S1 产品代码（见 PR #5）。
 
-作者核对基准 tip：`0cdaddf982d668b1f56d82b8823cb5011847d9c8`（其后若仅有清单/README 卫生提交，不改变 Gate 结论）
+作者核对基准 tip：曾对 `0cdaddf` / `8b98857` 做卫生检查。独立审查 `PR4-independent-review.md` 对 `8b98857` 判 `changes_requested`（F-1/F-2/F-3 文档不一致）。本轮作者已按意见修正状态框；**须在新 tip 上独立重审**，作者勾选不代替重审。
 
 ## 审阅人先读
 
@@ -25,7 +25,7 @@ PR：https://github.com/yxsj-tst/yx-color-workbench/pull/4
 | 4 | 客户/私有素材是否入库 | 否 | 通过：未见 credential/pem/pfx/secret 路径 |
 | 5 | F04/F05 代码与 docs 是否同属隔离原型 | 是；非客户交付物 | 通过：仍标隔离原型；P7 产品代码在 PR #5 |
 | 6 | ENG merge-preflight 是否被跳过 | 合 main 前仍要走 | **blocked（预期）**：缺 review/QA/authorization 签收；`merge_executed=false` |
-| 7 | P5/P6/P7 文档状态是否与 tip 一致 | P5 有条件通过；P6 通过；P7 批准 | 通过：docs/114/118/119 与 README 阶段行一致 |
+| 7 | P5/P6/P7 文档状态是否与 tip 一致 | P5 有条件通过；P6 通过；P7 批准 | 独立审查曾 fail（110/116 §0、95 头部过期）；作者已修 §0/状态框，待重审 |
 | 8 | 单测：`test_preview_frame_model.py` | 本地可跑通 | 通过：15 OK（2026-12-03） |
 
 ```powershell
