@@ -224,7 +224,8 @@ def wait_stats(path: Path, timeout=60):
     return False
 
 
-def run_profile(version, profile, outdir, warmup, measure, preview_mode="display", test_black_at=None):
+def run_profile(version, profile, outdir, warmup, measure, preview_mode="display", test_black_at=None,
+                diagnose_display_state=False):
     host = VERSIONS[version]
     spec = PROFILES[profile]
     d = outdir / version / profile
@@ -239,6 +240,8 @@ def run_profile(version, profile, outdir, warmup, measure, preview_mode="display
     env = {k: v for k, v in os.environ.items() if not k.startswith("YX_")}
     if spec["preview"] and preview_mode == "display":
         env.update(YX_F05_PREVIEW="display")
+        if diagnose_display_state:
+            env["YX_F05_DIAG_DISPLAY_STATE"] = "1"
         if test_black_at is not None:
             env["YX_F05_TEST_BLACK_AT"] = str(test_black_at)
     env.update(YX_F05_ISOLATED="1", YX_F05_STATS=str(stats),
@@ -276,6 +279,7 @@ def run_profile(version, profile, outdir, warmup, measure, preview_mode="display
         "probe_ready_s": t_ready, "probe_ready": ready,
         "preview_mode": preview_mode if spec["preview"] else None,
         "test_black_at": test_black_at,
+        "diagnose_display_state": diagnose_display_state,
         "probe_sha256": sha(PROBE), "window_sha256": sha(WINDOW) if WINDOW.exists() else None,
         "collection_sha256": sha(collection), "effect_sha256": sha(EFFECT),
         "obs_exe_sha256": sha(exe), "obs_version": version,
@@ -322,6 +326,8 @@ def main():
     ap.add_argument("--preview-mode", default="display", choices=["display", "window"])
     ap.add_argument("--probe", type=Path, help="Explicit isolated probe artifact; defaults to historical path")
     ap.add_argument("--test-black-at", type=int, help="Diagnostic only: clear one display frame to black")
+    ap.add_argument("--diagnose-display-state", action="store_true",
+                    help="Diagnostic only: record display/window state bits in tick value")
     a = ap.parse_args()
     if a.probe:
         PROBE = a.probe.resolve(strict=True)
@@ -335,7 +341,8 @@ def main():
         ensure_profile(VERSIONS[version])
         for profile in a.profiles.split(","):
             started = time.time()
-            d = run_profile(version, profile, out, a.warmup, a.measure, a.preview_mode, a.test_black_at)
+            d = run_profile(version, profile, out, a.warmup, a.measure, a.preview_mode,
+                            a.test_black_at, a.diagnose_display_state)
             print(f"{version}/{profile}: {time.time()-started:.0f}s -> {d}", flush=True)
     print("done", out, flush=True)
 

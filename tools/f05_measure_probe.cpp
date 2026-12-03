@@ -72,6 +72,9 @@ static double now_ms() {
 
 static F05Queue<8192> samples;
 static std::atomic<uint64_t> produced{0}, overflow{0};
+static std::atomic<HWND> diagnostic_hwnd{nullptr};
+static std::atomic<bool> diagnostic_display_created{false};
+static bool diagnostic_display_state = false;
 static void enqueue_sample(unsigned kind, uint64_t ns, double wall,
                            double value = 0, double latency = 0) {
     if (!running.load()) return;
@@ -79,7 +82,17 @@ static void enqueue_sample(unsigned kind, uint64_t ns, double wall,
     if (!samples.push(sample)) ++overflow;
 }
 static void sample_tick(void *, float) {
-    enqueue_sample(1, A.obs_get_video_frame_time(), now_ms());
+    double flags = 0;
+    if (diagnostic_display_state) {
+        if (diagnostic_display_created.load()) flags += 1;
+        HWND hwnd = diagnostic_hwnd.load();
+        if (hwnd && IsWindow(hwnd)) {
+            flags += 2;
+            if (IsWindowVisible(hwnd)) flags += 4;
+            if (IsIconic(hwnd)) flags += 8;
+        }
+    }
+    enqueue_sample(1, A.obs_get_video_frame_time(), now_ms(), flags);
 }
 static uint64_t written = 0;
 static void drain_samples() {
@@ -328,6 +341,7 @@ static void display_thread() {
                                    WS_OVERLAPPEDWINDOW, 80, 80, 640, 360, nullptr, nullptr,
                                    wc.hInstance, nullptr);
     if (!preview_hwnd) return;
+    diagnostic_hwnd.store(preview_hwnd);
     ShowWindow(preview_hwnd, SW_SHOWNOACTIVATE);
     struct gs_init_data info = {};
     info.cx = 640;
@@ -339,6 +353,7 @@ static void display_thread() {
     preview_display = A.obs_display_create(&info, 0xFF000000);
     if (preview_display) {
         A.obs_display_add_draw_callback(preview_display, display_draw, nullptr);
+        diagnostic_display_created.store(true);
         fprintf(stats, "note,display_created\n");
     } else {
         fprintf(stats, "note,display_create_failed\n");
@@ -349,7 +364,9 @@ static void display_thread() {
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
+    diagnostic_display_created.store(false);
     if (preview_display) { A.obs_display_destroy(preview_display); preview_display = nullptr; }
+    diagnostic_hwnd.store(nullptr);
 }
 
 // --- sampling -----------------------------------------------------------------------------
@@ -466,6 +483,7 @@ bool obs_module_load(void) {
     fprintf(stats, "schema,3\nkind,a,b,c,d\n");
     fflush(stats);
     profile = getenv("YX_F05_PROFILE") ? getenv("YX_F05_PROFILE") : "bypass";
+    diagnostic_display_state = getenv("YX_F05_DIAG_DISPLAY_STATE") != nullptr;
 
     if (profile != "bypass") {
         const char *effect = getenv("YX_F05_EFFECT");

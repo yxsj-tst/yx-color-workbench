@@ -34,7 +34,7 @@ def read_callback_samples(path):
     for s in samples:
         if s['kind']==2:
             filters[s['ns']] = max(filters.get(s['ns'],0),s['cost'])
-    frames=[dict(t=b['t'],ns=b['ns'],delta=(b['ns']-a['ns'])/1e6,
+    frames=[dict(t=b['t'],ns=b['ns'],delta=(b['ns']-a['ns'])/1e6,display_state=int(b['cost']),
                  filter=filters.get(b['ns'],0),capture=0)
             for a,b in zip(ticks,ticks[1:])]
     witnesses={}

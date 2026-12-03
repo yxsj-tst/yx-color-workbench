@@ -102,6 +102,8 @@ def evaluate(d, version, profile, root):
     if callback_schema:
         frames, present_samples, integrity_errors = read_callback_samples(d / "stats.csv")
         pending.extend(integrity_errors)
+        if meta.get('diagnose_display_state'):
+            pending.append("diagnostic display/window state sampling enabled")
         if meta.get('test_black_at') is not None:
             pending.append("diagnostic black-frame injection enabled")
         if warmup_ms != 60000 or measure_ms != 600000:
