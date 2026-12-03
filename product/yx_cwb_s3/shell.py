@@ -23,11 +23,22 @@ class WorkbenchShell:
         has_frame: bool = False,
     ) -> None:
         require(preview_mode in ("raw", "graded"), "preview_mode must be raw|graded")
-        as_bool(connected, label="connected")
-        as_bool(target_confirmed, label="target_confirmed")
-        as_bool(signal_confirmed, label="signal_confirmed")
-        as_bool(ambiguous_target, label="ambiguous_target")
-        as_bool(has_frame, label="has_frame")
+        connected = as_bool(connected, label="connected")
+        target_confirmed = as_bool(target_confirmed, label="target_confirmed")
+        signal_confirmed = as_bool(signal_confirmed, label="signal_confirmed")
+        ambiguous_target = as_bool(ambiguous_target, label="ambiguous_target")
+        has_frame = as_bool(has_frame, label="has_frame")
+        # Fail closed: disconnected shells cannot carry confirmations or stale frames.
+        if not connected:
+            if target_confirmed or signal_confirmed or has_frame:
+                raise ProtocolError("disconnected shell cannot carry confirms or frames")
+            target_confirmed = False
+            signal_confirmed = False
+            has_frame = False
+        if ambiguous_target or not target_confirmed:
+            signal_confirmed = False
+        if signal_confirmed and (not connected or not target_confirmed or ambiguous_target):
+            raise ProtocolError("cannot construct with confirmed signal without ready target")
         self._lock = threading.Lock()
         self._stage = get_stage(stage_id)
         self._connected = connected
@@ -42,9 +53,10 @@ class WorkbenchShell:
         with self._lock:
             self._connected = connected
             if not connected:
-                # Disconnect stops writes; identities must be re-confirmed later.
+                # Disconnect stops writes and clears stale preview/confirmations.
                 self._target_confirmed = False
                 self._signal_confirmed = False
+                self._has_frame = False
 
     def set_target(self, *, confirmed: bool, ambiguous: bool = False) -> None:
         confirmed = as_bool(confirmed, label="confirmed")
@@ -76,46 +88,22 @@ class WorkbenchShell:
     def set_has_frame(self, has_frame: bool) -> None:
         has_frame = as_bool(has_frame, label="has_frame")
         with self._lock:
+            if has_frame and not self._connected:
+                raise ProtocolError("cannot mark frame while disconnected")
             self._has_frame = has_frame
 
     def can_write_obs(self) -> dict:
         with self._lock:
-            if not self._connected:
-                return {"allowed": False, "reason": "disconnected"}
-            if self._ambiguous_target:
-                return {"allowed": False, "reason": "ambiguous_target"}
-            if not self._target_confirmed:
-                return {"allowed": False, "reason": "target_unconfirmed"}
-            if not self._signal_confirmed:
-                return {"allowed": False, "reason": "signal_unconfirmed"}
-            if self._stage.id != GRADE_STAGE_ID or self._stage.kind != "grade":
-                return {"allowed": False, "reason": "not_grading_stage"}
-            return {"allowed": True, "reason": "ok"}
+            return dict(self._can_write_obs())
 
     def preview(self) -> dict:
         with self._lock:
-            if not self._connected:
-                return {
-                    "status": "unavailable",
-                    "mode": self._preview_mode,
-                    "reason": "disconnected",
-                }
-            if not self._has_frame:
-                return {
-                    "status": "unavailable",
-                    "mode": self._preview_mode,
-                    "reason": "no_frame",
-                }
-            return {
-                "status": "live",
-                "mode": self._preview_mode,
-                "reason": "ok",
-            }
+            return dict(self._preview())
 
     def snapshot(self) -> dict:
         with self._lock:
-            write = self.can_write_obs_unlocked()
-            preview = self.preview_unlocked()
+            write = self._can_write_obs()
+            preview = self._preview()
             return copy.deepcopy(
                 {
                     "stages": [
@@ -143,8 +131,7 @@ class WorkbenchShell:
                 }
             )
 
-    # Unlocked helpers for snapshot under the same lock.
-    def can_write_obs_unlocked(self) -> dict:
+    def _can_write_obs(self) -> dict:
         if not self._connected:
             return {"allowed": False, "reason": "disconnected"}
         if self._ambiguous_target:
@@ -157,7 +144,7 @@ class WorkbenchShell:
             return {"allowed": False, "reason": "not_grading_stage"}
         return {"allowed": True, "reason": "ok"}
 
-    def preview_unlocked(self) -> dict:
+    def _preview(self) -> dict:
         if not self._connected:
             return {
                 "status": "unavailable",

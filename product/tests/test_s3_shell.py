@@ -13,17 +13,30 @@ from yx_cwb_s3.protocol import ProtocolError  # noqa: E402
 from yx_cwb_s3.shell import WorkbenchShell  # noqa: E402
 from yx_cwb_s3.stages import GRADE_STAGE_ID, STAGES, get_stage, stage_ids  # noqa: E402
 
+STAGE_GOLDEN = (
+    (0, "接单对接", "确认负责人与调试范围", "record"),
+    (1, "设备摸底", "设备与能力说明", "device"),
+    (2, "相机与机位", "记录相机/构图（外部）", "record"),
+    (3, "灯光布局", "灯光检查与外部待办", "lights"),
+    (4, "联动复核", "相机与灯光联动", "record"),
+    (5, "OBS 信号", "确认输入解释与中性起点", "signal"),
+    (6, "OBS 调色", "一级校正与输出限幅", "grade"),
+    (7, "伴侣协同", "直播伴侣外部复核记录", "companion"),
+    (8, "验收交付", "客户验收与备份（备份 UI → P6）", "accept"),
+)
+
 
 class StageTableTests(unittest.TestCase):
-    def test_nine_stages_stable_order(self):
+    def test_nine_stages_full_golden(self):
         self.assertEqual(stage_ids(), tuple(range(9)))
         self.assertEqual(len(STAGES), 9)
-        self.assertEqual(STAGES[0].name, "接单对接")
-        self.assertEqual(STAGES[5].kind, "signal")
-        self.assertEqual(STAGES[6].kind, "grade")
-        self.assertEqual(STAGES[8].kind, "accept")
         self.assertEqual(GRADE_STAGE_ID, 6)
-        self.assertEqual(get_stage(6).name, "OBS 调色")
+        for stage, expected in zip(STAGES, STAGE_GOLDEN):
+            self.assertEqual(
+                (stage.id, stage.name, stage.title, stage.kind),
+                expected,
+            )
+            self.assertEqual(get_stage(stage.id), stage)
 
     def test_unknown_stage_rejected(self):
         with self.assertRaises(ProtocolError):
@@ -34,7 +47,7 @@ class StageTableTests(unittest.TestCase):
 
 class WriteGateTests(unittest.TestCase):
     def ready_shell(self):
-        shell = WorkbenchShell(
+        return WorkbenchShell(
             stage_id=GRADE_STAGE_ID,
             connected=True,
             target_confirmed=True,
@@ -42,21 +55,21 @@ class WriteGateTests(unittest.TestCase):
             ambiguous_target=False,
             has_frame=True,
         )
-        return shell
 
     def test_allows_only_when_grading_and_ready(self):
         shell = self.ready_shell()
         decision = shell.can_write_obs()
         self.assertTrue(decision["allowed"])
         self.assertEqual(decision["reason"], "ok")
+        self.assertEqual(shell.snapshot()["can_write_obs"], decision)
 
     def test_blocks_with_stable_reasons(self):
         cases = [
-            ("disconnected", dict(connected=False), "disconnected"),
-            ("target", dict(target_confirmed=False), "target_unconfirmed"),
+            ("target", dict(target_confirmed=False, signal_confirmed=False), "target_unconfirmed"),
             ("signal", dict(signal_confirmed=False), "signal_unconfirmed"),
             ("ambiguous", dict(ambiguous_target=True, signal_confirmed=False), "ambiguous_target"),
             ("stage", dict(stage_id=5), "not_grading_stage"),
+            ("companion_as_grade_trap", dict(stage_id=7), "not_grading_stage"),
         ]
         for name, kwargs, reason in cases:
             base = dict(
@@ -71,28 +84,42 @@ class WriteGateTests(unittest.TestCase):
             decision = shell.can_write_obs()
             self.assertFalse(decision["allowed"], name)
             self.assertEqual(decision["reason"], reason, name)
+            self.assertEqual(shell.snapshot()["can_write_obs"], decision, name)
+
+    def test_disconnected_constructor_rejects_confirms_and_frames(self):
+        with self.assertRaises(ProtocolError):
+            WorkbenchShell(connected=False, target_confirmed=True)
+        with self.assertRaises(ProtocolError):
+            WorkbenchShell(connected=False, signal_confirmed=True)
+        with self.assertRaises(ProtocolError):
+            WorkbenchShell(connected=False, has_frame=True)
+        shell = WorkbenchShell(connected=False)
+        self.assertEqual(shell.can_write_obs()["reason"], "disconnected")
 
 
 class StageSwitchTests(unittest.TestCase):
-    def test_switch_does_not_grant_write_or_confirm_signal(self):
+    def test_switch_does_not_grant_write_or_mutate_connection(self):
         shell = WorkbenchShell(
             stage_id=5,
             connected=True,
             target_confirmed=True,
             signal_confirmed=False,
+            has_frame=True,
         )
         before = shell.snapshot()
         shell.select_stage(GRADE_STAGE_ID)
         after = shell.snapshot()
         self.assertEqual(after["current_stage_id"], GRADE_STAGE_ID)
+        self.assertEqual(after["connected"], before["connected"])
+        self.assertEqual(after["target_confirmed"], before["target_confirmed"])
         self.assertFalse(after["signal_confirmed"])
         self.assertEqual(after["can_write_obs"]["reason"], "signal_unconfirmed")
         self.assertEqual(after["panel"]["kind"], "grade")
         self.assertTrue(after["panel"]["shows_grade_controls"])
-        self.assertEqual(before["signal_confirmed"], False)
+        self.assertEqual(after["preview"], shell.preview())
 
     def test_panel_follows_stage_kind(self):
-        shell = WorkbenchShell(stage_id=3)
+        shell = WorkbenchShell(stage_id=3, connected=True)
         self.assertEqual(shell.snapshot()["panel"]["kind"], "lights")
         shell.select_stage(8)
         snap = shell.snapshot()
@@ -100,34 +127,71 @@ class StageSwitchTests(unittest.TestCase):
         self.assertEqual(snap["panel"]["backup_ui"], "p6_placeholder")
         self.assertFalse(snap["layout"]["C_preview"]["multi_node_graph"])
 
+    def test_signal_confirm_preconditions(self):
+        disconnected = WorkbenchShell(connected=False)
+        with self.assertRaises(ProtocolError):
+            disconnected.set_signal_confirmed(True)
+
+        ambiguous = WorkbenchShell(
+            connected=True,
+            target_confirmed=True,
+            ambiguous_target=True,
+        )
+        with self.assertRaises(ProtocolError):
+            ambiguous.set_signal_confirmed(True)
+
+        shell = WorkbenchShell(
+            connected=True,
+            target_confirmed=True,
+            signal_confirmed=True,
+            stage_id=GRADE_STAGE_ID,
+        )
+        shell.set_target(confirmed=True, ambiguous=True)
+        snap = shell.snapshot()
+        self.assertFalse(snap["signal_confirmed"])
+        self.assertEqual(snap["can_write_obs"]["reason"], "ambiguous_target")
+
 
 class PreviewTests(unittest.TestCase):
     def test_unavailable_when_disconnected_or_no_frame(self):
-        shell = WorkbenchShell(connected=False, has_frame=True, preview_mode="graded")
+        shell = WorkbenchShell(connected=False, preview_mode="graded")
         preview = shell.preview()
         self.assertEqual(preview["status"], "unavailable")
         self.assertEqual(preview["reason"], "disconnected")
         self.assertEqual(preview["mode"], "graded")
+        self.assertEqual(shell.snapshot()["preview"], preview)
 
         shell = WorkbenchShell(connected=True, has_frame=False, preview_mode="raw")
         preview = shell.preview()
         self.assertEqual(preview["status"], "unavailable")
         self.assertEqual(preview["reason"], "no_frame")
+        self.assertEqual(shell.snapshot()["preview"], preview)
 
-    def test_live_after_reconnect_with_frame(self):
-        shell = WorkbenchShell(connected=False, has_frame=False, preview_mode="raw")
+    def test_live_after_reconnect_requires_new_frame(self):
+        shell = WorkbenchShell(
+            connected=True,
+            target_confirmed=True,
+            signal_confirmed=True,
+            has_frame=True,
+            preview_mode="graded",
+        )
+        shell.set_connection(connected=False)
+        self.assertEqual(shell.preview()["reason"], "disconnected")
         shell.set_connection(connected=True)
+        # Stale frame must not fake live after reconnect.
+        self.assertEqual(shell.preview()["reason"], "no_frame")
+        with self.assertRaises(ProtocolError):
+            WorkbenchShell(connected=False).set_has_frame(True)
         shell.set_has_frame(True)
-        shell.set_preview_mode("graded")
-        preview = shell.preview()
-        self.assertEqual(preview, {"status": "live", "mode": "graded", "reason": "ok"})
+        self.assertEqual(shell.preview(), {"status": "live", "mode": "graded", "reason": "ok"})
 
-    def test_disconnect_clears_confirmations(self):
+    def test_disconnect_clears_confirmations_and_frame(self):
         shell = WorkbenchShell(
             stage_id=GRADE_STAGE_ID,
             connected=True,
             target_confirmed=True,
             signal_confirmed=True,
+            has_frame=True,
         )
         shell.set_connection(connected=False)
         snap = shell.snapshot()
@@ -135,11 +199,22 @@ class PreviewTests(unittest.TestCase):
         self.assertFalse(snap["target_confirmed"])
         self.assertFalse(snap["signal_confirmed"])
         self.assertEqual(snap["can_write_obs"]["reason"], "disconnected")
+        self.assertEqual(snap["preview"]["reason"], "disconnected")
+        # Reconnect alone does not restore write authority.
+        shell.set_connection(connected=True)
+        self.assertEqual(shell.can_write_obs()["reason"], "target_unconfirmed")
 
     def test_cannot_confirm_signal_without_target(self):
         shell = WorkbenchShell(connected=True, target_confirmed=False)
         with self.assertRaises(ProtocolError):
             shell.set_signal_confirmed(True)
+
+    def test_bool_guards(self):
+        shell = WorkbenchShell(connected=True)
+        with self.assertRaises(ProtocolError):
+            shell.set_connection(connected="yes")  # type: ignore[arg-type]
+        with self.assertRaises(ProtocolError):
+            shell.set_has_frame(1)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
