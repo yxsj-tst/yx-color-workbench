@@ -1,6 +1,6 @@
 # P7-S2 review 包（待独立执行）
 
-状态：awaiting_recheck（首次独立审查 `changes_requested`；作者已修 B-1/B-2/B-3/M-*）
+状态：**reviewed**（tip `eabb321`；见 `P7-S2-independent-review.md` 修复复核四）。QA / 合并授权仍 pending。
 
 ## 给独立审查者
 

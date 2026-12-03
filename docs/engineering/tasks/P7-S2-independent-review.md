@@ -195,3 +195,33 @@ R-1 的**行为**已修复且经随机探测验证，R-2 的高侧目标已钉�
 R-6 已关闭；R-5 对 `_finite_work` 层已钉住，但同一类崩溃的另一条路径（输入阶段 `pow` 溢出）仍没有会失败的测例。补上 R-7 的一条测例并复跑后，即可转为 `reviewed`；其余均为 Minor。
 
 本复核仍是独立审查记录，**不代替 QA，也不代替合并/发布授权**。QA 记录与合并授权仍为 pending；未宣称任何 OBS/GPU/真机验证。
+
+## 修复复核（四）：R-7
+
+- 复核版本：`eabb3218486c6a284ec327b92314ea13d7f4b9a4`（`git rev-parse HEAD` 已确认；单个新提交 `test(s2): pin OverflowError catch with tiny white span`）。`product/yx_cwb_s2/` 相对 `cb17833` **无改动**，只加测试；`contracts/` 无改动。未推送，未生成 evidence JSON，未启动 OBS。
+- `python -B -m unittest discover -s product/tests -p "test_s2_*.py" -v` → **Ran 19, OK**。
+- 方法同前：仓库外临时目录从 git 对象导出，变异后以退出码判定，先确认未变异版本通过（clean rc=0）。
+
+### 逐项结果
+
+| 编号 | 复核结果 | 证据 |
+|---|---|---|
+| R-7 `OverflowError` 捕获钉住 | **pass** | 在 `test_extreme_legal_state_does_not_overflow` 里新增 `white=1e-300, gamma=0.1` 子用例，期望有限且为 `[1,1,1]`。变异结果：删除 `_pow_safe` 的 `OverflowError` 捕获 → **被杀**（上轮存活）；捕获改为返回 `0.0` → **被杀**；`_finite_work` 恒等 → **被杀**；两层防护同时删除 → **被杀**；`_WORK_LIMIT` 提到 1e300 → **被杀**；软膝整体禁用／单独禁用高侧或低侧 → **全部被杀**。 |
+| R-1／R-5 总体 | **pass** | 另做 3.9 万组随机合法状态（含 `white-black` 低至 1e-9、1e-300，各参数取上下界、`unconfirmed`）：**0 个异常，0 个像素越出 `[output.black, output.white]` 或非有限**。 |
+
+### 残留问题
+
+- 无 Blocker，无 Major。
+- Minor（不阻断，延续）：
+  - R-8：软膝形状只钉到“存在、有界、不同于硬夹取”，高/低侧改为线性膝仍存活；`_finite_work` 的 NaN 归一分支无测例。
+  - R-3：`schema` 检查与“布尔值当数字”两个校验分支无测例（`exposure_ev` 范围已覆盖）。
+  - R-4：`test_rejects_bad_ranges_and_types` 里 `cases[:-1]` 的遗留写法与注释。
+  - 建议后续在同一模块补充，不影响本任务 AC-01…AC-04 的符合性。
+
+### 复核结论
+
+**reviewed**（Blocker：**0**；Major：**0**；Minor：见上，均不阻断）。
+
+AC-01…AC-04 在 tip `eabb3218486c6a284ec327b92314ea13d7f4b9a4` 上均有会失败的测例钉住，首轮 B-1/B-2/B-3 与 M-1/M-2/M-3 及后续 R-1/R-2/R-5/R-6/R-7 已全部关闭。无 Log/HLG 静默推断，`unconfirmed` 旁路有测例，`contracts/` 无改动，范围内无 OBS/GPU/UI/LUT 文件 I/O，具名键为产品自有 `yx_cwb.*`，内容哈希排除 `revision` 且稳定。
+
+本记录是**独立审查（`independent`）**的结论，**不代替 QA，也不代替合并/发布授权**。QA 记录与合并授权仍为 pending；未宣称任何 OBS/GPU/真机验证；也未检查 S1 `set_grade_state` 哈希与本模块哈希的联调（任务卡已声明留待后续 PR）。
