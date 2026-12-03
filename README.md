@@ -2,7 +2,7 @@
 
 一个从零定义的 OBS 直播调色工作台，先服务内部调试团队，再部署到客户设备。
 
-**当前阶段：规划与隔离技术原型验证，P4 进行中。** 这里是新项目仓库，不是 `yx-grade` 或 `yx-grade-v2` 的续版；已有隔离实验代码，尚未进入正式产品实现。旧仓库和历史研究只作为可追溯的资料、经验和反例，不作为代码、契约、色彩算法或界面的默认基线。
+**当前阶段：P4 有条件通过（2026-12-03 F06 签收）；下一步 P5 规格正文。** 这里是新项目仓库，不是 `yx-grade` 或 `yx-grade-v2` 的续版；已有隔离实验代码，尚未进入正式产品实现（P7 未批）。旧仓库和历史研究只作为可追溯的资料、经验和反例，不作为代码、契约、色彩算法或界面的默认基线。
 
 ## 已确认的产品边界
 
@@ -19,8 +19,9 @@
 - P1 现场流程：已完成流程级定义。
 - P2 色彩契约：进行中。Y′CbCr→BT.2020 scene-linear、线性原色转换和 HLG display EOTF/OOTF 已有固定向量；hard baseline 6/6、Annex 5 soft-gamut 13/13 通过。匿名合成 A/B 套件已建立；另从用户 OBS SDR 录像固定了 10 帧私有现场场景验证板，用于检查中性起点、调整余量和伪影，不规定固定人物效果。原始 HLG 输入和真实设备链路仍未关闭。
 - P3 领域与状态模型：负责人已批准规划 Gate，四份 v0 领域契约冻结。P4 仍须验证 OBS 身份持久性、revision、原子事务、只读重连和输入变化检测。
-- P4 技术原型：进行中、未通过，按六包有限清单收口。F03队列后真实目标失效、输入替换/恢复代际、实际读取失败/恢复已有双版本范围证据；18项命令用例均可进入统一复核，正式全planned，不等于P4完成。F04 独立预览、F05 4K60 性能已有范围证据（F05 经卡 v4 收紧口径，单轮 final6 通过），F06 统一签收材料已备、待负责人审定。见 [最新记录](docs/89-f03-runtime-invalidation-and-read-recovery.md) 与 [六包导航](docs/82-p4-finite-closeout-review.md)。
-- P5–P7：尚未通过 Gate；在实现批准前不开始产品代码开发。
+- P4 技术原型：**2026-12-03 有条件通过**（[F06 签收](docs/95-f06-consolidated-signoff.md)）。F01–F04 范围内有条件通过；F05 为 W1b 有条件（正式 T2 未验证通过，失败事实保留）。不等于 P2 关闭或产品发布。
+- P5：正式规格正文见 [docs/110](docs/110-p5-workbench-specification.md)；范围与预览 ADR 已认可。**Gate 未过**（待走查 A–F）。
+- P6–P7：未开始；实现批准前不开始产品代码开发。
 
 详见：
 
@@ -123,6 +124,12 @@
 - [F05 卡 v4 下的确认复测](docs/99-f05-card-v3-confirmation.md)
 - [F05 第三轮：T2 在本机仍不可验证](docs/100-f05-third-round-t2-unverifiable.md)
 - [F06 统一签收材料（P4 有限清单）](docs/95-f06-consolidated-signoff.md)
+- [P5 MVP 相对 JYYS 的减法对照](docs/108-p5-mvp-vs-jyys-diff.md)
+- [优化执行单（JYYS 结构观察，2026-12-03）](docs/109-optimization-plan-from-jyys-2026-12-03.md)
+- [P5 调色台工作台规格（正式正文）](docs/110-p5-workbench-specification.md)
+- [P5 走查记录表](docs/111-p5-walkthrough-checklist.md)
+- [工作区权威与合并卫生](docs/112-workspace-authority-and-merge-hygiene.md)
+- [ADR 0007 预览共享纹理传输（已接受）](docs/adr/0007-preview-shared-texture-transport.md)
 
 P2 当前已有 Y′CbCr→BT.2020 scene-linear RGB 的合成向量验证记录；新增原色转换矩阵与向量只证明矩阵数学和坐标录入，不证明真实输入链路、HLG OOTF 或最终 SDR 映射。验证命令：`python -B tools/verify_working_domain.py`。
 
@@ -142,7 +149,7 @@ P2 当前已有 Y′CbCr→BT.2020 scene-linear RGB 的合成向量验证记录�
 
 ## 工程管理入口
 
-Codex执行规则见 [AGENTS.md](AGENTS.md)，任务、BA/设计、分支/PR、测试、独立review/QA与发布制度见 [工程流程](docs/engineering/README.md)。当前治理基线状态及本地验证见 [ENG-001](docs/engineering/tasks/ENG-001.md)；远端CI/保护是否已启用以该记录为准，不能由配置文件存在推断。工程基线不改变P4/P7状态；P4 仍待 F06 签收，P5–P7 未开始。
+Codex执行规则见 [AGENTS.md](AGENTS.md)，任务、BA/设计、分支/PR、测试、独立review/QA与发布制度见 [工程流程](docs/engineering/README.md)。当前治理基线状态及本地验证见 [ENG-001](docs/engineering/tasks/ENG-001.md)；远端CI/保护是否已启用以该记录为准，不能由配置文件存在推断。权威检出：本目录（见 docs/112）。P4 已有条件签收；P5 正文+走查表已就绪（docs/110/111），Gate 待走查。未提交文档见 git status；推送/合并需授权。P7 前不写产品代码。
 
 
 

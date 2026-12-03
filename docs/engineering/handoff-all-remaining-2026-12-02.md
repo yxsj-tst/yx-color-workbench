@@ -89,6 +89,11 @@
 - 每次阶段结论同步到 Obsidian 项目笔记（`06-Projects/yx-color-workbench.md`）与 `00-Index.md`。
 - README 的阶段描述要与 `docs/` 最新编号一致。
 
+### W8 · JYYS 结构观察驱动的优化（2026-12-03 已落文档）
+- 已写入：`docs/108-p5-mvp-vs-jyys-diff.md`、`docs/109-optimization-plan-from-jyys-2026-12-03.md`、`docs/adr/0007-preview-shared-texture-transport.md`（proposed）。
+- 知识库：`08-Reference-Research/jyys-color-studio-structure-notes-2026-12-03.md`。
+- 负责人需确认 docs/108 的「明确不做」与 ADR 0007；**不**因此跳过 W1/W2 签收，**不**提前写产品代码。
+
 ## 4. 统一规矩
 
 1. **证据优先**：所有结论必须能由保留的原始数据复算；不接受"看起来没问题"。
