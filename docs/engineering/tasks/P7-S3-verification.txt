@@ -1,6 +1,6 @@
 P7-S3 author verification
 date: 2026-12-03
-note: after independent review fixes B-01/B-02/B-03/R-01/R-02
+note: B-03 retest pins after recheck (kill M7/M11)
 command: python -B -m unittest discover -s product/tests -p test_s3_*.py -v
 host: author workstation (no OBS/UI)
 

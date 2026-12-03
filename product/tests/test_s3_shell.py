@@ -99,24 +99,60 @@ class WriteGateTests(unittest.TestCase):
 
 class StageSwitchTests(unittest.TestCase):
     def test_switch_does_not_grant_write_or_mutate_connection(self):
-        shell = WorkbenchShell(
+        # Start disconnected so a mutant that forces connected=True inside
+        # select_stage cannot hide behind an already-true baseline.
+        shell = WorkbenchShell(stage_id=5, connected=False)
+        shell.select_stage(GRADE_STAGE_ID)
+        after = shell.snapshot()
+        self.assertEqual(after["current_stage_id"], GRADE_STAGE_ID)
+        self.assertFalse(after["connected"])
+        self.assertEqual(after["can_write_obs"]["reason"], "disconnected")
+        self.assertEqual(after["preview"]["reason"], "disconnected")
+        self.assertEqual(after["panel"]["kind"], "grade")
+        self.assertTrue(after["panel"]["shows_grade_controls"])
+
+        # Fully confirmed grading: stage round-trip must not clear confirms.
+        ready = WorkbenchShell(
+            stage_id=GRADE_STAGE_ID,
+            connected=True,
+            target_confirmed=True,
+            signal_confirmed=True,
+            ambiguous_target=False,
+            has_frame=True,
+        )
+        before = ready.snapshot()
+        self.assertEqual(before["can_write_obs"]["reason"], "ok")
+        ready.select_stage(2)
+        mid = ready.snapshot()
+        self.assertEqual(mid["current_stage_id"], 2)
+        self.assertEqual(mid["connected"], True)
+        self.assertTrue(mid["target_confirmed"])
+        self.assertTrue(mid["signal_confirmed"])
+        self.assertFalse(mid["ambiguous_target"])
+        self.assertEqual(mid["can_write_obs"]["reason"], "not_grading_stage")
+        ready.select_stage(GRADE_STAGE_ID)
+        back = ready.snapshot()
+        self.assertEqual(back["current_stage_id"], GRADE_STAGE_ID)
+        self.assertEqual(back["connected"], before["connected"])
+        self.assertEqual(back["target_confirmed"], before["target_confirmed"])
+        self.assertEqual(back["signal_confirmed"], before["signal_confirmed"])
+        self.assertEqual(back["ambiguous_target"], before["ambiguous_target"])
+        self.assertEqual(back["can_write_obs"], before["can_write_obs"])
+        self.assertEqual(back["can_write_obs"]["reason"], "ok")
+        self.assertEqual(back["preview"], ready.preview())
+
+        # 5→6 with signal still unconfirmed must not grant write.
+        pending = WorkbenchShell(
             stage_id=5,
             connected=True,
             target_confirmed=True,
             signal_confirmed=False,
             has_frame=True,
         )
-        before = shell.snapshot()
-        shell.select_stage(GRADE_STAGE_ID)
-        after = shell.snapshot()
-        self.assertEqual(after["current_stage_id"], GRADE_STAGE_ID)
-        self.assertEqual(after["connected"], before["connected"])
-        self.assertEqual(after["target_confirmed"], before["target_confirmed"])
-        self.assertFalse(after["signal_confirmed"])
-        self.assertEqual(after["can_write_obs"]["reason"], "signal_unconfirmed")
-        self.assertEqual(after["panel"]["kind"], "grade")
-        self.assertTrue(after["panel"]["shows_grade_controls"])
-        self.assertEqual(after["preview"], shell.preview())
+        pending.select_stage(GRADE_STAGE_ID)
+        snap = pending.snapshot()
+        self.assertFalse(snap["signal_confirmed"])
+        self.assertEqual(snap["can_write_obs"]["reason"], "signal_unconfirmed")
 
     def test_panel_follows_stage_kind(self):
         shell = WorkbenchShell(stage_id=3, connected=True)
@@ -128,9 +164,13 @@ class StageSwitchTests(unittest.TestCase):
         self.assertFalse(snap["layout"]["C_preview"]["multi_node_graph"])
 
     def test_signal_confirm_preconditions(self):
+        # M7 path: disconnected but target already confirmed must still reject.
         disconnected = WorkbenchShell(connected=False)
+        disconnected.set_target(confirmed=True)
         with self.assertRaises(ProtocolError):
             disconnected.set_signal_confirmed(True)
+        self.assertFalse(disconnected.snapshot()["signal_confirmed"])
+        self.assertEqual(disconnected.can_write_obs()["reason"], "disconnected")
 
         ambiguous = WorkbenchShell(
             connected=True,
@@ -150,6 +190,10 @@ class StageSwitchTests(unittest.TestCase):
         snap = shell.snapshot()
         self.assertFalse(snap["signal_confirmed"])
         self.assertEqual(snap["can_write_obs"]["reason"], "ambiguous_target")
+
+        # Clearing target also clears signal.
+        shell.set_target(confirmed=False, ambiguous=False)
+        self.assertFalse(shell.snapshot()["signal_confirmed"])
 
 
 class PreviewTests(unittest.TestCase):

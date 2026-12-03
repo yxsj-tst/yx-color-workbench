@@ -65,3 +65,54 @@
   - 未审 P6/S5 备份 UI（任务卡非目标）；
   - 未核对 docs/prototypes 原型 HTML 与阶段标题文案逐字一致（仅对照 docs/110 §3 的阶段顺序与可写性语义；name 文案为作者新定，docs/110 用的是描述性短语）。
 - 结论：**changes_requested**（3 个 Blocker，均为测试钉住不足/重复实现导致的假绿风险；产品逻辑在已手工核对的路径上与 AC 一致；另有 2 个 Major 行为建议 R-01/R-02）。本 review 为独立审查记录，**不代替 QA 与合并/发布授权**。
+
+## 修复复核
+
+- 对象：分支 `codex/p7-s3-workbench-shell`，`git rev-parse HEAD` = `5fbe6f68c9f66778ba308fddd7d850301eafe55a`（`5fbe6f6`，相对首次审查 tip `6c2eebc`）。审查者非作者；只读 `shell.py` / `stages.py` / `layout.py` / `protocol.py` / `test_s3_shell.py` 与 `6c2eebc..5fbe6f6` diff。变异在 `%TEMP%\s3mut-recheck`（仅复制 `product/`）执行。未改产品代码，未 commit / push / merge，未写 evidence JSON。
+- 命令：`python -B -m unittest discover -s product/tests -p "test_s3_*.py" -v` → **Ran 13 tests in 0.001s / OK**（仓库内与临时副本基线一致）。未重跑全产品套件；该 fix 的产品代码只动 `shell.py`。
+- 修复本身：九阶段 `(id, name, title, kind)` 金值；`can_write_obs` / `preview` / `snapshot` 共用 `_can_write_obs` / `_preview`，并断言 snapshot 与公开返回值相等；断线清 `has_frame`；断开构造拒绝携带 target/signal/frame。这些与 B-01、B-02、R-01、R-02 的要求一致。
+
+### 变异（临时副本，改一行即还原）
+
+| 状态 | 变异 | 测试结果 |
+|---|---|---|
+| 被杀死 | M9 确认信号不看 ambiguous | `test_signal_confirm_preconditions` |
+| 被杀死 | M12 `set_target(ambiguous=True)` 不清 signal | 同上 |
+| 被杀死 | M15 stage 7 kind→`grade`；M16 stage 1 name 改写 | `test_nine_stages_full_golden` |
+| 被杀死 | M19 删掉唯一的 `not_grading_stage` | `test_blocks_with_stable_reasons` |
+| 被杀死 | M20 `_preview` 恒 live | 3 个预览测试失败 |
+| 被杀死 | R-01 断线保留 `has_frame` | `test_live_after_reconnect_requires_new_frame` |
+| 被杀死 | R-02 去掉断开构造拒绝 | `test_disconnected_constructor_rejects_confirms_and_frames` |
+| **存活** | **M7** 确认信号去掉 `not self._connected` | 13 OK |
+| **存活** | **M11** `select_stage` 内 `self._connected = True` | 13 OK |
+| 存活（残留，非本次 blocker 复现项） | M12b 仅 ambiguous 才清 signal；M18 `shows_grade_controls` 恒 True；切阶段强制清 signal；`layout` 把 `C_preview.status` 写死 live；M21 `get_stage` 改 `isinstance`（bool 可过） | 13 OK |
+
+### 对照
+
+- **B-01 关闭。** 金值覆盖九行 id/name/title/kind。M15/M16 被杀死。名称仍是作者表，不是 docs/110 §3 的描述性短语逐字拷贝；顺序与“仅调色阶段可写”和首次审查一致。
+- **B-02 关闭。** 重复的 `*_unlocked` 已删除。删阶段门禁或让预览恒 live 都会红。`snapshot()["layout"]["C_preview"]["status"]` 仍无直接断言（见 R-08），但该字段由同一次 `_preview()` 的 status 传入，不再是第二份门禁。
+- **B-03 未关闭。** M9、M12 已死；M7、M11 仍活。新增断言是空的：
+  - `test_signal_confirm_preconditions` 的断线壳默认 `target_confirmed=False`。去掉连接检查后，`not self._target_confirmed` 仍会抛错，M7 全绿。能绕过的路径是断线后 `set_target(confirmed=True)` 再 `set_signal_confirmed(True)`。对**未变异**代码实测：该调用抛 `ProtocolError`。
+  - `test_switch_does_not_grant_write_or_mutate_connection` 的壳一开始就是 `connected=True`。`select_stage` 里再写成 True，前后快照相等，M11 全绿。对未变异代码实测：断线壳 `select_stage(6)` 后仍 `connected=False`，reason 为 `disconnected`。
+  - 同文件只在 signal 已经是 False 时断言“仍为 False”。切阶段把已有 signal 清掉的变异同样存活。未变异代码上 6→2→6 全确认往返后 `can_write_obs` 仍为 `allowed/ok`（手工，非测试）。
+- **R-01 关闭。** 断线写 `self._has_frame = False`；重连后测试要求 `no_frame`，保留旧帧的变异被杀死。断线时 `set_has_frame(True)` 也会抛错。
+- **R-02 关闭。** `connected=False` 且带 target、signal 或 frame 的构造被拒绝，对应变异被杀死。`set_connection(True)` 不会单独恢复写权限（测试断言 `target_unconfirmed`）。
+
+### 残留 minor（可接受，不单独构成本次 blocker）
+
+- **R-03** 仍在。M18 存活。`shows_grade_controls` 仍只看 `kind=="grade"`，测试只断言调色阶段为 True。
+- **R-04** 仍在。重复 `set_target(confirmed=True)` 不清 signal。无目标身份，维持首次判断。
+- **R-05** 收窄但仍在。`set_connection("yes")` 与 `set_has_frame(1)` 已钉；M21（`get_stage(True)` 被 `isinstance(..., int)` 放行）仍存活。
+- **R-06** 仍在。部分完成/等待外部/未知信号/开播暂缓仍未建模，AC 未要求。
+- **R-07** 基本处理。复核包已入库。`P7-S3-verification.txt` 仍是作者日志，不是本复核证据。
+- **R-08** `C_preview.status` 写死为 `live` 的变异存活。与 B-02 的重复实现不是同一处。
+- **R-09** 断线后 `set_target(confirmed=True)` 不被拒绝，随后 `set_connection(True)` 会留下 `target_confirmed=True`（实测 reason=`signal_unconfirmed`）。写 OBS 仍要在已连接时再确认信号。`ambiguous_target` 断线也不清，重连后 reason 仍是 `ambiguous_target`（fail closed）。不把 R-02 重新打开。
+- **R-10** 构造器在“无目标或有歧义则把 signal 清掉”之后，紧跟着的 “cannot construct with confirmed signal” 不可达。`connected=True, target_confirmed=False, signal_confirmed=True` 被静默丢成未确认（实测），不是放行。
+
+### 仍须补的测试（B-03）
+
+1. 断线壳 `set_target(confirmed=True)` 后，`set_signal_confirmed(True)` 必须抛 `ProtocolError`（杀 M7）。
+2. `WorkbenchShell(connected=False).select_stage(...)` 后 `connected` 仍为 False，预览 reason 仍为 `disconnected`（杀 M11）。
+3. 全确认调色壳 `select_stage(2)` 再 `select_stage(6)`：`connected` / `target_confirmed` / `ambiguous_target` / `signal_confirmed` 不变，`can_write_obs` 仍为 `allowed/ok`。
+
+- 结论：**changes_requested**（B-01、B-02、R-01、R-02 关闭；B-03 未关闭，M7 与 M11 仍存活）。本段是对 `5fbe6f6` 的独立修复复核，**不代替 QA，也不构成合并或发布授权**。
