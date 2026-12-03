@@ -157,7 +157,7 @@ P2 当前已有 Y′CbCr→BT.2020 scene-linear RGB 的合成向量验证记录�
 
 ## 工程管理入口
 
-Codex执行规则见 [AGENTS.md](AGENTS.md)，任务、BA/设计、分支/PR、测试、独立review/QA与发布制度见 [工程流程](docs/engineering/README.md)。当前治理基线状态及本地验证见 [ENG-001](docs/engineering/tasks/ENG-001.md)；远端CI/保护是否已启用以该记录为准，不能由配置文件存在推断。权威检出：本目录（见 docs/112）。P4 已有条件签收；P5 正文+走查表已就绪（docs/110/111），Gate 待走查。未提交文档见 git status；推送/合并需授权。P7 前不写产品代码。
+Codex执行规则见 [AGENTS.md](AGENTS.md)，任务、BA/设计、分支/PR、测试、独立review/QA与发布制度见 [工程流程](docs/engineering/README.md)。当前治理基线状态及本地验证见 [ENG-001](docs/engineering/tasks/ENG-001.md)；远端CI/保护是否已启用以该记录为准，不能由配置文件存在推断。权威检出：本目录（见 docs/112）。P4–P6 Gate 与 P7 批准状态见上方「当前阶段」；推送/合并需授权与 merge-preflight，不自动合并。客户安装另授权。
 
 
 
