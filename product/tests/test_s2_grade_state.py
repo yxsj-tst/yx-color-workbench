@@ -19,6 +19,8 @@ from yx_cwb_s2.grade_state import (  # noqa: E402
 )
 from yx_cwb_s2.named_keys import FORBIDDEN_SUBSTRINGS, NAMED_KEYS  # noqa: E402
 
+NEUTRAL_HASH = "38579b7f006db86e4c972a24e4504e113a868b5d367d60644329aec66713f191"
+
 
 class GradeStateTests(unittest.TestCase):
     def test_neutral_validates_and_hashes_stable(self):
@@ -26,10 +28,26 @@ class GradeStateTests(unittest.TestCase):
         out = validate_grade_state(state)
         self.assertEqual(out["schema"], SCHEMA)
         self.assertEqual(out["revision"], 3)
-        h1 = content_hash(state)
-        other = neutral_grade_state(revision=9)
-        self.assertEqual(content_hash(other), h1)
-        self.assertEqual(len(h1), 64)
+        self.assertEqual(content_hash(state), NEUTRAL_HASH)
+        self.assertEqual(content_hash(neutral_grade_state(revision=9)), NEUTRAL_HASH)
+
+    def test_hash_changes_with_content(self):
+        base = content_hash(neutral_grade_state())
+        for mutator in (
+            lambda s: s["cdl"].__setitem__("slope", [1.1, 1.0, 1.0]),
+            lambda s: s["lut"].__setitem__("enabled", True),
+            lambda s: s["input"].__setitem__("profile", "unconfirmed"),
+            lambda s: s["primary"].__setitem__("exposure_ev", 0.5),
+        ):
+            state = neutral_grade_state()
+            mutator(state)
+            self.assertNotEqual(content_hash(state), base)
+
+    def test_int_float_and_neg_zero_normalize(self):
+        state = neutral_grade_state()
+        state["primary"]["contrast"] = 1
+        state["cdl"]["offset"] = [-0.0, 0.0, 0.0]
+        self.assertEqual(content_hash(state), NEUTRAL_HASH)
 
     def test_rejects_extra_and_missing(self):
         state = neutral_grade_state()
@@ -42,17 +60,30 @@ class GradeStateTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             validate_grade_state(missing)
 
-    def test_rejects_bad_ranges(self):
+    def test_rejects_bad_ranges_and_types(self):
+        cases = [
+            ("primary", "contrast", 0.0),
+            ("lut", "intensity", 1.5),
+            ("input", "profile", "hlg_guess"),
+            ("input", "profile", []),
+            ("cdl", "power", [1e6, 1.0, 1.0]),
+            ("input", "gain", 1e308),
+            ("output", "softclip", 1.0),  # span is 1.0 ok actually - use softclip > span
+        ]
+        for group, field, value in cases[:-1]:
+            state = neutral_grade_state()
+            if group == "cdl" and field == "power":
+                state["cdl"]["power"] = value
+            elif group == "input" and field == "profile":
+                state["input"]["profile"] = value
+            else:
+                state[group][field] = value
+            with self.assertRaises(ProtocolError):
+                validate_grade_state(state)
         state = neutral_grade_state()
-        state["primary"]["contrast"] = 0.0
-        with self.assertRaises(ProtocolError):
-            validate_grade_state(state)
-        state = neutral_grade_state()
-        state["lut"]["intensity"] = 1.5
-        with self.assertRaises(ProtocolError):
-            validate_grade_state(state)
-        state = neutral_grade_state()
-        state["input"]["profile"] = "hlg_guess"
+        state["output"]["black"] = 0.2
+        state["output"]["white"] = 0.5
+        state["output"]["softclip"] = 0.4  # > span 0.3
         with self.assertRaises(ProtocolError):
             validate_grade_state(state)
 

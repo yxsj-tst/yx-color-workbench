@@ -11,8 +11,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "product"))
 
-from yx_cwb_s2.apply import apply_grade_state  # noqa: E402
+from yx_cwb_s2.apply import _pow_safe, apply_grade_state  # noqa: E402
 from yx_cwb_s2.grade_state import neutral_grade_state  # noqa: E402
+from yx_cwb_s2.protocol import ProtocolError  # noqa: E402
 
 
 def almost(a, b, eps=1e-6):
@@ -20,7 +21,7 @@ def almost(a, b, eps=1e-6):
 
 
 class ApplyTests(unittest.TestCase):
-    def test_neutral_rec709_is_identity(self):
+    def test_neutral_rec709_is_identity_in_unit_cube(self):
         state = neutral_grade_state()
         samples = [
             [0.0, 0.0, 0.0],
@@ -32,6 +33,15 @@ class ApplyTests(unittest.TestCase):
         for src, dst in zip(samples, out):
             self.assertTrue(almost(src, dst), (src, dst))
 
+    def test_rejects_non_finite_pixels(self):
+        state = neutral_grade_state()
+        with self.assertRaises(ProtocolError):
+            apply_grade_state([[float("nan"), 0.0, 0.0]], state)
+        with self.assertRaises(ProtocolError):
+            apply_grade_state([[float("inf"), 0.0, 0.0]], state)
+        with self.assertRaises(ProtocolError):
+            apply_grade_state([[True, 0.0, 0.0]], state)
+
     def test_unconfirmed_bypasses_input_shaping(self):
         state = neutral_grade_state()
         state["input"]["profile"] = "unconfirmed"
@@ -41,11 +51,27 @@ class ApplyTests(unittest.TestCase):
         out = apply_grade_state(samples, state)
         self.assertTrue(almost(samples[0], out[0]))
 
-    def test_cdl_slope_offset_power(self):
+    def test_input_gamma_gain_black_white(self):
+        state = neutral_grade_state()
+        state["input"]["gamma"] = 2.0
+        out = apply_grade_state([[0.25, 0.25, 0.25]], state)[0]
+        self.assertTrue(almost(out, [0.5, 0.5, 0.5]))
+
+        state = neutral_grade_state()
+        state["input"]["gain"] = 2.0
+        out = apply_grade_state([[0.2, 0.2, 0.2]], state)[0]
+        self.assertTrue(almost(out, [0.4, 0.4, 0.4]))
+
+        state = neutral_grade_state()
+        state["input"]["black"] = 0.0
+        state["input"]["white"] = 0.5
+        out = apply_grade_state([[0.25, 0.25, 0.25]], state)[0]
+        self.assertTrue(almost(out, [0.5, 0.5, 0.5]))
+
+    def test_cdl_slope_offset_power_and_sat(self):
         state = neutral_grade_state()
         state["cdl"]["slope"] = [2.0, 1.0, 1.0]
         state["cdl"]["offset"] = [0.1, 0.0, 0.0]
-        state["cdl"]["power"] = [1.0, 1.0, 1.0]
         out = apply_grade_state([[0.2, 0.2, 0.2]], state)[0]
         self.assertTrue(almost(out, [0.5, 0.2, 0.2]))
 
@@ -54,27 +80,80 @@ class ApplyTests(unittest.TestCase):
         out = apply_grade_state([[0.5, 0.5, 0.5]], state)[0]
         self.assertTrue(almost(out, [0.25, 0.25, 0.25]))
 
-    def test_exposure_doubles(self):
+        state = neutral_grade_state()
+        state["cdl"]["saturation"] = 0.0
+        out = apply_grade_state([[1.0, 0.0, 0.0]], state)[0]
+        y = 0.2126
+        self.assertTrue(almost(out, [y, y, y]))
+
+    def test_cdl_negative_pow_keeps_sign(self):
+        self.assertAlmostEqual(_pow_safe(-0.3, 2.0), -0.09)
+        state = neutral_grade_state()
+        state["cdl"]["offset"] = [-0.5, 0.0, 0.0]
+        state["cdl"]["power"] = [2.0, 1.0, 1.0]
+        # Intermediate is negative; SDR output clamp floors to black=0.
+        out = apply_grade_state([[0.2, 0.0, 0.0]], state)[0]
+        self.assertTrue(almost(out, [0.0, 0.0, 0.0]))
+
+    def test_primary_exposure_contrast_wb_sat(self):
         state = neutral_grade_state()
         state["primary"]["exposure_ev"] = 1.0
         out = apply_grade_state([[0.2, 0.2, 0.2]], state)[0]
         self.assertTrue(almost(out, [0.4, 0.4, 0.4]))
 
-    def test_lut_disabled_or_zero_intensity_noop(self):
-        base = neutral_grade_state()
-        base["primary"]["exposure_ev"] = 0.5
-        samples = [[0.3, 0.4, 0.5]]
-        reference = apply_grade_state(samples, base)
-        disabled = copy.deepcopy(base)
-        disabled["lut"]["enabled"] = False
-        disabled["lut"]["intensity"] = 1.0
-        zero = copy.deepcopy(base)
-        zero["lut"]["enabled"] = True
-        zero["lut"]["intensity"] = 0.0
-        self.assertEqual(apply_grade_state(samples, disabled), reference)
-        self.assertEqual(apply_grade_state(samples, zero), reference)
+        state = neutral_grade_state()
+        state["primary"]["contrast"] = 2.0
+        out = apply_grade_state([[0.25, 0.25, 0.25]], state)[0]
+        self.assertTrue(almost(out, [0.0, 0.0, 0.0]))  # 0.5 + 2*(0.25-0.5)=0 → clamp
 
-    def test_output_clamp_and_softclip_bounds(self):
+        state = neutral_grade_state()
+        state["primary"]["wb_temp_offset"] = 0.5
+        out = apply_grade_state([[0.4, 0.4, 0.4]], state)[0]
+        self.assertTrue(almost(out, [0.6, 0.4, 0.2]))
+
+        state = neutral_grade_state()
+        state["primary"]["saturation"] = 0.0
+        out = apply_grade_state([[1.0, 0.0, 0.0]], state)[0]
+        y = 0.2126
+        self.assertTrue(almost(out, [y, y, y]))
+
+    def test_lut_enabled_blends_and_noop_paths(self):
+        base = neutral_grade_state()
+        samples = [[0.25, 0.25, 0.25]]
+        identity = apply_grade_state(samples, base)[0]
+
+        full = copy.deepcopy(base)
+        full["lut"]["enabled"] = True
+        full["lut"]["intensity"] = 1.0
+        looked = apply_grade_state(samples, full)[0]
+        expected = [0.5 + 0.92 * (0.25 - 0.5)] * 3
+        self.assertTrue(almost(looked, expected))
+        self.assertFalse(almost(looked, identity))
+
+        half = copy.deepcopy(base)
+        half["lut"]["enabled"] = True
+        half["lut"]["intensity"] = 0.5
+        mid = apply_grade_state(samples, half)[0]
+        expected_mid = [0.5 * identity[i] + 0.5 * looked[i] for i in range(3)]
+        self.assertTrue(almost(mid, expected_mid))
+
+        disabled = copy.deepcopy(full)
+        disabled["lut"]["enabled"] = False
+        zero = copy.deepcopy(full)
+        zero["lut"]["intensity"] = 0.0
+        self.assertEqual(apply_grade_state(samples, disabled), [identity])
+        self.assertEqual(apply_grade_state(samples, zero), [identity])
+
+    def test_pipeline_order_input_before_cdl(self):
+        # gain then CDL offset differs from offset then gain.
+        state = neutral_grade_state()
+        state["input"]["gain"] = 2.0
+        state["cdl"]["offset"] = [0.1, 0.0, 0.0]
+        out = apply_grade_state([[0.2, 0.0, 0.0]], state)[0]
+        # gain first: 0.4 + 0.1 = 0.5
+        self.assertTrue(almost(out, [0.5, 0.0, 0.0]))
+
+    def test_output_clamp_and_softclip_stay_in_range(self):
         state = neutral_grade_state()
         state["primary"]["exposure_ev"] = 3.0
         state["output"]["black"] = 0.05
@@ -85,9 +164,21 @@ class ApplyTests(unittest.TestCase):
 
         soft = copy.deepcopy(state)
         soft["output"]["softclip"] = 0.1
-        soft_out = apply_grade_state([[0.8, 0.8, 0.8]], soft)[0]
-        self.assertTrue(all(c <= 1.0 + 1e-9 for c in soft_out))
-        self.assertTrue(all(math.isfinite(c) for c in soft_out))
+        soft["primary"]["exposure_ev"] = 8.0
+        soft_out = apply_grade_state([[1.0, 0.0, 0.0]], soft)[0]
+        self.assertTrue(all(0.05 <= c <= 0.9 for c in soft_out))
+        self.assertTrue(all(0.0 <= c <= 1.0 for c in soft_out))
+        self.assertLessEqual(soft_out[0], 0.9 + 1e-12)
+
+        # Low side: pull below black then softclip/clamp.
+        low = neutral_grade_state()
+        low["cdl"]["offset"] = [-1.0, -1.0, -1.0]
+        low["output"]["black"] = 0.1
+        low["output"]["white"] = 1.0
+        low["output"]["softclip"] = 0.05
+        low_out = apply_grade_state([[0.0, 0.0, 0.0]], low)[0]
+        self.assertTrue(all(c >= 0.1 - 1e-12 for c in low_out))
+        self.assertTrue(all(c >= 0.0 for c in low_out))
 
 
 if __name__ == "__main__":

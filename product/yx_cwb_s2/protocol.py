@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 
 class ProtocolError(ValueError):
     pass
@@ -19,8 +21,11 @@ def exact_fields(obj: dict, fields: set[str], label: str) -> None:
 
 def as_number(value: object, *, label: str) -> float:
     require(type(value) is int or type(value) is float, f"{label} must be a number")
-    require(value == value and value not in (float("inf"), float("-inf")), f"{label} must be finite")
-    return float(value)
+    require(math.isfinite(float(value)), f"{label} must be finite")
+    number = float(value)
+    if number == 0.0:
+        return 0.0  # collapse -0.0
+    return number
 
 
 def as_bool(value: object, *, label: str) -> bool:

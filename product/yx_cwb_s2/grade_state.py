@@ -63,14 +63,17 @@ def validate_grade_state(raw: dict) -> dict:
 
     inp = raw["input"]
     exact_fields(inp, _INPUT, "input")
+    require(type(inp["profile"]) is str, "input.profile must be a string")
     require(inp["profile"] in INPUT_PROFILES, "unsupported input profile")
     black = as_number(inp["black"], label="input.black")
     white = as_number(inp["white"], label="input.white")
     gamma = as_number(inp["gamma"], label="input.gamma")
     gain = as_number(inp["gain"], label="input.gain")
+    require(0.0 <= black <= 1.0, "input.black out of range")
+    require(0.0 <= white <= 1.0, "input.white out of range")
     require(white > black, "input.white must be > input.black")
-    require(gamma > 0.0, "input.gamma must be > 0")
-    require(gain > 0.0, "input.gain must be > 0")
+    require(0.0 < gamma <= 4.0, "input.gamma out of range")
+    require(0.0 < gain <= 16.0, "input.gain out of range")
 
     primary = raw["primary"]
     exact_fields(primary, _PRIMARY, "primary")
@@ -78,8 +81,8 @@ def validate_grade_state(raw: dict) -> dict:
     wb = as_number(primary["wb_temp_offset"], label="primary.wb_temp_offset")
     contrast = as_number(primary["contrast"], label="primary.contrast")
     sat = as_number(primary["saturation"], label="primary.saturation")
-    require(contrast > 0.0, "primary.contrast must be > 0")
-    require(sat >= 0.0, "primary.saturation must be >= 0")
+    require(0.0 < contrast <= 8.0, "primary.contrast out of range")
+    require(0.0 <= sat <= 8.0, "primary.saturation out of range")
     require(-8.0 <= exposure <= 8.0, "primary.exposure_ev out of range")
     require(-1.0 <= wb <= 1.0, "primary.wb_temp_offset out of range")
 
@@ -89,9 +92,10 @@ def validate_grade_state(raw: dict) -> dict:
     offset = rgb_triple(cdl["offset"], label="cdl.offset")
     power = rgb_triple(cdl["power"], label="cdl.power")
     cdl_sat = as_number(cdl["saturation"], label="cdl.saturation")
-    require(all(c > 0.0 for c in slope), "cdl.slope channels must be > 0")
-    require(all(c > 0.0 for c in power), "cdl.power channels must be > 0")
-    require(cdl_sat >= 0.0, "cdl.saturation must be >= 0")
+    require(all(0.0 < c <= 16.0 for c in slope), "cdl.slope out of range")
+    require(all(-1.0 <= c <= 1.0 for c in offset), "cdl.offset out of range")
+    require(all(0.0 < c <= 8.0 for c in power), "cdl.power out of range")
+    require(0.0 <= cdl_sat <= 8.0, "cdl.saturation out of range")
 
     lut = raw["lut"]
     exact_fields(lut, _LUT, "lut")
@@ -104,8 +108,11 @@ def validate_grade_state(raw: dict) -> dict:
     out_black = as_number(out["black"], label="output.black")
     out_white = as_number(out["white"], label="output.white")
     softclip = as_number(out["softclip"], label="output.softclip")
+    require(0.0 <= out_black <= 1.0, "output.black out of range")
+    require(0.0 <= out_white <= 1.0, "output.white out of range")
     require(out_white > out_black, "output.white must be > output.black")
     require(0.0 <= softclip <= 1.0, "output.softclip must be in [0,1]")
+    require(softclip <= (out_white - out_black), "output.softclip larger than output span")
 
     return {
         "schema": SCHEMA,
@@ -136,7 +143,6 @@ def validate_grade_state(raw: dict) -> dict:
 
 def content_hash(state: dict) -> str:
     canonical = validate_grade_state(state)
-    # revision is session metadata; hash is over look content only.
     payload = copy.deepcopy(canonical)
     del payload["revision"]
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")

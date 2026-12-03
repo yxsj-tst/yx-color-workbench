@@ -1,0 +1,103 @@
+# P7-S2 review
+
+- 对象commit或patch摘要/原始任务与设计：
+  - 分支 `codex/p7-s2-grade-state`，tip `e71a972cff72f911618c379d890a5fddcd38b2d4`（基线 `origin/main`；两个提交：`3fe6898` feat、`e71a972` docs）。
+  - diff（`origin/main...HEAD`）：11 个文件，+561/-5。内容为 `product/yx_cwb_s2/*`（6 个文件）、`product/tests/test_s2_{apply,grade_state}.py`、`docs/engineering/tasks/P7-S2.md`、`P7-S2-verification.txt`、README 与 `P7-S1.md` 状态行。`contracts/` 无改动（已核对 `git diff --name-only`）。
+  - 原始任务：`docs/engineering/tasks/P7-S2.md`（AC-01…AC-04）；设计/授权：docs/119 §1 S2、影调默认 CDL（docs/110 / docs/114）。
+  - 工作区另有未跟踪 `P7-S2-review-package.md`（由父 agent 提交，未纳入 diff）。
+- 执行者/上下文/独立性（self_review或independent）：**independent**。审查者不是作者，未实现产品功能，未修改产品代码、测试或契约；未启动 OBS；未推送；未生成 evidence JSON。
+- 检查范围（AC符合性/实现正确性）：
+  - 逐行阅读 `product/yx_cwb_s2/*` 与 `test_s2_*.py`。
+  - 运行 `python -B -m unittest discover -s product/tests -p "test_s2_*.py" -v` → **Ran 10, OK**（本机复现）。
+  - 在临时副本（仓库外，已删除）做 20 个变异测试，并用脚本探测边界输入。
+  - 范围边界 grep：`yx_cwb_s2` 只导入 `copy/hashlib/json/math/typing`，无文件、网络、子进程或 OBS 调用；无 UI、GPU、LUT 文件 I/O。
+  - 范围外项经核对**没有问题**：
+    - 无静默 Log/HLG 推断：`INPUT_PROFILES = {unconfirmed, rec709_sdr}`，`hlg_guess` 被拒绝；`unconfirmed` 跳过输入整形，有测试，变异“永不旁路”被杀。
+    - 具名键均为 `yx_cwb.*`，不含竞品名；变异“加入 hostcontrol 键”被杀。
+    - `content_hash` 先 `validate` 规范化，再删除 `revision`，用 `sort_keys` 和紧凑分隔符序列化；“hash 含 revision”被杀。
+
+## AC 对照
+
+| AC | 要求 | 实现 | 测试钉住 | 结论 |
+|---|---|---|---|---|
+| AC-01 | 合法 `grade_state.v0` 通过并得稳定内容哈希；缺字段/未知键/非法范围拒绝 | 基本满足：`exact_fields` 严格键集，范围检查，哈希不含 revision | **部分**。缺字段/多字段/3 个范围例有测；哈希只测“revision 不同则哈希相同”和长度 64。变异“哈希恒为 `0`*64”**存活**。无非中性状态的哈希敏感性或金值。变异“删除 schema 检查”“删除 exposure 范围”“bool 当数字”均存活。 | **未钉牢（B-3）**；另有 M-2（`TypeError`） |
+| AC-02 | 中性 Rec.709 状态与**任意** RGB 样本，输出与输入在 1e-6 内一致 | 仅对 [0,1] 内样本成立。输入阶段 `max(0,x)`，输出阶段夹取 [0,1]：`[1.5,-0.2,2.0]` → `[1.0,0.0,1.0]`；`nan`/`inf` → 0.0 | 4 个样本，全部在 [0,1]；`unconfirmed` 测例也只用 [0,1] 样本 | **措辞与实现不符（M-1）** |
+| AC-03 | CDL/一级非中性参数，结果符合约定公式（测例钉住）；LUT off 或 intensity=0 不改变像素 | 公式合理；LUT noop 成立 | **多数未钉**。已钉：slope/offset（仅 R 通道）、power、exposure。**存活变异**：忽略 `cdl.saturation`、`primary.saturation`、`contrast`、`wb`、输入 `gamma`/`gain`/`black`/`white`、LUT 占位混合（`enabled=true,intensity>0` 无任何效果测例）、负值 pow 分支（改成返回 0.0）。LUT noop 测例只覆盖 noop 方向，不证明 enabled 时有效 | **false green（B-1）** |
+| AC-04 | 输出 `black/white/softclip` 后像素落在约定 SDR 区间；命名键稳定且不含竞品键名 | 命名键：满足。限幅：`softclip=0` 时夹取 [black,white]；`softclip>0` 时范围变为 **[black−soft, white+soft]**，可超出 `output.white`（见 B-2） | 命名键有精确元组断言（好）。限幅只测 high 侧：变异“softclip 整体忽略”“softclip 下膝忽略”“`output.black` 下限忽略”均**存活**；软削波测例用 `white=0.9, soft=0.1` 只断言 `<=1.0`，刚好掩盖越界 | **未钉牢且语义存疑（B-2）** |
+
+## 发现
+
+严重度：Blocker（阻断 reviewed）/ Major / Minor。共 **3 个 Blocker，3 个 Major，3 个 Minor**。
+
+### Blockers
+
+**B-1　AC-03 公式只有少数项被测钉住，其余为 false green**
+- 位置：`product/tests/test_s2_apply.py`（全文件）对应 `product/yx_cwb_s2/apply.py` L43–L86。
+- 复现：在临时副本中把以下任一处改掉，10 个 S2 测试仍全绿：`cdl.saturation` 的 `_sat`（L77）、`primary.saturation`（L68）、`contrast`（L67）、`wb_r`（L59）、输入 `1/gamma`（L53）、`gain`、`black/white` 的 `span`、LUT 混合行（L86）、`_pow_safe` 负值分支（L33）。
+- 影响：任务卡声称“测例钉住约定公式”，实际约一半参数没有任何数值断言。回归或手误不会被发现，后续 OBS 接线会把这些公式当作已验证。同时没有任何测试固定“技术顺序：输入 → 一级 → CDL → LUT → 输出”。
+- 修复建议：为每个参数各加至少一条手算金值（含 WB、对比度、两处饱和、gamma/gain/black/white、LUT enabled 且 intensity=1 与 0.5、CDL 负值输入）；加一条顺序敏感用例（例如同时设曝光与 CDL offset，断言先后结果）。
+
+**B-2　`softclip>0` 使输出越出 `[output.black, output.white]`，AC-04 测试因取值巧合而通过**
+- 位置：`apply.py` L95–L102。
+- 复现：neutral + `primary.exposure_ev=8` + `output.softclip=1.0`，输入 `[1.0,0,0]` → `[2.0, 0.0, 0.0]`；`white=0.9, soft=0.5` 输入 5 → `1.3999`。上限是 `white+soft`，下限是 `black−soft`，不是 `output.white/black`。
+- 影响：AC-04 要求像素落在约定 SDR 区间。当前语义下，`softclip` 滑块一旦大于 0，输出就会超出 0–1（中性状态 `white=1`），与“SDR 输出限幅”相反。目前也没有任何文档说明 `[white, white+soft]` 是合法区间。测例 `white=0.9, soft=0.1` 的上限刚好是 1.0，所以通过。
+- 修复建议：由负责人/作者明确 softclip 语义。如果预期是在 `white` 以内的膝部压缩，就改为输出始终 ≤ `output.white`、≥ `output.black`；如果预期“超出 white 是设计”，就必须在任务卡写明区间，并用 `white=1.0, soft>0` 与低侧用例钉住上下界、单调性、连续性。无论选哪种，都要补测 `output.black` 下限和 softclip 低侧。
+
+**B-3　AC-01 “稳定内容哈希”未被钉住，“哈希恒为常数”的变异存活**
+- 位置：`test_s2_grade_state.py` L24–L32；`grade_state.py` L137–L143。
+- 复现：把 `content_hash` 的返回值改成 `"0"*64`，全部测试通过。
+- 影响：现有测试只证明“revision 不同则哈希相同”，不证明哈希随内容变化、也不证明格式稳定。该哈希将用于 OBS 键 `yx_cwb.grade_state_sha256` 及 S1 联调，是 AC-01 的核心交付物。
+- 修复建议：加入（a）改动 `cdl.slope`、`lut.enabled`、`input.profile` 等任一字段后哈希改变；（b）中性状态的金值哈希（跨平台/跨版本稳定性）；（c）`1` 与 `1.0` 同值同哈希（已由规范化实现，可作为回归）。
+
+### Major
+
+**M-1　AC-02 写的是“任意 RGB 样本”，实现只对 [0,1] 内样本为 identity**
+- 位置：`apply.py` L52（`max(0.0, x)`）、L102（输出夹取）。
+- 复现：`[1.5,-0.2,2.0]` → `[1.0,0.0,1.0]`；`nan` → 0.0，`inf` → 1.0。
+- 影响：夹取对 SDR 限幅可能是设计意图，但与 AC 文字冲突；测试避开了越界样本。同时 `_as_pixels` 对 NaN/Inf 不拒绝，会静默变成黑/白。
+- 建议：把 AC-02 收窄为“[0,1] 内样本”并写明夹取是预期，或让中性路径对范围外样本不夹取；补一条越界与 NaN 的明确断言（拒绝或夹取，二选一）。
+
+**M-2　校验可抛出非 `ProtocolError` 的异常**
+- 位置：`grade_state.py` L66（`inp["profile"] in INPUT_PROFILES`）。
+- 复现：`input.profile = []`（或任意不可哈希值）→ `TypeError: unhashable type: 'list'`，不是 `ProtocolError`。
+- 影响：AC-01 要求“拒绝”；调用方若按 `ProtocolError` 处理，会被畸形 JSON 打崩。
+- 建议：先 `require(type(profile) is str, ...)`；补一条非字符串 profile 的拒绝测例。
+
+**M-3　合法状态下 `apply` 可抛出 `OverflowError`，或把溢出静默变为黑**
+- 位置：`apply.py` L30–L34、L76；`grade_state.py` 对 CDL/gain/offset 等无上界。
+- 复现：`cdl.power=[1e6,1,1]`，输入 1.5 → `OverflowError: (34, 'Result too large')`。`input.gain=1e308` 加 `exposure_ev=8` → 输出全 0（inf−inf=nan 经夹取变 0），无报错。
+- 影响：滤镜热路径可能因合法 `grade_state` 抛异常；或无声输出黑帧。
+- 建议：给 `slope/offset/power/gain/gamma/input.black/white/output.*` 设定合理上限并在校验中拒绝；`apply` 内对非有限结果明确处理（拒绝或夹取），并补测。
+
+### Minor
+
+- **m-1**　`content_hash`：`-0.0` 与 `0.0` 序列化不同（`"-0.0"` vs `"0.0"`），内容等价但哈希不同。建议规范化负零后再哈希。
+- **m-2**　`docs/engineering/tasks/P7-S2-verification.txt` 的输出只列出 9 行 `ok`，缺少 `test_cdl_slope_offset_power`，却写“Ran 10 tests”；与本机复现的 10 项不一致（疑似手工截取）。建议用完整原始输出替换。
+- **m-3**　`_as_pixels` 接受布尔值和可转 float 的字符串以外的类型时抛 `ValueError`；`True/False` 被当作 1/0。输入类型检查不严格。同时 `input.black/white/output.*/offset` 无任何数值范围，建议并入 M-3 一并收紧。
+
+## 未列为发现的观察
+
+- `unconfirmed` 只绕过**输入整形**；一级、CDL、LUT、输出仍会执行。这与任务卡“技术转换旁路”相符，不是静默推断。
+- `neutral_grade_state()` 给的是 `rec709_sdr`，而不是 `unconfirmed`。这是工厂默认值，不构成对 Log/HLG 的猜测；是否应默认 `unconfirmed` 属产品选择，不阻断。
+- LUT 的“强度占位”是固定的 0.92 对比度缩放，符合 PR 的“占位”表述，不是文件 I/O。当前只适合作占位，不得宣称为 LUT 功能。
+- 作者未宣称 G2 宿主、HLG/Log 真机通过，任务卡 `未验证项` 已写明无 OBS/GPU/LUT 文件。
+
+## 修复复核与版本
+
+- 复核版本：`e71a972cff72f911618c379d890a5fddcd38b2d4`（首次独立审查）。
+- 无修复复核。作者修复后需在新 tip 上重审 B-1、B-2、B-3，并复跑变异测试（上文 20 个变异中存活 15 个，修复后应基本被杀）。
+
+## 未检查/未测及原因
+
+- 未启动 OBS，未做真机/宿主验证，未跑 GPU 路径（范围外且被禁止）。
+- 未执行全产品套件（任务卡称 48 OK），只执行了要求的 `test_s2_*.py`。
+- 未审查 docs/119 §7 的授权文本，也未检查 S1 的 `set_grade_state` 哈希与本模块哈希的一致性（任务卡已声明留待后续 PR）。
+- 未做性能与大分辨率评估（纯 Python 列表实现，不代表滤镜热路径性能）。
+
+## 结论
+
+**changes_requested**
+
+3 个 Blocker（B-1 AC-03 公式测例不足、B-2 softclip 越出 SDR 区间且测例掩盖、B-3 内容哈希未被钉住）和 3 个 Major 须先处理。
+
+本记录是独立审查（`independent`）的结论，**不代替 QA，也不代替合并/发布授权**。QA 记录与合并授权仍为 pending。

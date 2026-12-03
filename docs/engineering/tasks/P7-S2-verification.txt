@@ -1,20 +1,25 @@
 P7-S2 author verification
 date: 2026-12-03
+note: after independent review fixes B-1/B-2/B-3/M-*
 command: python -B -m unittest discover -s product/tests -p test_s2_*.py -v
 host: author workstation (no OBS)
 
-test_exposure_doubles (test_s2_apply.ApplyTests.test_exposure_doubles) ... ok
-test_lut_disabled_or_zero_intensity_noop (test_s2_apply.ApplyTests.test_lut_disabled_or_zero_intensity_noop) ... ok
-test_neutral_rec709_is_identity (test_s2_apply.ApplyTests.test_neutral_rec709_is_identity) ... ok
-test_output_clamp_and_softclip_bounds (test_s2_apply.ApplyTests.test_output_clamp_and_softclip_bounds) ... ok
+test_cdl_negative_pow_keeps_sign (test_s2_apply.ApplyTests.test_cdl_negative_pow_keeps_sign) ... ok
+test_cdl_slope_offset_power_and_sat (test_s2_apply.ApplyTests.test_cdl_slope_offset_power_and_sat) ... ok
+test_input_gamma_gain_black_white (test_s2_apply.ApplyTests.test_input_gamma_gain_black_white) ... ok
+test_lut_enabled_blends_and_noop_paths (test_s2_apply.ApplyTests.test_lut_enabled_blends_and_noop_paths) ... ok
+test_neutral_rec709_is_identity_in_unit_cube (test_s2_apply.ApplyTests.test_neutral_rec709_is_identity_in_unit_cube) ... ok
+test_output_clamp_and_softclip_stay_in_range (test_s2_apply.ApplyTests.test_output_clamp_and_softclip_stay_in_range) ... ok
+test_pipeline_order_input_before_cdl (test_s2_apply.ApplyTests.test_pipeline_order_input_before_cdl) ... ok
+test_primary_exposure_contrast_wb_sat (test_s2_apply.ApplyTests.test_primary_exposure_contrast_wb_sat) ... ok
+test_rejects_non_finite_pixels (test_s2_apply.ApplyTests.test_rejects_non_finite_pixels) ... ok
 test_unconfirmed_bypasses_input_shaping (test_s2_apply.ApplyTests.test_unconfirmed_bypasses_input_shaping) ... ok
+test_hash_changes_with_content (test_s2_grade_state.GradeStateTests.test_hash_changes_with_content) ... ok
+test_int_float_and_neg_zero_normalize (test_s2_grade_state.GradeStateTests.test_int_float_and_neg_zero_normalize) ... ok
 test_named_keys_are_product_owned (test_s2_grade_state.GradeStateTests.test_named_keys_are_product_owned) ... ok
-test_neutral_validates_and_hashes_stable
-(test_s2_grade_state.GradeStateTests.test_neutral_validates_and_hashes_stable) ... ok
-test_rejects_bad_ranges (test_s2_grade_state.GradeStateTests.test_rejects_bad_ranges) ... ok
+test_neutral_validates_and_hashes_stable (test_s2_grade_state.GradeStateTests.test_neutral_validates_and_hashes_stable) ... ok
+test_rejects_bad_ranges_and_types (test_s2_grade_state.GradeStateTests.test_rejects_bad_ranges_and_types) ... ok
 test_rejects_extra_and_missing (test_s2_grade_state.GradeStateTests.test_rejects_extra_and_missing) ... ok
-
 ----------------------------------------------------------------------
-Ran 10 tests in 0.001s
-
+Ran 16 tests in 0.001s
 OK

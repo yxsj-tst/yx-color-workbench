@@ -16,8 +16,15 @@ def _as_pixels(rgb: Sequence[Sequence[float]]) -> list[list[float]]:
     require(len(rgb) > 0, "rgb must be non-empty")
     out: list[list[float]] = []
     for i, pixel in enumerate(rgb):
+        require(type(pixel) is list or type(pixel) is tuple, f"rgb[{i}] must be a sequence")
         require(len(pixel) == 3, f"rgb[{i}] must have 3 channels")
-        out.append([float(pixel[0]), float(pixel[1]), float(pixel[2])])
+        channels: list[float] = []
+        for j, value in enumerate(pixel):
+            require(type(value) is int or type(value) is float, f"rgb[{i}][{j}] must be a number")
+            number = float(value)
+            require(math.isfinite(number), f"rgb[{i}][{j}] must be finite")
+            channels.append(number)
+        out.append(channels)
     return out
 
 
@@ -32,6 +39,24 @@ def _pow_safe(value: float, power: float) -> float:
         # ASC CDL power is defined on the shaped signal; keep sign for negatives.
         return -((-value) ** power)
     return value**power
+
+
+def _soft_toward_hi(x: float, hi: float, soft: float) -> float:
+    """Asymptote to hi from below/above without exceeding hi."""
+    knee = hi - soft
+    if x <= knee:
+        return x
+    t = x - knee
+    return hi - soft * math.exp(-t / soft)
+
+
+def _soft_toward_lo(x: float, lo: float, soft: float) -> float:
+    """Asymptote to lo without going below lo."""
+    knee = lo + soft
+    if x >= knee:
+        return x
+    t = knee - x
+    return lo + soft * math.exp(-t / soft)
 
 
 def apply_grade_state(rgb: Sequence[Sequence[float]], state: dict) -> list[list[float]]:
@@ -92,14 +117,12 @@ def apply_grade_state(rgb: Sequence[Sequence[float]], state: dict) -> list[list[
     for pixel in pixels:
         for c in range(3):
             x = pixel[c]
-            if soft > 0.0 and x > hi:
-                # Soft knee above white toward white+soft.
-                over = x - hi
-                x = hi + soft * (1.0 - math.exp(-over / soft))
-            elif soft > 0.0 and x < lo:
-                under = lo - x
-                x = lo - soft * (1.0 - math.exp(-under / soft))
-            pixel[c] = min(hi + soft, max(lo - soft, x)) if soft > 0.0 else min(hi, max(lo, x))
+            if soft > 0.0:
+                x = _soft_toward_hi(x, hi, soft)
+                x = _soft_toward_lo(x, lo, soft)
+            x = min(hi, max(lo, x))
+            # Absolute SDR display ceiling for first release.
+            pixel[c] = min(1.0, max(0.0, x))
 
     return pixels
 
