@@ -59,6 +59,13 @@ class WriteGateTests(unittest.TestCase):
         self.assertFalse(d.allowed)
         self.assertEqual(d.reason, "disconnected")
 
+    def test_blocks_unconfirmed_target(self):
+        d = evaluate_write_gate(
+            WriteGateInput(True, False, True, True)
+        )
+        self.assertFalse(d.allowed)
+        self.assertEqual(d.reason, "target_unconfirmed")
+
     def test_blocks_unconfirmed_signal(self):
         d = evaluate_write_gate(
             WriteGateInput(True, True, False, True)
@@ -79,6 +86,10 @@ class WriteGateTests(unittest.TestCase):
         )
         self.assertFalse(d.allowed)
         self.assertEqual(d.reason, "ambiguous_target")
+
+    def test_rejects_non_bool_fields(self):
+        with self.assertRaises(TypeError):
+            WriteGateInput("no", "no", "no", "no")
 
 
 class SchemaNameTests(unittest.TestCase):

@@ -23,6 +23,16 @@ _EMPTY_STATE = "0" * 64
 _MUTATING = frozenset({"set_grade_state", "create_checkpoint"})
 
 
+def _closed_gate() -> WriteGateInput:
+    """Fail-closed default: session must inject a ready gate to mutate."""
+    return WriteGateInput(
+        connected=False,
+        target_confirmed=False,
+        signal_confirmed=False,
+        grading_stage_active=False,
+    )
+
+
 def _ready_gate() -> WriteGateInput:
     return WriteGateInput(
         connected=True,
@@ -53,7 +63,7 @@ class IsolatedCommandServer:
         self._revision = revision
         self._receipts: dict[str, dict] = {}
         self._lock = threading.Lock()
-        self._write_gate = write_gate if write_gate is not None else _ready_gate()
+        self._write_gate = write_gate if write_gate is not None else _closed_gate()
         self.mutation_count = 0
 
     def set_write_gate(self, write_gate: WriteGateInput) -> None:
@@ -170,16 +180,15 @@ class IsolatedCommandServer:
         if action not in _MUTATING:
             return response
 
-        if not gate.allowed:
-            response["reason"] = gate.reason
-            return response
-
         digest_value = request.semantic_hash(message)
         if receipt:
             if receipt["request_hash"] != digest_value:
                 return response
-            # Same scoped intent returns original receipt; never reapplies.
+            # Same scoped intent returns original receipt even if the gate later closes.
         else:
+            if not gate.allowed:
+                response["reason"] = gate.reason
+                return response
             if (
                 message["input_semantics_hash"] != self._input
                 or message["compatibility"] != request.COMPATIBILITY

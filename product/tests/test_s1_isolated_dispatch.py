@@ -29,6 +29,15 @@ def binding():
     }
 
 
+def ready_gate():
+    return WriteGateInput(
+        connected=True,
+        target_confirmed=True,
+        signal_confirmed=True,
+        grading_stage_active=True,
+    )
+
+
 class DispatchTests(unittest.TestCase):
     def setUp(self):
         self.binding = binding()
@@ -37,6 +46,7 @@ class DispatchTests(unittest.TestCase):
             input_semantics_hash="a" * 64,
             grade_state_sha256="c" * 64,
             revision=2,
+            write_gate=ready_gate(),
         )
         self.message = {
             "schema": REQUEST_SCHEMA,
@@ -126,12 +136,56 @@ class DispatchTests(unittest.TestCase):
         self.assertEqual(response["reason"], "not_grading_stage")
         self.assertEqual(self.server.inspect(), before)
 
+    def test_mutation_blocked_when_target_unconfirmed(self):
+        self.server.set_write_gate(
+            WriteGateInput(True, False, True, True)
+        )
+        before = self.server.inspect()
+        response = self.send()
+        self.assertEqual(response["outcome"], "rejected")
+        self.assertEqual(response["reason"], "target_unconfirmed")
+        self.assertEqual(self.server.inspect(), before)
+        ping = self.send(self.ping())
+        self.assertEqual(ping["write_gate"], "blocked")
+        self.assertEqual(ping["reason"], "target_unconfirmed")
+
+    def test_default_write_gate_is_fail_closed(self):
+        server = IsolatedCommandServer(
+            binding=self.binding,
+            input_semantics_hash="a" * 64,
+            grade_state_sha256="c" * 64,
+            revision=2,
+        )
+        response = result.decode(
+            server.dispatch(
+                request.encode(self.message),
+                session_can_read=True,
+                session_can_write=True,
+            )
+        )
+        self.assertEqual(response["outcome"], "rejected")
+        self.assertEqual(response["reason"], "disconnected")
+        self.assertEqual(server.inspect()["mutation_count"], 0)
+
     def test_repeated_semantics_never_reapply(self):
         original = self.send()
         retry = copy.deepcopy(self.message)
         retry["request_id"] = str(uuid.uuid4())
         repeated = self.send(retry)
         self.assertEqual(original["result"], repeated["result"])
+        self.assertEqual(self.server.inspect()["mutation_count"], 1)
+
+    def test_retry_returns_receipt_after_gate_closes(self):
+        original = self.send()
+        self.server.set_write_gate(
+            WriteGateInput(False, True, True, True)
+        )
+        retry = copy.deepcopy(self.message)
+        retry["request_id"] = str(uuid.uuid4())
+        repeated = self.send(retry)
+        self.assertEqual(repeated["outcome"], "accepted")
+        self.assertEqual(repeated["result"], original["result"])
+        self.assertEqual(repeated["request_hash"], original["request_hash"])
         self.assertEqual(self.server.inspect()["mutation_count"], 1)
 
     def test_conflict_preserves_original_receipt(self):
@@ -168,6 +222,18 @@ class DispatchTests(unittest.TestCase):
             self.assertEqual(self.send(**authority)["outcome"], "rejected")
         raw = self.server.dispatch(request.encode(self.message))
         self.assertEqual(result.decode(raw)["outcome"], "rejected")
+        self.assertEqual(self.server.inspect()["mutation_count"], 0)
+
+    def test_request_json_cannot_inject_authority(self):
+        for key in ("session_can_write", "session_can_read", "can_write"):
+            message = copy.deepcopy(self.message)
+            message[key] = True
+            with self.assertRaises(ProtocolError):
+                request.encode(message)
+            payload = copy.deepcopy(self.message)
+            payload["payload"] = dict(self.message["payload"], **{key: True})
+            with self.assertRaises(ProtocolError):
+                request.encode(payload)
         self.assertEqual(self.server.inspect()["mutation_count"], 0)
 
     def test_admission_checks_input_and_base(self):
@@ -249,6 +315,7 @@ class DispatchTests(unittest.TestCase):
             input_semantics_hash="a" * 64,
             grade_state_sha256="c" * 64,
             revision=2**63 - 1,
+            write_gate=ready_gate(),
         )
         self.message["expected_revision"] = 2**63 - 1
         self.assertEqual(self.send()["outcome"], "rejected")
@@ -262,6 +329,7 @@ class DispatchTests(unittest.TestCase):
             input_semantics_hash="a" * 64,
             grade_state_sha256=previous["grade_state_sha256"],
             revision=previous["revision"],
+            write_gate=ready_gate(),
         )
         self.assertEqual(self.send(self.query())["outcome"], "unknown")
         self.assertEqual(self.send()["outcome"], "rejected")

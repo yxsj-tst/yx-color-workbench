@@ -1,20 +1,17 @@
 # P7-S1 review 包
 
-状态：**reviewed**（独立审查见 `P7-S1-independent-review.md`；机器报告 `docs/engineering/evidence/P7-S1-review.json`）。作者自审见 `P7-S1-self-review.md`。QA 见 `P7-S1-qa.md` / `P7-S1-qa.json`。
+状态：awaiting_recheck（首次独立审查 `changes_requested`；作者已修 B-1/M-1/L-1/L-2）
 
-## 给独立审查者（已执行）
+## 给独立审查者
 
 - 原始任务：`docs/engineering/tasks/P7-S1.md`
 - 设计/授权：`docs/119-p7-implementation-approval-pack.md` §1 S1
+- 首次独立审查：`docs/engineering/tasks/P7-S1-independent-review.md`（结论 `changes_requested`；阻断 B-1）
 - 精确范围：
   - `product/yx_cwb_s1/`
   - `product/tests/test_s1_*.py`
-  - `docs/engineering/tasks/P7-S1*`
-- 实现 tip（产品三连）：`2641ad885cdb37342802ea87fce4e179eb75f0d0`
-- 审查 tip（含 main merge + UTF-8 验证修复）：`2e9e52f5c9266ee59d794950ad32f275d29ef94c`
-- S1 三连提交：`e79d118` / `14976d3` / `2641ad8`
-- 作者验证：`docs/engineering/tasks/P7-S1-verification.txt`
-- 对比命令（只看产品切片）：
+  - `docs/engineering/tasks/P7-S1*.md`
+- 对比命令：
 
 ```powershell
 git fetch origin main
@@ -23,14 +20,14 @@ git diff --name-only origin/main...HEAD
 python -B -m unittest discover -s product/tests -p "test_*.py" -v
 ```
 
-## 审查重点（结论摘要）
+## 复核重点
 
-1. AC-01…AC-04 均被测试钉住 → **pass**。
-2. 权限不来自请求 JSON；写门禁 reason 稳定 → **pass**。
-3. 重试/冲突/query 错 hash/重建服务 fail-closed → **pass**。
-4. 非目标未越界（无 OBS I/O、无真实 restore、无 UI）→ **pass**。
-5. 相对 `main`：已 merge PR #4 tip；UTF-16 验证文件已改为 UTF-8 → **pass**。
+1. B-1：`target_unconfirmed` 是否被 WriteGate + dispatch 测试钉住（变异删除分支应致失败）。
+2. M-1：门禁关闭后同 command 重试是否返回原回执且不重放。
+3. L-1：默认写门禁 fail-closed；非 bool 字段拒绝。
+4. L-2：请求 JSON 注入权限字段是否 ProtocolError。
+5. 先前 `68ea8ea`/`P7-S1-*-qa/review.json` pass 已删除，不得采信。
 
-## 产出
+## 产出要求
 
-按 `docs/engineering/templates/review.md`：角色 `independent`；结论 **reviewed**。不代替 QA 正文以外的合并授权；负责人仍须发结构化 attestation 后跑 `merge_preflight`。
+追加「## 修复复核」到 `P7-S1-independent-review.md`；结论 `pending | changes_requested | reviewed`。不代替 QA 或合并授权。

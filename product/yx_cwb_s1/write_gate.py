@@ -13,6 +13,17 @@ class WriteGateInput:
     grading_stage_active: bool
     ambiguous_target: bool = False
 
+    def __post_init__(self) -> None:
+        for name in (
+            "connected",
+            "target_confirmed",
+            "signal_confirmed",
+            "grading_stage_active",
+            "ambiguous_target",
+        ):
+            if type(getattr(self, name)) is not bool:
+                raise TypeError(f"{name} must be bool")
+
 
 @dataclass(frozen=True)
 class WriteGateDecision:
