@@ -22,7 +22,7 @@
 - P4 技术原型：**2026-12-03 有条件通过**（[F06 签收](docs/95-f06-consolidated-signoff.md)）。F01–F04 范围内有条件通过；F05 为 W1b 有条件（正式 T2 未验证通过，失败事实保留）。不等于 P2 关闭或产品发布。
 - P5：**2026-12-03 有条件通过**（路径 α；[docs/110](docs/110-p5-workbench-specification.md) §11；走查 [docs/114](docs/114-p5-walkthrough-results-2026-12-03.md)；F/备份→P6；无真实 OBS）。
 - P6：**2026-12-03 通过**（[docs/116](docs/116-p6-engineering-and-delivery-specification.md) §11；[docs/117](docs/117-delivery-backup-format-v0.md) accepted）。
-- P7：未批准；之前不写产品代码。下一步做实现批准包。
+- P7：批准包见 [docs/119](docs/119-p7-implementation-approval-pack.md)；**未签收前不写产品代码**。
 
 详见：
 
@@ -136,6 +136,7 @@
 - [预览会话头草案 v0](docs/113-preview-session-header-draft-v0.md)
 - [P6 工程与交付规格](docs/116-p6-engineering-and-delivery-specification.md)
 - [交付备份格式草案 v0](docs/117-delivery-backup-format-v0.md)
+- [P7 实现批准包](docs/119-p7-implementation-approval-pack.md)
 - [ADR 0007 预览共享纹理传输（已接受）](docs/adr/0007-preview-shared-texture-transport.md)
 
 P2 当前已有 Y′CbCr→BT.2020 scene-linear RGB 的合成向量验证记录；新增原色转换矩阵与向量只证明矩阵数学和坐标录入，不证明真实输入链路、HLG OOTF 或最终 SDR 映射。验证命令：`python -B tools/verify_working_domain.py`。

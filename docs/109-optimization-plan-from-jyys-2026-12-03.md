@@ -16,7 +16,7 @@
 | ADR 0007 | accepted（候选 A） |
 | P5 | 有条件通过（α；docs/110 §11） |
 | P6 | **通过**（116 §11；117 accepted） |
-| P7 | 未批；下一步批准包 |
+| P7 | 批准包 docs/119；待签 |
 
 ## 已落地产物
 
@@ -61,7 +61,8 @@
 1. [x] 工程与交付规格：[docs/116](116-p6-engineering-and-delivery-specification.md)
 2. [x] 交付备份格式 v0：[docs/117](117-delivery-backup-format-v0.md)
 3. [x] 负责人签收 docs/116 §11（按 118 默认）
-4. [ ] P7 实现批准包（垂直切片/验收/风险/预算）
+4. [x] P7 实现批准包：[docs/119](119-p7-implementation-approval-pack.md)
+5. [ ] 负责人签收 docs/119 §7
 
 ## 明确不做（本优化回合）
 
