@@ -1,0 +1,15 @@
+P7-UI-S1 author verification
+date_utc: 2026-12-04
+branch: codex/p7-ui-s1-workbench-shell
+pyside6: 6.8.1 (requirements-ui.txt)
+commands:
+  set YX_CWB_UI_OFFSCREEN=1
+  set QT_QPA_PLATFORM=offscreen
+  python -B -m unittest discover -s product/tests -p "test_ui_*.py" -v
+  -> Ran 6 tests OK
+  python -B -m unittest discover -s product/tests -p "test_*.py" -q
+  -> Ran 140 tests OK
+  python -B tools/ci/run_checks.py --suite portable
+  -> ci_suite=portable: passed; OBS_runtime_device_delivery=not_run
+launch_smoke: not required for AC (offscreen window tests cover shell)
+claims_denied: isolation_pass shared_texture_wired customer_install obs_runtime

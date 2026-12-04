@@ -1,0 +1,11 @@
+"""P7 UI-S1: Qt/PySide6 workbench shell (docs/110 A–E). No OBS I/O."""
+
+from .bridge import WorkbenchUiBridge
+from .protocol import ProtocolError, PYSIDE6_PACKAGE, PYSIDE6_VERSION
+
+__all__ = [
+    "ProtocolError",
+    "PYSIDE6_PACKAGE",
+    "PYSIDE6_VERSION",
+    "WorkbenchUiBridge",
+]

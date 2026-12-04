@@ -1,0 +1,49 @@
+"""UI window smoke tests. Uses offscreen Qt; never starts OBS."""
+
+from __future__ import annotations
+
+import os
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "product"))
+
+os.environ["YX_CWB_UI_OFFSCREEN"] = "1"
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from yx_cwb_s3.stages import GRADE_STAGE_ID  # noqa: E402
+from yx_cwb_ui.app import create_app, create_main_window  # noqa: E402
+from yx_cwb_ui.bridge import WorkbenchUiBridge  # noqa: E402
+
+
+class WindowSmokeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = create_app(["test_ui_window"])
+
+    def test_window_lists_nine_stages_and_switches_panel(self):
+        bridge = WorkbenchUiBridge()
+        window = create_main_window(bridge)
+        self.assertEqual(window.stage_list.count(), 9)
+        window.stage_list.setCurrentRow(GRADE_STAGE_ID)
+        window.refresh()
+        self.assertIn("OBS 调色", window.task_title.text())
+        self.assertIn("grade controls placeholder", window.task_body.text())
+        self.assertIn("isolation_pass=False", window.claims.text())
+
+    def test_shell_flags_update_footer_write_gate(self):
+        bridge = WorkbenchUiBridge()
+        window = create_main_window(bridge)
+        window.chk_connected.setChecked(True)
+        window.chk_target.setChecked(True)
+        window.chk_signal.setChecked(True)
+        window.chk_frame.setChecked(True)
+        window.stage_list.setCurrentRow(GRADE_STAGE_ID)
+        window.refresh()
+        self.assertIn("write_obs=True", window.footer.text())
+
+
+if __name__ == "__main__":
+    unittest.main()
