@@ -1,0 +1,22 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-A4-MERGED-DOCS",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-a4-merged-docs",
+  "context": "cursor-review.p7-a4-merged-docs.r20",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-A4-merged-docs-independent-review.md; HEAD 9664e87; origin/main 9b67e8e is Merge pull request #19; PR #19 MERGED; S1-S6 merge commits #5-#10 plus A1 #13, A2 #15, A3 #17, A4 #19 on main; diff README.md and P7-A4.md only; next is authorized OBS fill-in and vendor selection/purchase not done"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-A4-merged-docs-independent-review.md; no isolation_pass/OBS/G2/customer-install/vendor-selected/signed-delivery pass claim; customer install remains separately authorized; P2 device work remains open; OBS fill-in and vendor pick explicitly not done"
+    }
+  ]
+}
