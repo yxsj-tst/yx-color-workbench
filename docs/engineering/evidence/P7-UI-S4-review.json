@@ -1,0 +1,16 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-UI-S4",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-ui-s4-preview-session",
+  "context": "cursor-review.p7-ui-s4-preview-session.r29",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {"id":"AC-01","result":"pass","evidence":"P7-UI-S4-independent-review.md; open live + preview_session_wired / shared_texture_wired claims"},
+    {"id":"AC-02","result":"pass","evidence":"P7-UI-S4-independent-review.md; disconnected override + stable unavailable reasons + shell resync"},
+    {"id":"AC-03","result":"pass","evidence":"P7-UI-S4-independent-review.md; reconnect new token + retired reuse rejected"},
+    {"id":"AC-04","result":"pass","evidence":"P7-UI-S4-independent-review.md; no contracts; UI 26 / product 160 / portable pass"}
+  ]
+}

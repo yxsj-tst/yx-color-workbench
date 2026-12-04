@@ -1,0 +1,16 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-UI-S4",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-ui-s4-preview-session",
+  "context": "cursor-qa.p7-ui-s4-preview-session.q29",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {"id":"AC-01","result":"pass","evidence":"P7-UI-S4-qa.md; open live session path + claims"},
+    {"id":"AC-02","result":"pass","evidence":"P7-UI-S4-qa.md; unavailable reasons + shell sync"},
+    {"id":"AC-03","result":"pass","evidence":"P7-UI-S4-qa.md; reconnect/close/retired token"},
+    {"id":"AC-04","result":"pass","evidence":"P7-UI-S4-qa.md; no contracts; suites green"}
+  ]
+}
