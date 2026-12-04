@@ -1,6 +1,6 @@
 # P7-A2 review 包
 
-状态：awaiting_independent_review
+状态：changes_requested（independent review tip 39e8b21；见 P7-A2-independent-review.md）
 
 ## 给独立审查者
 
