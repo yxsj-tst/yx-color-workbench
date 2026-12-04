@@ -1,0 +1,10 @@
+P7-A2 author verification
+date: 2026-12-04
+note: G1 isolation run book; no OBS started
+command: python -B -m unittest discover -s product/tests -p test_a2_*.py -v
+host: author workstation (no OBS)
+
+Ran 6 tests in 0.007s
+OK
+
+full product suite: Ran 121 tests / OK
