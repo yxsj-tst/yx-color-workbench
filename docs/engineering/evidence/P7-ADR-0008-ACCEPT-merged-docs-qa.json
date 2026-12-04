@@ -1,0 +1,22 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-ADR-0008-ACCEPT-MERGED-DOCS",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-adr-0008-accept-merged-docs",
+  "context": "cursor-qa.p7-adr-0008-accept-merged-docs.q24",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-ACCEPT-merged-docs-qa.md; PR #23 MERGED at 744f5ef; task card matches"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-ACCEPT-merged-docs-qa.md; no false pass claims; portable OBS_runtime_device_delivery=not_run"
+    }
+  ]
+}
