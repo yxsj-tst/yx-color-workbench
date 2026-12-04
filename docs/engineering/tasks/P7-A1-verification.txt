@@ -1,9 +1,10 @@
 ﻿P7-A1 author verification
 date: 2026-12-04
+note: after independent review fixes B-01..B-07 + R-01
 command: python -B -m unittest discover -s product/tests -p test_a1_*.py -v
 host: author workstation (no OBS)
 
-Ran 10 tests in 0.016s
+Ran 12 tests in 0.021s
 OK
 
-full product suite: Ran 113 tests / OK
+full product suite: Ran 115 tests / OK

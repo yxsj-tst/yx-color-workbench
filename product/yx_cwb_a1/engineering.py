@@ -18,12 +18,13 @@ def scan_forbidden_paths(paths: list[str]) -> list[str]:
     hits: list[str] = []
     for raw in paths:
         text = _norm(as_str(raw, label="path"))
+        folded = text.lower()
         for prefix in FORBIDDEN_TREE_PREFIXES:
-            if text == prefix.rstrip("/") or text.startswith(prefix):
+            needle = prefix.lower()
+            if folded == needle.rstrip("/") or folded.startswith(needle):
                 hits.append(text)
                 break
     return sorted(set(hits))
-
 
 def build_product_inventory(repo_root: Path) -> dict[str, str]:
     require(isinstance(repo_root, Path), "repo_root must be Path")
