@@ -74,9 +74,12 @@ class RestoreSession:
         self.committed_grades = None
         return {"allowed": True, "reason": "restore_point_taken"}
 
-    def simulate_crash_during_apply(self) -> None:
-        """Leave session half-written: applying True, current not yet swapped."""
+    def simulate_crash_during_apply(self, *, dirty_current: bool = False) -> None:
+        """Leave session half-written: applying True, committed stays None."""
         require(self.applying and self.restore_point is not None, "no restore in progress")
+        if dirty_current and self._pending_grades is not None:
+            # Model a torn write that reached current before process death.
+            self.current_grades = copy.deepcopy(self._pending_grades)
         # Intentionally do not clear applying; committed stays None.
 
     def reopen_after_crash(self) -> dict:

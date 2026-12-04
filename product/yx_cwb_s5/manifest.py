@@ -90,17 +90,16 @@ def validate_manifest(raw: dict) -> dict:
     return raw
 
 
+# Local reader approval table only. Package-embedded migrations never self-authorize.
+APPROVED_MIGRATIONS: frozenset[tuple[int, int]] = frozenset()
+
+
 def schema_supported(manifest: dict) -> bool:
     schemas = manifest["schema_versions"]
-    migrations = manifest["compat"]["migrations"]
-    if schemas["grade_state"] > SUPPORTED_GRADE_STATE_SCHEMA or schemas["binding"] > SUPPORTED_BINDING_SCHEMA:
-        return any(
-            isinstance(item, dict)
-            and item.get("from_grade_state") == schemas["grade_state"]
-            and item.get("to_grade_state") == SUPPORTED_GRADE_STATE_SCHEMA
-            for item in migrations
-        ) and schemas["binding"] <= SUPPORTED_BINDING_SCHEMA
-    return (
-        schemas["grade_state"] == SUPPORTED_GRADE_STATE_SCHEMA
-        and schemas["binding"] == SUPPORTED_BINDING_SCHEMA
-    )
+    grade = schemas["grade_state"]
+    binding = schemas["binding"]
+    if grade == SUPPORTED_GRADE_STATE_SCHEMA and binding == SUPPORTED_BINDING_SCHEMA:
+        return True
+    if binding != SUPPORTED_BINDING_SCHEMA:
+        return False
+    return (grade, SUPPORTED_GRADE_STATE_SCHEMA) in APPROVED_MIGRATIONS
