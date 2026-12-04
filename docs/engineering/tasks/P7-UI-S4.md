@@ -1,6 +1,6 @@
 # P7-UI-S4 预览会话接到 C 区域（S4 consumer，无共享纹理）
 
-状态：ready_to_merge
+状态：merged
 
 - 用户/问题与可观察目标：把 UI C 区预览占位接到 S4 `PreviewSessionConsumer` 会话态（open/reconnect/heartbeat/availability），可测展示 token/status/reason；仍不接真实共享纹理/GPU。
 - 范围与非目标：
@@ -18,9 +18,9 @@
 - AC-03：Reconnect 换新 token；Close 后 unbound 且可再开。
 - AC-04：无 `contracts/`；UI 与全产品测试绿。
 - 依赖与待拍板项：下一刀共享纹理/真机预览或 OBS E2E（另授权）。
-- 分支/Issue/PR：`codex/p7-ui-s4-preview-session`
+- 分支/Issue/PR：`codex/p7-ui-s4-preview-session` · https://github.com/yxsj-tst/yx-color-workbench/pull/29
 - 作者测试与原始输出：`docs/engineering/tasks/P7-UI-S4-verification.txt`（UI **26** OK；全产品 **160** OK；portable exit 0；含 Bugbot 三项修复）
 - 独立review：reviewed（P7-UI-S4-independent-review.md；evidence P7-UI-S4-review.json；cursor-review.p7-ui-s4-preview-session.r29；tip `0497bd9`；open_findings=0）。
 - QA记录/版本/结论：QA pass（P7-UI-S4-qa.md；evidence P7-UI-S4-qa.json；cursor-qa.p7-ui-s4-preview-session.q29；UI **26** / 全产品 **160** OK；open_findings=0）。
-- 合并/发布授权：pending（待 PR 签收 + merge-preflight）
+- 合并/发布授权：已合并 PR #29 → `main`（`2b0b06d`，2026-12-04）；不构成共享纹理/OBS runtime/isolation_pass
 - 未验证项与交接：无共享纹理；无 GPU；F01–F05 仍 not_run。
