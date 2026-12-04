@@ -17,9 +17,9 @@
 - AC-03：写门禁允许时仍不能 OBS commit；claims 保持假。
 - AC-04：无 `contracts/`；全产品单测绿。
 - 依赖与待拍板项：后续接 S1 绑定写路径 / S4 预览。
-- 分支/Issue/PR：`codex/p7-ui-s2-grade-controls`
+- 分支/Issue/PR：`codex/p7-ui-s2-grade-controls` · https://github.com/yxsj-tst/yx-color-workbench/pull/27
 - 作者测试与原始输出：`docs/engineering/tasks/P7-UI-S2-verification.txt`（UI **11** OK；全产品 **145** OK；portable pass）
-- 独立review：pending
-- QA记录/版本/结论：pending
+- 独立review：reviewed（`P7-UI-S2-independent-review.md`；evidence `P7-UI-S2-review.json`；`cursor-review.p7-ui-s2-grade-controls.r27`；tip `d706392`；`open_findings=0`）。
+- QA记录/版本/结论：QA pass（`P7-UI-S2-qa.md`；evidence `P7-UI-S2-qa.json`；`cursor-qa.p7-ui-s2-grade-controls.q27`；145 OK；`open_findings=0`）。
 - 合并/发布授权：pending
 - 未验证项与交接：无 OBS 提交；F01–F05 仍 not_run；无共享纹理。
