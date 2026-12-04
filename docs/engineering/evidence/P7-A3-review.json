@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-A3",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-a3-engineering-ready-export",
+  "context": "cursor-review.p7-a3-engineering-ready-export.r17",
+  "independence": "independent",
+  "decision": "changes_requested",
+  "open_findings": 1,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-A3-independent-review.md; healthy export engineering_ready + all not_run + flags false; M1/M2 killed; tip 15f3396"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-A3-independent-review.md; CI false and forbidden path block export; M3 killed; tip 15f3396"
+    },
+    {
+      "id": "AC-03",
+      "result": "fail",
+      "evidence": "P7-A3-independent-review.md; B-01 ACCEPTANCE_PACKAGES drop yx_cwb_a2 survives (M5); tip 15f3396"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-A3-independent-review.md; write refuses isolation_pass=true (M4 killed); tip 15f3396; R-01 customer_install write unpinned"
+    }
+  ]
+}

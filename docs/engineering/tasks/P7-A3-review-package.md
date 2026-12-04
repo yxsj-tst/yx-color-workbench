@@ -1,6 +1,6 @@
 # P7-A3 review 包
 
-状态：awaiting_independent_review
+状态：changes_requested（首次独立审查；见 `P7-A3-independent-review.md`）
 
 ## 给独立审查者
 
