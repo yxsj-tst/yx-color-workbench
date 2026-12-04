@@ -1,0 +1,17 @@
+P7-S5 author verification
+date: 2026-12-04
+command: python -B -m unittest discover -s product/tests -p test_s5_*.py -v
+host: author workstation (no OBS/UI)
+
+test_blocks_create_while_streaming (test_s5_backup.BuildTests.test_blocks_create_while_streaming) ... ok
+test_build_layout_and_sidecar (test_s5_backup.BuildTests.test_build_layout_and_sidecar) ... ok
+test_b03_streaming_blocks_restore (test_s5_backup.RestoreGateTests.test_b03_streaming_blocks_restore) ... ok
+test_b04_missing_source_rejected (test_s5_backup.RestoreGateTests.test_b04_missing_source_rejected) ... ok
+test_b06_crash_returns_to_restore_point (test_s5_backup.RestoreGateTests.test_b06_crash_returns_to_restore_point) ... ok
+test_external_hash_mismatch (test_s5_backup.SidecarTests.test_external_hash_mismatch) ... ok
+test_b01_missing_required_resource (test_s5_backup.VerifyNegativeTests.test_b01_missing_required_resource) ... ok
+test_b02_tampered_grade (test_s5_backup.VerifyNegativeTests.test_b02_tampered_grade) ... ok
+test_b05_future_schema_without_migration (test_s5_backup.VerifyNegativeTests.test_b05_future_schema_without_migration) ... ok
+----------------------------------------------------------------------
+Ran 9 tests in 0.004s
+OK
