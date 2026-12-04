@@ -78,3 +78,41 @@ M4b/M4c/M4d/M4e 的变异副本探针（source 仍是包里的 `source-1` 时）
   - 并发未测（本模块没有锁）；
   - 没有签名。双层哈希是校验和，更新外置哈希和包内 integrity 后，改过的正文会变成另一个自洽包。这与 docs/117 的草案一致，不单列缺陷。
 - 结论：**changes_requested**（2 个 Blocker：B-01 是跨设备身份未钉住的假绿，产品四元组与 AC 一致；B-02 是包内 migrations 自证导致未来 schema 被校验通过并提交）。规定变异里，外置哈希、缺 required、推流放行、整段删掉设备清单、崩溃后提交新 grade，都已被杀死。本 review 为独立审查记录，**不代替 QA 与合并/发布授权**。
+
+## 修复复核
+
+- 对象：`git rev-parse HEAD` = `fc47e8e39d534905b62a39af133daeffd20c934b`（`fc47e8e`，晚于首次审查 tip `353b59b`）。分支 `codex/p7-s5-delivery-backup`。该提交改 `manifest.py`（本地空的 `APPROVED_MIGRATIONS`，不再读包内 `migrations`）、`restore.py`（`simulate_crash_during_apply(dirty_current=True)` 把 pending 写入 current）和 `test_s5_backup.py`。身份四元组的比较代码没有改。相对 `origin/main...HEAD` 仍无 `contracts/`。审查者非作者；变异在 `%TEMP%\s5re-base` / `%TEMP%\s5re-work`（复制 `product/`）。结束时仓库内 `product/yx_cwb_s5` 六个文件的 SHA-256 与开始时一致。未改产品代码，未 commit / push / merge，未写 evidence JSON。
+- 命令：`python -B -m unittest discover -s product/tests -p "test_s5_*.py" -v` → **Ran 12 tests in 0.006s / OK**（仓库内与临时副本基线一致）。作者日志也是 12 OK，该日志不是本复核证据。
+- 新测试钉的是上次缺口，不是空断言：
+  1. `test_b04_identity_tuple_mismatches_rejected` 在 source 仍为 `source-1` 时分别换 `install_id`、`obs_context_id`、`filter_instance_id`，并保留原来的缺 source。每一例都要求 `device_mismatch` 且 `restore_point` 为空。
+  2. `test_b05_package_migrations_cannot_self_authorize` 构建 schema 9 + 包内 `{from_grade_state:9,to_grade_state:0}`：`verify` 为 `future_schema`，`begin_restore` 不建恢复点。
+  3. `test_b03_streaming_and_recording_block_restore` 对 `streaming=True` 与 `recording=True` 都要求拒绝且无恢复点。
+  4. `test_required_resource_content_hash` 换掉 LUT 字节并重写 integrity 与外置哈希，要求 `resource_hash_mismatch`。
+  5. `test_b06_crash_returns_to_restore_point` 用 `dirty_current=True`，先看到 current revision 3，重开后返回值和 `session.current_grades` 都回到 1。
+  6. `test_begin_restore_rejects_bad_sidecar_without_restore_point` 要求 `external_hash_mismatch` 且无恢复点。
+
+未变异副本探针：schema 9 + 包内自证迁移时 `verify` 为 `future_schema`，`begin_restore` 为 `allowed=False` / `future_schema` / `restore_point=None`。精确 schema 0 仍为 `ok`。
+
+### 变异（临时副本，改完即还原）
+
+| 状态 | 变异 | 测试结果 |
+|---|---|---|
+| 被杀死 | **M4b** 只比较 `source_uuid` | `test_b04_identity_tuple_mismatches_rejected`（`other-install` 被放行） |
+| 被杀死 | **M4c** 去掉 `install_id` | 同上，`other-install` |
+| 被杀死 | **M4d** 去掉 `obs_context_id` | 同上，`other-ctx` |
+| 被杀死 | **M4e** 去掉 `filter_instance_id` | 同上，`other-filter` |
+| 被杀死 | **M9** 恢复门禁不看录制 | `test_b03_streaming_and_recording_block_restore` |
+| 被杀死 | **M10** 去掉资源内容哈希 | `test_required_resource_content_hash` |
+| 被杀死 | **M5b** 重开时不从恢复点拷回 | `test_b06_crash_returns_to_restore_point`（revision 3 != 1） |
+| 被杀死 | **M13** 校验失败分支永不进入 | 坏 sidecar 用例报错；自证迁移的 `begin_restore` 也不再干净拒绝 |
+| 被杀死 | **Mself** 再次用包内 `migrations` 授权 schema 9 | `test_b05_package_migrations_cannot_self_authorize` |
+
+- **B-01 关闭。** M4b、M4c、M4d、M4e 被杀死。source 不变时，install、context、filter 任一不在本机清单都会拒绝，并且不建恢复点。四元组实现未改。
+- **B-02 关闭。** 未变异探针拒绝自证迁移且不建恢复点。把 `schema_supported` 改回信任包内 `migrations`（Mself）被新用例杀死。本地批准表是空的 `APPROVED_MIGRATIONS`。
+- **R-01 关闭。** M9 被杀死。录制中恢复与推流中恢复一样被挡住。
+- **R-02 关闭。** M10 被杀死。required 资源的内容哈希不再只靠「文件缺失」那一条。
+- **R-03 关闭。** M5b 被杀死。半写入落到 current 之后，重开会回到恢复点，并且 `session.current_grades` 被断言。
+- **R-04 关闭。** M13 被杀死。坏 sidecar 的恢复入口拒绝且不建恢复点。
+- **R-05..R-09 仍在，不阻断。** `source_missing` 仍不可达；`includes_service_notes=true` 仍能通过清单校验；提交后 `abort_restore` 仍可撤销；读取侧仍无路径黑名单。这些不在本次关闭条件里。
+- 无新增 blocker。
+- 结论：**reviewed**（B-01、B-02 关闭；R-01、R-02、R-03、R-04 关闭）。本段是对 `fc47e8e` 的独立修复复核，**不代替 QA，也不构成合并或发布授权**。

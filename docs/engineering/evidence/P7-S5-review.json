@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-S5",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-s5.delivery-backup",
+  "context": "cursor-review.p7-s5.e76b6e94",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-S5-independent-review.md; .yxcb ZIP layout + external sha256; tip fc47e8e"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-S5-independent-review.md; B01 missing required, B02 tampered grade, B05 future schema; package migrations cannot self-authorize; resource content hash"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-S5-independent-review.md; streaming/recording block; install/context/filter/source tuple device_mismatch without restore point"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-S5-independent-review.md; restore point then dirty-crash rollback to current_grades revision; bad sidecar begin_restore rejects"
+    }
+  ]
+}
