@@ -18,9 +18,9 @@
 - AC-03：C 区可绑定 crossproc 像素；claims crossproc 随探针、obs_producer/wired 保持 false（除非另有 live OBS 证据）。
 - AC-04：OBS 模块可编译；隔离 runner 诚实记录 not_run/pass；无 `contracts/`。
 - 依赖与待拍板项：下一刀修复 portable OBS 模块加载并做 UI live 消费后才可标 `shared_texture_wired`。
-- 分支/Issue/PR：`codex/p7-ui-s6-obs-texture-producer`（PR 待开）
-- 作者测试与原始输出：见 `P7-UI-S6-verification.txt`
-- 独立review：待办
+- 分支/Issue/PR：`codex/p7-ui-s6-obs-texture-producer` · https://github.com/yxsj-tst/yx-color-workbench/pull/33 · tip `ffb0825`
+- 作者测试与原始输出：见 `P7-UI-S6-verification.txt`（产品 **175** OK；crossproc pass；OBS not_run）
+- 独立review：待办（不伪造第二审查者）
 - QA记录/版本/结论：待办
-- 合并/发布授权：未授权
+- 合并/发布授权：未授权；作者完成后保持待审，不自动合并
 - 未验证项与交接：OBS 隔离 `module_ready=false`（not_run）；F01–F05 仍 not_run；`isolation_pass` 仍 false。
