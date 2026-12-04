@@ -69,3 +69,25 @@
   - 未查询远端 CI；工程报告中的 CI 布尔值由测试注入，不构成本审查的 CI 绿证；
   - 未改 A1/A2 裁决语义；A3 只编排 A1 工程门禁 + A2 `not_run` 导出。
 - 结论：**changes_requested**（1 个 Blocker。B-01 是 AC-03 验收包清单假绿；产品未变异时常量含 a2。规定变异里，硬编码 isolation 授权、跳过 `mark_all_not_run`、去掉 `engineering_ready` 校验、允许写入 `isolation_pass=True`，都已被杀死。去掉 a2 包清单一项存活）。本 review 为独立审查记录，**不代替 QA 与合并/发布授权**。未跑隔离 OBS，未签客户安装。
+
+## 修复复核
+
+- 对象：`git rev-parse HEAD` / PR #17 head = `eb5e695b42e78430be58848085876f43ea9e1d7c`（`eb5e695`，晚于首次审查 tip `15f3396`，含审查提交 `6c5bfc2` + 钉测 `eb5e695`）。分支 `codex/p7-a3-engineering-ready-export`。钉测提交只改 `product/tests/test_a3_export.py`、任务卡与作者日志；**未改** `product/yx_cwb_a3`。`product/yx_cwb_a3` 五文件 SHA-256 与首次审查相同。`test_a3_export.py` 现为 `01FA0F7D7C32F96FCE2D55694272CE1996C6F03641F6D090953DDB182A85BBBC`。相对 tip 无 `contracts/` 产品改动。审查上下文仍为 `cursor-review.p7-a3-engineering-ready-export.r17`；作者上下文 `cursor-author.p7-a3-engineering-ready-export`。审查者非作者；变异在 `%TEMP%\a3mut-rereview`（复制 `product/`，每项从干净副本重做）。未改产品代码；未做 QA/合并授权。
+- 命令：`python -B -m unittest discover -s product/tests -p "test_a3_*.py" -v` → **Ran 8 tests in 0.034s / OK**（仓库内与临时副本基线一致）。作者日志亦为 8 OK；该日志不是本复核证据。未跑全产品套件。
+- 新测试钉的是上次缺口：
+  1. `test_acceptance_packages_exact_tuple`：`ACCEPTANCE_PACKAGES == ("yx_cwb_a1", "yx_cwb_a2", "yx_cwb_a3")`。
+  2. `test_healthy_repo_exports_engineering_ready`：报告 `acceptance_packages` 与 inventory 前缀均硬编码覆盖 a1/a2/a3（不跟可变常量循环）。
+  3. `test_write_refuses_customer_install_flag`：篡改 `customer_install_authorized=True` 必须 `ProtocolError`。
+
+### 变异（临时副本，改完即还原）
+
+| 状态 | 变异 | 测试结果 |
+|---|---|---|
+| 被杀死 | **M5** `ACCEPTANCE_PACKAGES` 去掉 `yx_cwb_a2` | `test_acceptance_packages_exact_tuple` + `test_healthy_repo_exports_engineering_ready`（2 FAIL） |
+| 被杀死 | **M6** 删掉 `write_*` 的 `customer_install_authorized` 拒绝 | `test_write_refuses_customer_install_flag`（ProtocolError not raised） |
+
+- **B-01 关闭。** M5 被杀死。a1/a2/a3 精确元组与 inventory 覆盖已钉。
+- **R-01 关闭。** M6 被杀死。客户安装写入拒绝已钉。
+- **R-02 仍在，不阻断。** README/任务卡仍写客户安装另授权；作者日志仍是作者自述。
+- 无新增 blocker。未发明新审查范围。
+- 结论：**reviewed**（B-01 与 R-01 关闭；`open_findings=0`）。本段是对 `eb5e695` 的独立修复复核，**不代替 QA，也不构成合并或发布授权**。未跑隔离 OBS，未签客户安装。
