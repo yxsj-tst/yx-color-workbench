@@ -29,6 +29,7 @@ class GradeControlsPanel(QWidget):
     cdl_saturation_changed = Signal(float)
     lut_changed = Signal(bool, float)
     reset_requested = Signal()
+    commit_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -72,6 +73,9 @@ class GradeControlsPanel(QWidget):
         self.reset_btn = QPushButton("Reset to neutral grade_state")
         self.reset_btn.setObjectName("btnGradeReset")
         layout.addWidget(self.reset_btn)
+        self.commit_btn = QPushButton("Submit to S1 write path (no OBS runtime)")
+        self.commit_btn.setObjectName("btnGradeCommit")
+        layout.addWidget(self.commit_btn)
 
         self.obs_note = QLabel()
         self.obs_note.setObjectName("gradeObsNote")
@@ -86,6 +90,7 @@ class GradeControlsPanel(QWidget):
         self.lut_enabled.toggled.connect(self._emit_lut)
         self.lut_intensity.valueChanged.connect(self._emit_lut_intensity)
         self.reset_btn.clicked.connect(self.reset_requested.emit)
+        self.commit_btn.clicked.connect(self.commit_requested.emit)
 
     def _emit_primary(self, key: str, value: float) -> None:
         if self._syncing:
@@ -127,6 +132,7 @@ class GradeControlsPanel(QWidget):
                 self.lut_enabled,
                 self.lut_intensity,
                 self.reset_btn,
+                self.commit_btn,
             ):
                 widget.setEnabled(editable)
             self.status.setText(
@@ -137,9 +143,10 @@ class GradeControlsPanel(QWidget):
                 f"revision={state['revision']} content_hash={grade_vm['content_hash']}"
             )
             self.obs_note.setText(
-                "OBS commit: not wired in UI-S2; "
+                "S1 submit path: "
                 f"write_gate={grade_vm['obs_commit_allowed']}; "
-                f"obs_committed={grade_vm['obs_committed']}"
+                f"accepted={grade_vm['obs_committed']}; "
+                f"reason={grade_vm['obs_commit_reason']}"
             )
             self.setVisible(editable)
         finally:

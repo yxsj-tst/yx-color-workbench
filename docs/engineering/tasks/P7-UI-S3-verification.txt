@@ -1,0 +1,12 @@
+﻿P7-UI-S3 author verification
+date_utc: 2026-12-04
+branch: codex/p7-ui-s3-write-path
+commands:
+  YX_CWB_UI_OFFSCREEN=1 QT_QPA_PLATFORM=offscreen
+  python -B -m unittest discover -s product/tests -p "test_ui_*.py" -q
+  -> Ran 13 tests OK
+  python -B -m unittest discover -s product/tests -p "test_*.py" -q
+  -> Ran 147 tests OK
+  python -B tools/ci/run_checks.py --suite portable
+  -> passed; OBS_runtime_device_delivery=not_run
+claims_denied: isolation_pass customer_install shared_texture obs_connected_runtime

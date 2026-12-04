@@ -1,0 +1,16 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-UI-S3",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-ui-s3-write-path",
+  "context": "cursor-review.p7-ui-s3-write-path.r28",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {"id":"AC-01","result":"pass","evidence":"P7-UI-S3-independent-review.md; grade-stage submit ok, disconnected rejected"},
+    {"id":"AC-02","result":"pass","evidence":"P7-UI-S3-independent-review.md; request/result + write_gate path in s1_path/bridge"},
+    {"id":"AC-03","result":"pass","evidence":"P7-UI-S3-independent-review.md; runtime/customer/isolation claims remain false"},
+    {"id":"AC-04","result":"pass","evidence":"P7-UI-S3-independent-review.md; no contracts; test suites pass"}
+  ]
+}
