@@ -119,5 +119,5 @@
 
 - [章程](01-project-charter.md) · [Gate](03-planning-gates.md)  
 - [P5](110-p5-workbench-specification.md) · [P6](116-p6-engineering-and-delivery-specification.md)  
-- [预览 ADR 0007](adr/0007-preview-shared-texture-transport.md) · [会话头](113-preview-session-header-draft-v0.md)  
+- [预览 ADR 0007](adr/0007-preview-shared-texture-transport.md) · [会话头](113-preview-session-header-draft-v0.md) · [UI 栈 ADR 0008（proposed）](adr/0008-workbench-ui-toolkit.md)  
 - [备份格式](117-delivery-backup-format-v0.md) · [JYYS 减法](108-p5-mvp-vs-jyys-diff.md)  
