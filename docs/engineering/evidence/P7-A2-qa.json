@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-A2",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-a2-isolation-run-pack",
+  "context": "cursor-qa.p7-a2-isolation-run-pack.q15",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-A2-qa.md AC-01; PROCEDURE_IDS==FUNCTIONAL_IDS F01-F05; requires_obs true; titles match A1; product tip 949b11a unchanged vs c5db70b"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-A2-qa.md AC-02; unauthorized pass ProtocolError; missing binding_id and empty negative_codes rejected; A2 7 OK"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-A2-qa.md AC-03; mark_all_not_run exports engineering_ready isolation_pass=false; begin() required even when results full"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-A2-qa.md AC-04; authorized full pass can isolation_pass; customer_install_authorized false; portable OBS_runtime_device_delivery=not_run; full suite 122 OK"
+    }
+  ]
+}
