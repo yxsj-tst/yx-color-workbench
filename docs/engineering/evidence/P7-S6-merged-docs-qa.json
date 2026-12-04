@@ -1,0 +1,22 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-S6-MERGED-DOCS",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-s6-merged-docs",
+  "context": "cursor-qa.p7-s6-merged-docs.q11",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-S6-merged-docs-qa.md AC-01; origin/main 2902c73 Merge pull request #10; gh pr view 10 MERGED; S1-S6 are merge commits #5-#10; README next step is docs/119 section 2, not done"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-S6-merged-docs-qa.md AC-02; customer install still separately authorized; P2 device work still open; text denies G2 and customer-install pass; portable ends OBS_runtime_device_delivery=not_run"
+    }
+  ]
+}
