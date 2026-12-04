@@ -1,6 +1,6 @@
 # P7-UI-S6 跨进程 DXGI + OBS 共享纹理产端探针
 
-状态：in_progress（作者完成；待独立 review / QA）
+状态：in_progress（独立 review changes_requested；QA 待办）
 
 - 用户/问题与可观察目标：在 UI-S5 门禁之上落地跨进程 CWBP+DXGI 共享句柄通路，并提供 OBS 模块探针源码/构建；C 区可消费跨进程像素。OBS 隔离实机加载本刀未跑通，不得标 `shared_texture_wired` / `obs_producer` live。
 - 范围与非目标：
@@ -18,9 +18,9 @@
 - AC-03：C 区可绑定 crossproc 像素；claims crossproc 随探针、obs_producer/wired 保持 false（除非另有 live OBS 证据）。
 - AC-04：OBS 模块可编译；隔离 runner 诚实记录 not_run/pass；无 `contracts/`。
 - 依赖与待拍板项：下一刀修复 portable OBS 模块加载并做 UI live 消费后才可标 `shared_texture_wired`。
-- 分支/Issue/PR：`codex/p7-ui-s6-obs-texture-producer` · https://github.com/yxsj-tst/yx-color-workbench/pull/33 · tip `ffb0825`
+- 分支/Issue/PR：`codex/p7-ui-s6-obs-texture-producer` · https://github.com/yxsj-tst/yx-color-workbench/pull/33 · 审查对象 tip `10c260e`
 - 作者测试与原始输出：见 `P7-UI-S6-verification.txt`（产品 **175** OK；crossproc pass；OBS not_run）
-- 独立review：待办（不伪造第二审查者）
+- 独立review：changes_requested（P7-UI-S6-independent-review.md；evidence P7-UI-S6-review.json；cursor-review.p7-ui-s6-obs-texture-producer.r33；作者 tip `10c260e`；open_findings=1，B-01 CWBP flags bit1）。不构成 OBS 产端 / shared_texture_wired / isolation_pass
 - QA记录/版本/结论：待办
 - 合并/发布授权：未授权；作者完成后保持待审，不自动合并
 - 未验证项与交接：OBS 隔离 `module_ready=false`（not_run）；F01–F05 仍 not_run；`isolation_pass` 仍 false。
