@@ -21,6 +21,15 @@ from yx_cwb_a3.packages import ACCEPTANCE_PACKAGES  # noqa: E402
 from yx_cwb_a3.protocol import ProtocolError  # noqa: E402
 
 
+class PackageCatalogTests(unittest.TestCase):
+    def test_acceptance_packages_exact_tuple(self):
+        # B-01: pin exact membership so dropping yx_cwb_a2 cannot stay green.
+        self.assertEqual(
+            ACCEPTANCE_PACKAGES,
+            ("yx_cwb_a1", "yx_cwb_a2", "yx_cwb_a3"),
+        )
+
+
 class ExportTests(unittest.TestCase):
     def test_healthy_repo_exports_engineering_ready(self):
         report = export_engineering_ready(
@@ -38,9 +47,14 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(set(report["functional"]), FUNCTIONAL_IDS)
         for row in report["functional"].values():
             self.assertEqual(row["result"], "not_run")
-        for package in ACCEPTANCE_PACKAGES:
+        self.assertEqual(
+            report["acceptance_packages"],
+            ["yx_cwb_a1", "yx_cwb_a2", "yx_cwb_a3"],
+        )
+        for package in ("yx_cwb_a1", "yx_cwb_a2", "yx_cwb_a3"):
             self.assertTrue(
-                any(path.startswith(f"product/{package}/") for path in report["acceptance_inventory"])
+                any(path.startswith(f"product/{package}/") for path in report["acceptance_inventory"]),
+                msg=f"missing inventory coverage for {package}",
             )
 
     def test_ci_fail_blocks_export(self):
@@ -88,6 +102,22 @@ class ExportTests(unittest.TestCase):
         bad["isolation_pass"] = True
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "bad.json"
+            with self.assertRaises(ProtocolError):
+                write_engineering_ready_report(path, bad)
+
+    def test_write_refuses_customer_install_flag(self):
+        # R-01: pin customer-install write refusal (M6).
+        report = export_engineering_ready(
+            repo_root=ROOT,
+            release_sha="162ce32",
+            tracked_paths=["README.md"],
+            portable_ci_ok=True,
+            windows_ci_ok=True,
+        )
+        bad = dict(report)
+        bad["customer_install_authorized"] = True
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad-install.json"
             with self.assertRaises(ProtocolError):
                 write_engineering_ready_report(path, bad)
 
