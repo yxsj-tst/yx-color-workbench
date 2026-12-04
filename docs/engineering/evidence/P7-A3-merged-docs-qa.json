@@ -1,0 +1,22 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-A3-MERGED-DOCS",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-a3-merged-docs",
+  "context": "cursor-qa.p7-a3-merged-docs.q18",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-A3-merged-docs-qa.md AC-01; origin/main 492e94f Merge pull request #17; gh pr view 17 MERGED; S1-S6 are merge commits #5-#10, A1 is #13, A2 is #15, A3 is #17; README next step is authorized isolation OBS fill-in, not done"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-A3-merged-docs-qa.md AC-02; customer install still separately authorized; P2 device work still open; text denies isolation_pass, G2, and customer-install pass; portable ends OBS_runtime_device_delivery=not_run"
+    }
+  ]
+}
