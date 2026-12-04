@@ -16,7 +16,7 @@
 - AC-03：README/任务卡不写 `isolation_pass` 已通过；写明阻塞在 UI/E2E。
 - AC-04：不授权客户安装；不改 `contracts/`。
 - 依赖与待拍板项：Qt UI 与滤镜级 E2E 另刀后才能冲击 F01–F05 pass；签名/客户安装仍另授权。
-- 分支/Issue/PR：`codex/p7-a2-obs-fill-authorized`
+- 分支/Issue/PR：`codex/p7-a2-obs-fill-authorized` · https://github.com/yxsj-tst/yx-color-workbench/pull/25
 - 作者测试与原始输出：`docs/engineering/tasks/P7-A2-OBS-FILL-verification.txt`（宿主 OBS 30.1.2；`engineering_ready`；`isolation_pass=false`；全产品 **134** OK）
 - 独立review：pending
 - QA记录/版本/结论：pending

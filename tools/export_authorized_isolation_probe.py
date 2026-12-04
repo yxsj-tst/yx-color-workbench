@@ -61,8 +61,9 @@ def build_report(
     not_run_reason: str,
     portable_ci_ok: bool,
     windows_ci_ok: bool,
+    release_sha: str | None = None,
 ) -> dict:
-    release_sha = _git_sha()
+    release_sha = release_sha or _git_sha()
     host = _probe_obs(obs_exe)
     obs_version = "30.1.2"
     if "30.1.2" not in host["version_line"]:
@@ -139,12 +140,18 @@ def main() -> int:
     p.add_argument("--not-run-reason", default=DEFAULT_REASON)
     p.add_argument("--portable-ci-ok", action="store_true")
     p.add_argument("--windows-ci-ok", action="store_true")
+    p.add_argument(
+        "--release-sha",
+        default=None,
+        help="Pin release_sha (default: current HEAD). Use feature tip to avoid evidence self-hash churn.",
+    )
     args = p.parse_args()
     report = build_report(
         obs_exe=args.obs_exe,
         not_run_reason=args.not_run_reason,
         portable_ci_ok=args.portable_ci_ok,
         windows_ci_ok=args.windows_ci_ok,
+        release_sha=args.release_sha,
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(
