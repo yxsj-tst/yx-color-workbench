@@ -30,8 +30,10 @@ class WindowSmokeTests(unittest.TestCase):
         window.stage_list.setCurrentRow(GRADE_STAGE_ID)
         window.refresh()
         self.assertIn("OBS 调色", window.task_title.text())
-        self.assertIn("grade controls placeholder", window.task_body.text())
+        self.assertFalse(window.grade_panel.isHidden())
+        self.assertIn("S2 grade_state", window.task_body.text())
         self.assertIn("isolation_pass=False", window.claims.text())
+        self.assertIn("obs_grade_commit_wired=False", window.claims.text())
 
     def test_shell_flags_update_footer_write_gate(self):
         bridge = WorkbenchUiBridge()
@@ -43,6 +45,18 @@ class WindowSmokeTests(unittest.TestCase):
         window.stage_list.setCurrentRow(GRADE_STAGE_ID)
         window.refresh()
         self.assertIn("write_obs=True", window.footer.text())
+
+    def test_grade_spin_updates_hash_via_bridge(self):
+        bridge = WorkbenchUiBridge()
+        window = create_main_window(bridge)
+        window.stage_list.setCurrentRow(GRADE_STAGE_ID)
+        window.refresh()
+        before = bridge.grade_snapshot()["content_hash"]
+        window.grade_panel.exposure.setValue(0.5)
+        after = bridge.grade_snapshot()
+        self.assertEqual(after["state"]["primary"]["exposure_ev"], 0.5)
+        self.assertNotEqual(after["content_hash"], before)
+        self.assertIn(after["content_hash"][:12], window.footer.text())
 
 
 if __name__ == "__main__":
