@@ -1,4 +1,4 @@
-"""UI bridge over WorkbenchShell + S2 grade_state + S1 write path."""
+"""UI bridge over WorkbenchShell + S2 grade_state + S1 write path + S4 preview."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from yx_cwb_s2.grade_state import content_hash, neutral_grade_state, validate_gr
 from yx_cwb_s3.shell import WorkbenchShell
 
 from .protocol import ProtocolError, as_bool, require
+from .preview_session import UiPreviewSession
 from .s1_path import UiWritePath
 
 _PRIMARY_KEYS = frozenset(
@@ -17,23 +18,32 @@ _PRIMARY_KEYS = frozenset(
 
 
 class WorkbenchUiBridge:
-    """Thin adapter so widgets never own grade/bind rules."""
+    """Thin adapter so widgets never own grade/bind/preview rules."""
 
     def __init__(
         self,
         shell: WorkbenchShell | None = None,
         grade_state: dict | None = None,
         write_path: UiWritePath | None = None,
+        preview_session: UiPreviewSession | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
         raw = neutral_grade_state() if grade_state is None else grade_state
         self._grade = validate_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
+        self._preview = (
+            preview_session if preview_session is not None else UiPreviewSession()
+        )
         self._last_commit: dict | None = None
+        self._preview_clock_ms: int = 0
 
     @property
     def shell(self) -> WorkbenchShell:
         return self._shell
+
+    @property
+    def preview_session(self) -> UiPreviewSession:
+        return self._preview
 
     def snapshot(self) -> dict:
         return self._shell.snapshot()
@@ -45,6 +55,7 @@ class WorkbenchUiBridge:
 
     def set_connection(self, *, connected: bool) -> dict:
         self._shell.set_connection(connected=as_bool(connected, label="connected"))
+        self._sync_shell_frame_flag()
         return self.snapshot()
 
     def set_target(self, *, confirmed: bool, ambiguous: bool = False) -> dict:
@@ -61,11 +72,123 @@ class WorkbenchUiBridge:
     def set_preview_mode(self, mode: str) -> dict:
         require(mode in ("raw", "graded"), "preview_mode must be raw|graded")
         self._shell.set_preview_mode(mode)
+        self._preview.apply_mode(mode)
         return self.snapshot()
 
     def set_has_frame(self, has_frame: bool) -> dict:
+        """Legacy shell flag; prefer open_preview_session for C-region truth."""
         self._shell.set_has_frame(as_bool(has_frame, label="has_frame"))
         return self.snapshot()
+
+    def _preview_mode(self) -> str:
+        return str(self.snapshot()["preview"]["mode"])
+
+    def _advance_clock(self, now_ms: int | None) -> int:
+        if now_ms is None:
+            self._preview_clock_ms += 1
+            return self._preview_clock_ms
+        self._preview_clock_ms = int(now_ms)
+        return self._preview_clock_ms
+
+    def _apply_shell_frame(self, *, connected: bool, want_live: bool) -> None:
+        if not connected:
+            return
+        snap = self.snapshot()
+        have_live = snap["preview"]["status"] == "live"
+        if have_live == want_live:
+            return
+        try:
+            self._shell.set_has_frame(want_live)
+        except ProtocolError:
+            pass
+
+    def _sync_shell_frame_flag(self) -> None:
+        snap = self.snapshot()
+        preview = self._preview.snapshot(
+            now_ms=self._preview_clock_ms, mode=self._preview_mode()
+        )
+        self._apply_shell_frame(
+            connected=bool(snap["connected"]),
+            want_live=preview["status"] == "live",
+        )
+
+    def preview_snapshot(self, *, now_ms: int | None = None) -> dict:
+        tick = self._advance_clock(now_ms) if now_ms is not None else self._preview_clock_ms
+        mode = self._preview_mode()
+        shell = self.snapshot()
+        s4 = self._preview.snapshot(now_ms=tick, mode=mode)
+        if not shell["connected"]:
+            out = {
+                **s4,
+                "mode": mode,
+                "status": "unavailable",
+                "reason": "disconnected",
+                "has_frame": False,
+                "shell_preview": shell["preview"],
+                "source": "s4_session",
+            }
+            self._apply_shell_frame(connected=False, want_live=False)
+            return out
+        self._apply_shell_frame(connected=True, want_live=s4["status"] == "live")
+        shell = self.snapshot()
+        return {**s4, "mode": mode, "shell_preview": shell["preview"], "source": "s4_session"}
+
+    def open_preview_session(
+        self,
+        *,
+        now_ms: int | None = None,
+        with_frame: bool = True,
+    ) -> dict:
+        tick = self._advance_clock(now_ms)
+        out = self._preview.open(
+            mode=self._preview_mode(),
+            now_ms=tick,
+            with_frame=with_frame,
+        )
+        self._sync_shell_frame_flag()
+        return self.preview_snapshot(now_ms=tick)
+
+    def reconnect_preview_session(
+        self,
+        *,
+        now_ms: int | None = None,
+        with_frame: bool = True,
+    ) -> dict:
+        tick = self._advance_clock(now_ms)
+        self._preview.reconnect(
+            mode=self._preview_mode(),
+            now_ms=tick,
+            with_frame=with_frame,
+        )
+        self._sync_shell_frame_flag()
+        return self.preview_snapshot(now_ms=tick)
+
+    def tick_preview_heartbeat(
+        self,
+        *,
+        now_ms: int | None = None,
+        producer_alive: bool = True,
+        bump_frame: bool = False,
+    ) -> dict:
+        if now_ms is None:
+            tick = self._preview_clock_ms + max(
+                1, int(self._preview.heartbeat_timeout_ms // 4)
+            )
+            self._preview_clock_ms = tick
+        else:
+            tick = self._advance_clock(now_ms)
+        self._preview.tick_heartbeat(
+            now_ms=tick,
+            producer_alive=producer_alive,
+            bump_frame=bump_frame,
+        )
+        self._sync_shell_frame_flag()
+        return self.preview_snapshot(now_ms=tick)
+
+    def close_preview_session(self) -> dict:
+        self._preview.close()
+        self._sync_shell_frame_flag()
+        return self.preview_snapshot()
 
     def _grade_editable(self) -> bool:
         return bool(self.snapshot()["panel"]["shows_grade_controls"])
@@ -153,15 +276,17 @@ class WorkbenchUiBridge:
         return copy.deepcopy(self._last_commit)
 
     def view_model(self) -> dict:
-        """Flattened labels for A–E regions; grade block from S2."""
+        """Flattened labels for A–E regions; grade from S2; preview from S4."""
         snap = self.snapshot()
         write = snap["can_write_obs"]
-        preview = snap["preview"]
         panel = snap["panel"]
         stage = next(
             item for item in snap["stages"] if item["id"] == snap["current_stage_id"]
         )
         grade = self.grade_snapshot()
+        preview = self.preview_snapshot()
+        token = preview.get("session_token")
+        token_text = f"0x{token:016x}" if isinstance(token, int) else "none"
         return {
             "window_title": "YX Color Workbench",
             "regions": list(snap["layout"]["regions"]),
@@ -185,8 +310,17 @@ class WorkbenchUiBridge:
                 "mode": preview["mode"],
                 "status": preview["status"],
                 "reason": preview["reason"],
-                "has_frame": preview["status"] == "live",
-                "placeholder": "preview surface reserved (ADR 0007 not wired)",
+                "has_frame": bool(preview["has_frame"]),
+                "session_open": bool(preview["session_open"]),
+                "session_token": token,
+                "session_token_text": token_text,
+                "frame_seq": int(preview["frame_seq"]),
+                "width": int(preview["width"]),
+                "height": int(preview["height"]),
+                "short_edge": int(preview["short_edge"]),
+                "producer_alive": bool(preview["producer_alive"]),
+                "source": "s4_session",
+                "placeholder": "S4 session consumer (shared texture not wired)",
             },
             "D_task": {
                 "title": panel["title"],
@@ -202,12 +336,14 @@ class WorkbenchUiBridge:
                 "summary": (
                     f"write_obs={write['allowed']} reason={write['reason']} "
                     f"| stage={stage['name']} "
-                    f"| grade={grade['content_hash'][:12]}"
+                    f"| grade={grade['content_hash'][:12]} "
+                    f"| preview={preview['status']}/{preview['reason']}"
                 ),
             },
             "claims": {
                 "obs_connected_runtime": False,
                 "shared_texture_wired": False,
+                "preview_session_wired": True,
                 "isolation_pass": False,
                 "customer_install_authorized": False,
                 "obs_grade_commit_wired": True,

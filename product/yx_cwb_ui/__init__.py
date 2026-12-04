@@ -1,6 +1,7 @@
-"""P7 UI-S1: Qt/PySide6 workbench shell (docs/110 A–E). No OBS I/O."""
+"""P7 UI: Qt/PySide6 workbench shell (docs/110 A–E). No OBS I/O."""
 
 from .bridge import WorkbenchUiBridge
+from .preview_session import UiPreviewSession
 from .protocol import ProtocolError, PYSIDE6_PACKAGE, PYSIDE6_VERSION
 from .s1_path import UiWritePath
 
@@ -9,5 +10,6 @@ __all__ = [
     "PYSIDE6_PACKAGE",
     "PYSIDE6_VERSION",
     "WorkbenchUiBridge",
+    "UiPreviewSession",
     "UiWritePath",
 ]

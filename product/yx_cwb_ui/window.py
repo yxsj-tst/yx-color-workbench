@@ -82,9 +82,9 @@ class WorkbenchMainWindow(QMainWindow):
         b_box.addWidget(self.stage_list)
         mid.addLayout(b_box, 1)
 
-        # C — preview placeholder
+        # C — S4 preview session
         c_box = QVBoxLayout()
-        c_title = QLabel("C · preview")
+        c_title = QLabel("C · preview (S4 session)")
         c_title.setObjectName("regionCTitle")
         self.preview_label = QLabel()
         self.preview_label.setObjectName("previewLabel")
@@ -93,12 +93,31 @@ class WorkbenchMainWindow(QMainWindow):
         self.preview_mode.setObjectName("previewMode")
         self.preview_mode.addItems(["raw", "graded"])
         self.preview_mode.currentTextChanged.connect(self._on_preview_mode)
+        self.btn_open_session = QPushButton("Open S4 session")
+        self.btn_open_session.setObjectName("btnOpenPreviewSession")
+        self.btn_open_session.clicked.connect(self._on_open_session)
+        self.btn_reconnect_session = QPushButton("Reconnect")
+        self.btn_reconnect_session.setObjectName("btnReconnectPreviewSession")
+        self.btn_reconnect_session.clicked.connect(self._on_reconnect_session)
+        self.btn_tick_heartbeat = QPushButton("Heartbeat")
+        self.btn_tick_heartbeat.setObjectName("btnTickPreviewHeartbeat")
+        self.btn_tick_heartbeat.clicked.connect(self._on_tick_heartbeat)
+        self.btn_close_session = QPushButton("Close session")
+        self.btn_close_session.setObjectName("btnClosePreviewSession")
+        self.btn_close_session.clicked.connect(self._on_close_session)
+        # Legacy shell frame flag for write-gate demos that still poke has_frame.
         self.chk_frame = QCheckBox("has frame (shell flag)")
         self.chk_frame.setObjectName("chkFrame")
         self.chk_frame.toggled.connect(self._on_frame_toggled)
+        c_actions = QHBoxLayout()
+        c_actions.addWidget(self.btn_open_session)
+        c_actions.addWidget(self.btn_reconnect_session)
+        c_actions.addWidget(self.btn_tick_heartbeat)
+        c_actions.addWidget(self.btn_close_session)
         c_box.addWidget(c_title)
         c_box.addWidget(self.preview_label, 1)
         c_box.addWidget(self.preview_mode)
+        c_box.addLayout(c_actions)
         c_box.addWidget(self.chk_frame)
         mid.addLayout(c_box, 2)
 
@@ -167,8 +186,12 @@ class WorkbenchMainWindow(QMainWindow):
             preview = vm["C_preview"]
             self.preview_label.setText(
                 f"{preview['placeholder']}\n"
-                f"status={preview['status']} mode={preview['mode']} "
-                f"reason={preview['reason']}"
+                f"status={preview['status']} reason={preview['reason']} "
+                f"mode={preview['mode']}\n"
+                f"token={preview['session_token_text']} "
+                f"frame_seq={preview['frame_seq']} "
+                f"{preview['width']}x{preview['height']} "
+                f"alive={preview['producer_alive']}"
             )
             self.preview_mode.setCurrentText(preview["mode"])
             self.chk_frame.setChecked(bool(preview["has_frame"]))
@@ -235,6 +258,42 @@ class WorkbenchMainWindow(QMainWindow):
             return
         try:
             self._bridge.set_has_frame(checked)
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_open_session(self) -> None:
+        if self._syncing:
+            return
+        try:
+            self._bridge.open_preview_session(with_frame=True)
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_reconnect_session(self) -> None:
+        if self._syncing:
+            return
+        try:
+            self._bridge.reconnect_preview_session(with_frame=True)
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_tick_heartbeat(self) -> None:
+        if self._syncing:
+            return
+        try:
+            self._bridge.tick_preview_heartbeat(bump_frame=True)
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_close_session(self) -> None:
+        if self._syncing:
+            return
+        try:
+            self._bridge.close_preview_session()
         except Exception:
             pass
         self.refresh()

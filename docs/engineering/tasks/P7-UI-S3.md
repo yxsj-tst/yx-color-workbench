@@ -1,6 +1,6 @@
 ﻿# P7-UI-S3 UI 提交路径接 S1 写门禁（非 OBS runtime）
 
-状态：in_progress
+状态：merged
 
 - 用户/问题与可观察目标：把 UI 调色阶段“提交”接到 S1 命令路径（request/result/isolated_dispatch + write_gate），形成可测提交链；仍不直连 OBS runtime。
 - 范围与非目标：
