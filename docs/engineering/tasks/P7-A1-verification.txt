@@ -1,0 +1,9 @@
+﻿P7-A1 author verification
+date: 2026-12-04
+command: python -B -m unittest discover -s product/tests -p test_a1_*.py -v
+host: author workstation (no OBS)
+
+Ran 10 tests in 0.016s
+OK
+
+full product suite: Ran 113 tests / OK
