@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-A4",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-a4-signing-vendor-gate",
+  "context": "cursor-review.p7-a4-signing-vendor-gate.r19",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-A4-independent-review.md; C01-C03 + OWNER_SELECTED_VENDOR_ID None + install/purchase/signing flags false; M1/M4/M5 killed; tip b7f1251"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-A4-independent-review.md; evaluate refuses signed/unsigned without selection; M2 killed; tip b7f1251"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-A4-independent-review.md; assert raises without selection for signed/unsigned; M3 killed; tip b7f1251"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-A4-independent-review.md; no purchase/install/OBS I/O; no isolation_pass or customer-install-pass claims; M5 killed; tip b7f1251"
+    }
+  ]
+}

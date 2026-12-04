@@ -1,0 +1,10 @@
+P7-A4 author verification
+date: 2026-12-04
+note: G1 signing candidates + unsigned customer gate; no purchase/install/OBS
+command: python -B -m unittest discover -s product/tests -p test_a4_*.py -v
+host: author workstation (no OBS)
+
+Ran 4 tests in 0.000s
+OK
+
+full product suite: Ran 134 tests / OK
