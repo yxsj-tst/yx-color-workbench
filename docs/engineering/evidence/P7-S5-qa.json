@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-S5",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-s5.delivery-backup",
+  "context": "cursor-qa.p7-s5.b6d2f48a",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-S5-qa.md AC-01; 1737-byte .yxcb ZIP root has manifest/grade/resources/integrity; external sha256 matches package bytes; 12 S5 tests OK"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-S5-qa.md AC-02; complete package ok; missing_required_resource, integrity_mismatch, future_schema; package migrations cannot self-authorize; resource_hash_mismatch"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-S5-qa.md AC-03; streaming/recording block create and restore; install/context/filter/source device_mismatch with no restore point; bad sidecar does not write"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-S5-qa.md AC-04; restore point taken before apply; dirty crash rolls current_grades back to revision 1; second reopen is idle"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+P7-S5 author verification
+date: 2026-12-04
+note: after independent review B-01/B-02 (+ R-01..R-04 pins)
+command: python -B -m unittest discover -s product/tests -p test_s5_*.py -v
+host: author workstation (no OBS/UI)
+
+test_blocks_create_while_streaming (test_s5_backup.BuildTests.test_blocks_create_while_streaming) ... ok
+test_build_layout_and_sidecar (test_s5_backup.BuildTests.test_build_layout_and_sidecar) ... ok
+test_b03_streaming_and_recording_block_restore (test_s5_backup.RestoreGateTests.test_b03_streaming_and_recording_block_restore) ... ok
+test_b04_identity_tuple_mismatches_rejected (test_s5_backup.RestoreGateTests.test_b04_identity_tuple_mismatches_rejected) ... ok
+test_b06_crash_returns_to_restore_point (test_s5_backup.RestoreGateTests.test_b06_crash_returns_to_restore_point) ... ok
+test_begin_restore_rejects_bad_sidecar_without_restore_point (test_s5_backup.RestoreGateTests.test_begin_restore_rejects_bad_sidecar_without_restore_point) ... ok
+test_external_hash_mismatch (test_s5_backup.SidecarTests.test_external_hash_mismatch) ... ok
+test_b01_missing_required_resource (test_s5_backup.VerifyNegativeTests.test_b01_missing_required_resource) ... ok
+test_b02_tampered_grade (test_s5_backup.VerifyNegativeTests.test_b02_tampered_grade) ... ok
+test_b05_future_schema_without_migration (test_s5_backup.VerifyNegativeTests.test_b05_future_schema_without_migration) ... ok
+test_b05_package_migrations_cannot_self_authorize (test_s5_backup.VerifyNegativeTests.test_b05_package_migrations_cannot_self_authorize) ... ok
+test_required_resource_content_hash (test_s5_backup.VerifyNegativeTests.test_required_resource_content_hash) ... ok
+----------------------------------------------------------------------
+Ran 12 tests in 0.007s
+OK
