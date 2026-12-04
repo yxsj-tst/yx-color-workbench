@@ -1,6 +1,6 @@
 # P7-A4 review 包
 
-状态：awaiting_independent_review
+状态：reviewed（independent；见 `P7-A4-independent-review.md`；不代替 QA/合并）
 
 ## 给独立审查者
 
