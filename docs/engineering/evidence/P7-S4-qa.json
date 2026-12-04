@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-S4",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-s4.preview-session",
+  "context": "cursor-qa.p7-s4.a9c3e71d",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-S4-qa.md AC-01; 128-byte round-trip and docs/113 offsets; unpack and availability reject corrupt magic/size/version/format/stage/token; 10 S4 tests OK"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-S4-qa.md AC-02; default 2000ms boundary live at 2000 and heartbeat_timeout at 2001; producer_gone stable when producer is not alive"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-S4-qa.md AC-03; old token reconnect rejected; new token binds; retired token is token_mismatch; token 0 rejected"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-S4-qa.md AC-04; short_edge 0 preserved and out-of-range clamped to 720..2160; width or height 0 is no_frame"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+P7-S4 author verification
+date: 2026-12-03
+note: after independent review B-01/B-02 (+ R-02/R-03/R-04 pins)
+command: python -B -m unittest discover -s product/tests -p test_s4_*.py -v
+host: author workstation (no OBS/GPU/UI)
+
+test_default_heartbeat_timeout_is_2000ms (test_s4_session.AvailabilityTests.test_default_heartbeat_timeout_is_2000ms) ... ok
+test_heartbeat_and_producer_gates (test_s4_session.AvailabilityTests.test_heartbeat_and_producer_gates) ... ok
+test_no_frame_when_geometry_or_handle_missing (test_s4_session.AvailabilityTests.test_no_frame_when_geometry_or_handle_missing) ... ok
+test_integer_bounds_and_format2 (test_s4_session.BoundsTests.test_integer_bounds_and_format2) ... ok
+test_rejects_illegal_fields_on_pack (test_s4_session.HeaderCodecTests.test_rejects_illegal_fields_on_pack) ... ok
+test_round_trip_and_size (test_s4_session.HeaderCodecTests.test_round_trip_and_size) ... ok
+test_unpack_and_consumer_reject_corrupt_bytes (test_s4_session.HeaderCodecTests.test_unpack_and_consumer_reject_corrupt_bytes) ... ok
+test_short_edge_normalize_and_header_zero_preserved (test_s4_session.ShortEdgeTests.test_short_edge_normalize_and_header_zero_preserved) ... ok
+test_new_token_never_zero_and_avoids_forbidden (test_s4_session.TokenTests.test_new_token_never_zero_and_avoids_forbidden) ... ok
+test_reconnect_requires_new_token (test_s4_session.TokenTests.test_reconnect_requires_new_token) ... ok
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+OK
