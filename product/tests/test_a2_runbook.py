@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "product"))
 
-from yx_cwb_a1.catalog import FUNCTIONAL_IDS  # noqa: E402
+from yx_cwb_a1.catalog import FUNCTIONAL_IDS, FUNCTIONAL_ITEMS  # noqa: E402
 from yx_cwb_a1.engineering import evaluate_engineering  # noqa: E402
 from yx_cwb_a2.procedures import PROCEDURES, PROCEDURE_IDS  # noqa: E402
 from yx_cwb_a2.protocol import ProtocolError  # noqa: E402
@@ -51,10 +51,12 @@ class ProcedureCatalogTests(unittest.TestCase):
     def test_procedures_align_with_a1_functional_ids(self):
         self.assertEqual(PROCEDURE_IDS, FUNCTIONAL_IDS)
         self.assertEqual(len(PROCEDURES), 5)
+        titles = {item_id: title for item_id, title in FUNCTIONAL_ITEMS}
         for item in PROCEDURES:
             self.assertTrue(item["requires_obs"])
             self.assertGreaterEqual(len(item["steps"]), 3)
             self.assertIn("notes", item["required_evidence"])
+            self.assertEqual(item["title"], titles[item["id"]])
 
 
 class RunBookTests(unittest.TestCase):
@@ -71,6 +73,33 @@ class RunBookTests(unittest.TestCase):
         book.begin(release_sha="6b2dca3", obs_version="30.0.0")
         with self.assertRaises(ProtocolError):
             book.record("F01", result="pass", evidence={"notes": "incomplete"})
+        # B-01: named required fields must be pinned (not only "notes alone").
+        incomplete_f01 = {
+            "notes": "save held",
+            "obs_version": "30.0.0",
+        }
+        with self.assertRaises(ProtocolError):
+            book.record("F01", result="pass", evidence=incomplete_f01)
+        incomplete_f02 = {
+            "notes": "gate ok",
+            "obs_version": "30.0.0",
+        }
+        with self.assertRaises(ProtocolError):
+            book.record("F02", result="pass", evidence=incomplete_f02)
+        incomplete_f03 = {
+            "notes": "f04 ok",
+            "preview_mode": "graded",
+        }
+        with self.assertRaises(ProtocolError):
+            book.record("F03", result="pass", evidence=incomplete_f03)
+        # R-01: empty list evidence must be rejected.
+        empty_list_f04 = {
+            "notes": "b01-b06 ok",
+            "backup_sha256": "a" * 64,
+            "negative_codes": [],
+        }
+        with self.assertRaises(ProtocolError):
+            book.record("F04", result="pass", evidence=empty_list_f04)
         book.record("F01", result="pass", evidence=_pass_evidence("F01"))
         self.assertEqual(book.results["F01"]["result"], "pass")
 
@@ -119,6 +148,17 @@ class RunBookTests(unittest.TestCase):
         book.record("F01", result="not_run", evidence={"notes": "partial"})
         with self.assertRaises(ProtocolError):
             book.to_acceptance_session()
+
+    def test_export_requires_begin_even_when_results_full(self):
+        # B-02: begin() gate must not be shadowed by the all-items check.
+        book = IsolationRunBook(isolation_authorized=False)
+        book.results = {
+            item_id: {"result": "not_run", "evidence": {"notes": "x"}, "notes": "x"}
+            for item_id in sorted(PROCEDURE_IDS)
+        }
+        with self.assertRaises(ProtocolError) as ctx:
+            book.to_acceptance_session()
+        self.assertIn("begin", str(ctx.exception).lower())
 
 
 if __name__ == "__main__":

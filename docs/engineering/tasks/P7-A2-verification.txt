@@ -1,10 +1,10 @@
 P7-A2 author verification
 date: 2026-12-04
-note: G1 isolation run book; no OBS started
+note: after independent review B-01/B-02(+R-01/R-02) test pins; no OBS started
 command: python -B -m unittest discover -s product/tests -p test_a2_*.py -v
 host: author workstation (no OBS)
 
-Ran 6 tests in 0.007s
+Ran 7 tests in 0.007s
 OK
 
-full product suite: Ran 121 tests / OK
+full product suite: Ran 122 tests / OK
