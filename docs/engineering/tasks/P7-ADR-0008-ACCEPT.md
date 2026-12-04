@@ -16,9 +16,9 @@
 - AC-03：README/任务卡不写 UI 已交付、不写 `isolation_pass` 已通过；可写 ADR 已接受。
 - AC-04：diff 无 `product/`、无 `contracts/`。
 - 依赖与待拍板项：隔离 OBS 实跑填证（本会话已授权，另刀）；签名采购与客户安装仍另授权；UI 实现另开刀。
-- 分支/Issue/PR：`codex/p7-adr-0008-accept`
+- 分支/Issue/PR：`codex/p7-adr-0008-accept` · https://github.com/yxsj-tst/yx-color-workbench/pull/23
 - 作者测试与原始输出：`docs/engineering/tasks/P7-ADR-0008-ACCEPT-verification.txt`（ADR `accepted`；全产品 **134** OK）
-- 独立review：pending
-- QA记录/版本/结论：pending
+- 独立review：reviewed（`P7-ADR-0008-ACCEPT-independent-review.md`；evidence `docs/engineering/evidence/P7-ADR-0008-ACCEPT-review.json`；上下文 `cursor-review.p7-adr-0008-accept.r23`；作者 tip `29ab9ed`；`open_findings=0`）。**不代替 QA / 合并授权 / UI 交付**。
+- QA记录/版本/结论：QA pass（`P7-ADR-0008-ACCEPT-qa.md`；evidence `docs/engineering/evidence/P7-ADR-0008-ACCEPT-qa.json`；上下文 `cursor-qa.p7-adr-0008-accept.q23`；作者 tip `29ab9ed`；134 OK；portable `OBS_runtime_device_delivery=not_run`；`open_findings=0`）。**不代替合并授权 / UI 交付 / isolation_pass**。
 - 合并/发布授权：pending
 - 未验证项与交接：无 UI 实现；隔离 OBS 填证另刀；未签客户安装。
