@@ -33,7 +33,7 @@ class WindowSmokeTests(unittest.TestCase):
         self.assertFalse(window.grade_panel.isHidden())
         self.assertIn("S2 grade_state", window.task_body.text())
         self.assertIn("isolation_pass=False", window.claims.text())
-        self.assertIn("obs_grade_commit_wired=False", window.claims.text())
+        self.assertIn("obs_grade_commit_wired=True", window.claims.text())
 
     def test_shell_flags_update_footer_write_gate(self):
         bridge = WorkbenchUiBridge()
@@ -57,6 +57,18 @@ class WindowSmokeTests(unittest.TestCase):
         self.assertEqual(after["state"]["primary"]["exposure_ev"], 0.5)
         self.assertNotEqual(after["content_hash"], before)
         self.assertIn(after["content_hash"][:12], window.footer.text())
+
+    def test_commit_button_submits_via_s1_path(self):
+        bridge = WorkbenchUiBridge()
+        window = create_main_window(bridge)
+        window.chk_connected.setChecked(True)
+        window.chk_target.setChecked(True)
+        window.chk_signal.setChecked(True)
+        window.chk_frame.setChecked(True)
+        window.stage_list.setCurrentRow(GRADE_STAGE_ID)
+        window.refresh()
+        window.grade_panel.commit_btn.click()
+        self.assertIn("accepted=True", window.grade_panel.obs_note.text())
 
 
 if __name__ == "__main__":

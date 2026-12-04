@@ -2,10 +2,12 @@
 
 from .bridge import WorkbenchUiBridge
 from .protocol import ProtocolError, PYSIDE6_PACKAGE, PYSIDE6_VERSION
+from .s1_path import UiWritePath
 
 __all__ = [
     "ProtocolError",
     "PYSIDE6_PACKAGE",
     "PYSIDE6_VERSION",
     "WorkbenchUiBridge",
+    "UiWritePath",
 ]

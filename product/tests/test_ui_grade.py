@@ -41,7 +41,7 @@ class GradeBridgeTests(unittest.TestCase):
         self.assertEqual(out["state"]["primary"], neutral["primary"])
         self.assertEqual(out["content_hash"], content_hash(neutral))
 
-    def test_commit_to_obs_always_blocked(self):
+    def test_commit_to_obs_accepted_through_s1_write_path(self):
         bridge = WorkbenchUiBridge()
         bridge.set_connection(connected=True)
         bridge.set_target(confirmed=True)
@@ -49,8 +49,18 @@ class GradeBridgeTests(unittest.TestCase):
         bridge.set_has_frame(True)
         bridge.select_stage(GRADE_STAGE_ID)
         self.assertTrue(bridge.grade_snapshot()["obs_commit_allowed"])
-        with self.assertRaises(ProtocolError):
-            bridge.commit_grade_to_obs()
+        msg = bridge.commit_grade_to_obs()
+        self.assertEqual(msg["outcome"], "accepted")
+        self.assertEqual(msg["reason"], "awaiting_save_confirmation")
+        snap = bridge.grade_snapshot()
+        self.assertTrue(snap["obs_committed"])
+
+    def test_commit_rejected_when_gate_blocked(self):
+        bridge = WorkbenchUiBridge()
+        bridge.select_stage(GRADE_STAGE_ID)
+        msg = bridge.commit_grade_to_obs()
+        self.assertEqual(msg["outcome"], "rejected")
+        self.assertEqual(msg["reason"], "disconnected")
 
 
 if __name__ == "__main__":

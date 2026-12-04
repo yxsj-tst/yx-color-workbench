@@ -1,13 +1,15 @@
-"""UI bridge over WorkbenchShell + S2 grade_state. No Qt imports; no OBS I/O."""
+"""UI bridge over WorkbenchShell + S2 grade_state + S1 write path."""
 
 from __future__ import annotations
 
 import copy
 
+from yx_cwb_s1.write_gate import WriteGateInput
 from yx_cwb_s2.grade_state import content_hash, neutral_grade_state, validate_grade_state
 from yx_cwb_s3.shell import WorkbenchShell
 
 from .protocol import ProtocolError, as_bool, require
+from .s1_path import UiWritePath
 
 _PRIMARY_KEYS = frozenset(
     {"exposure_ev", "wb_temp_offset", "contrast", "saturation"}
@@ -21,10 +23,13 @@ class WorkbenchUiBridge:
         self,
         shell: WorkbenchShell | None = None,
         grade_state: dict | None = None,
+        write_path: UiWritePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
         raw = neutral_grade_state() if grade_state is None else grade_state
         self._grade = validate_grade_state(raw)
+        self._path = write_path if write_path is not None else UiWritePath()
+        self._last_commit: dict | None = None
 
     @property
     def shell(self) -> WorkbenchShell:
@@ -65,6 +70,18 @@ class WorkbenchUiBridge:
     def _grade_editable(self) -> bool:
         return bool(self.snapshot()["panel"]["shows_grade_controls"])
 
+    def _write_gate_input(self) -> WriteGateInput:
+        snap = self.snapshot()
+        return WriteGateInput(
+            connected=bool(snap["connected"]),
+            target_confirmed=bool(snap["target_confirmed"]),
+            signal_confirmed=bool(snap["signal_confirmed"]),
+            grading_stage_active=bool(
+                snap["current_stage_id"] == 6 and snap["panel"]["kind"] == "grade"
+            ),
+            ambiguous_target=bool(snap["ambiguous_target"]),
+        )
+
     def _require_grade_editable(self) -> None:
         if not self._grade_editable():
             raise ProtocolError("grade edits require OBS 调色 stage")
@@ -72,17 +89,21 @@ class WorkbenchUiBridge:
     def grade_snapshot(self) -> dict:
         state = validate_grade_state(self._grade)
         write = self.snapshot()["can_write_obs"]
+        last = copy.deepcopy(self._last_commit)
+        committed = bool(last is not None and last.get("outcome") == "accepted")
+        reason = (
+            last["reason"]
+            if last is not None and isinstance(last.get("reason"), str)
+            else ("obs_commit_not_attempted" if write["allowed"] else write["reason"])
+        )
         return {
             "state": copy.deepcopy(state),
             "content_hash": content_hash(state),
             "editable": self._grade_editable(),
             "obs_commit_allowed": bool(write["allowed"]),
-            "obs_committed": False,
-            "obs_commit_reason": (
-                "obs_commit_not_wired"
-                if write["allowed"]
-                else write["reason"]
-            ),
+            "obs_committed": committed,
+            "obs_commit_reason": reason,
+            "last_commit": last,
         }
 
     def reset_grade(self) -> dict:
@@ -123,8 +144,13 @@ class WorkbenchUiBridge:
         return self.grade_snapshot()
 
     def commit_grade_to_obs(self) -> dict:
-        """Fail-closed stub: UI-S2 never writes OBS."""
-        raise ProtocolError("OBS grade commit not wired in UI-S2")
+        self._path.sync_gate(self._write_gate_input())
+        state = validate_grade_state(self._grade)
+        self._last_commit = self._path.submit_grade_state_hash(
+            grade_state_sha256=content_hash(state),
+            expected_revision=int(state["revision"]),
+        )
+        return copy.deepcopy(self._last_commit)
 
     def view_model(self) -> dict:
         """Flattened labels for A–E regions; grade block from S2."""
@@ -184,7 +210,7 @@ class WorkbenchUiBridge:
                 "shared_texture_wired": False,
                 "isolation_pass": False,
                 "customer_install_authorized": False,
-                "obs_grade_commit_wired": False,
+                "obs_grade_commit_wired": True,
             },
         }
 

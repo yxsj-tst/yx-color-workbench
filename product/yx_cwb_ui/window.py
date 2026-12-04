@@ -116,6 +116,7 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.cdl_saturation_changed.connect(self._on_cdl_sat)
         self.grade_panel.lut_changed.connect(self._on_lut)
         self.grade_panel.reset_requested.connect(self._on_grade_reset)
+        self.grade_panel.commit_requested.connect(self._on_grade_commit)
         d_box.addWidget(d_title)
         d_box.addWidget(self.task_title)
         d_box.addWidget(self.task_body)
@@ -262,6 +263,13 @@ class WorkbenchMainWindow(QMainWindow):
     def _on_grade_reset(self) -> None:
         try:
             self._bridge.reset_grade()
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_grade_commit(self) -> None:
+        try:
+            self._bridge.commit_grade_to_obs()
         except Exception:
             pass
         self.refresh()
