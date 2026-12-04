@@ -113,6 +113,9 @@ class WorkbenchMainWindow(QMainWindow):
         self.btn_local_dxgi = QPushButton("Local DXGI probe")
         self.btn_local_dxgi.setObjectName("btnLocalDxgiProbe")
         self.btn_local_dxgi.clicked.connect(self._on_local_dxgi)
+        self.btn_crossproc = QPushButton("Crossproc DXGI")
+        self.btn_crossproc.setObjectName("btnCrossprocDxgi")
+        self.btn_crossproc.clicked.connect(self._on_crossproc)
         self.btn_mock_texture = QPushButton("Bind mock texture")
         self.btn_mock_texture.setObjectName("btnBindMockTexture")
         self.btn_mock_texture.clicked.connect(self._on_mock_texture)
@@ -127,6 +130,7 @@ class WorkbenchMainWindow(QMainWindow):
         c_actions.addWidget(self.btn_close_session)
         c_tex = QHBoxLayout()
         c_tex.addWidget(self.btn_local_dxgi)
+        c_tex.addWidget(self.btn_crossproc)
         c_tex.addWidget(self.btn_mock_texture)
         c_box.addWidget(c_title)
         c_box.addWidget(self.preview_label, 1)
@@ -211,7 +215,8 @@ class WorkbenchMainWindow(QMainWindow):
                 f"alive={preview['producer_alive']}\n"
                 f"tex={tex['status']}/{tex['reason']} "
                 f"src={tex.get('source')} key={tex.get('handle_key')} "
-                f"dxgi={tex['local_dxgi_ok']} pixels={tex['has_pixels']}"
+                f"dxgi={tex['local_dxgi_ok']} cross={tex.get('crossproc_ok')} "
+                f"obs={tex.get('obs_producer')} pixels={tex['has_pixels']}"
             )
             self._apply_preview_pixels()
             self.preview_mode.setCurrentText(preview["mode"])
@@ -324,6 +329,15 @@ class WorkbenchMainWindow(QMainWindow):
             return
         try:
             self._bridge.run_local_dxgi_probe()
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_crossproc(self) -> None:
+        if self._syncing:
+            return
+        try:
+            self._bridge.run_crossproc_consume()
         except Exception:
             pass
         self.refresh()

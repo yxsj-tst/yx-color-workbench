@@ -1,0 +1,26 @@
+# P7-UI-S6 跨进程 DXGI + OBS 共享纹理产端探针
+
+状态：in_progress（作者完成；待独立 review / QA）
+
+- 用户/问题与可观察目标：在 UI-S5 门禁之上落地跨进程 CWBP+DXGI 共享句柄通路，并提供 OBS 模块探针源码/构建；C 区可消费跨进程像素。OBS 隔离实机加载本刀未跑通，不得标 `shared_texture_wired` / `obs_producer` live。
+- 范围与非目标：
+  - 范围：`product/yx_cwb_s4p/`、S4T `SOURCE_CROSSPROC`、UI texture/bridge/window、crossproc producer/consumer 工具、OBS 模块源与构建脚本、隔离 runner、单测、任务卡/README、本机证据摘要。
+  - 非目标：`shared_texture_wired=true`、`isolation_pass`、改 `contracts/`、客户安装/签名、F01–F05 关闭。
+- 产品Gate/授权依据：ADR 0007；docs/113；负责人「按你建议的来」续 UI-S5→OBS 产端刀。
+- 风险：跨进程 NT handle 须 DuplicateHandle；OBS 模块已编译但本机 portable 加载未进入 `obs_module_load`（记 not_run）；claims 必须拆分 crossproc / obs_producer / wired。
+- BA/交互/接口设计与异常、状态owner：
+  - S4P publish 协议 encode/decode（无 GPU）。
+  - Crossproc stand-in：NT shared handle + CWBP mapping；consumer DuplicateHandle(producer_pid)。
+  - C 区「Crossproc DXGI」按钮；claims `shared_texture_crossproc` / `shared_texture_obs_producer` / `shared_texture_wired=false`。
+  - OBS 模块：`YX_S4P_ISOLATED=1` 才激活；GetProcAddress 解析 OBS 符号。
+- AC-01：S4P 协议单测绿；无 GPU。
+- AC-02：本机 crossproc producer+consumer exit 0 + marker_ok；摘要 `P7-UI-S6-crossproc-dxgi-summary.json`。
+- AC-03：C 区可绑定 crossproc 像素；claims crossproc 随探针、obs_producer/wired 保持 false（除非另有 live OBS 证据）。
+- AC-04：OBS 模块可编译；隔离 runner 诚实记录 not_run/pass；无 `contracts/`。
+- 依赖与待拍板项：下一刀修复 portable OBS 模块加载并做 UI live 消费后才可标 `shared_texture_wired`。
+- 分支/Issue/PR：`codex/p7-ui-s6-obs-texture-producer`（PR 待开）
+- 作者测试与原始输出：见 `P7-UI-S6-verification.txt`
+- 独立review：待办
+- QA记录/版本/结论：待办
+- 合并/发布授权：未授权
+- 未验证项与交接：OBS 隔离 `module_ready=false`（not_run）；F01–F05 仍 not_run；`isolation_pass` 仍 false。
