@@ -1,0 +1,8 @@
+P7-ADR-0008 author verification
+date: 2026-12-04
+note: docs-only ADR proposal; no UI impl; no OBS/signing purchase
+checks: ADR status=proposed; git diff names; full product suite
+
+ADR frontmatter: status: proposed
+
+full product suite: Ran 134 tests / OK
