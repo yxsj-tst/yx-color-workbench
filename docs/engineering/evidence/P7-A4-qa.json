@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-A4",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-a4-signing-vendor-gate",
+  "context": "cursor-qa.p7-a4-signing-vendor-gate.q19",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-A4-qa.md AC-01; C01-C03 + OWNER_SELECTED_VENDOR_ID None + install/purchase/signing flags false; A4 4 OK; product tip b7f1251 unchanged vs b9b4363"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-A4-qa.md AC-02; evaluate refuses signed/unsigned without selection; reason owner_selection_missing; A4 4 OK"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-A4-qa.md AC-03; assert raises ProtocolError for signed/unsigned without selection"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-A4-qa.md AC-04; no purchase/install/OBS I/O; no isolation_pass claim; portable OBS_runtime_device_delivery=not_run; full suite 134 OK"
+    }
+  ]
+}
