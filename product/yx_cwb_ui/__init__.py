@@ -4,6 +4,7 @@ from .bridge import WorkbenchUiBridge
 from .preview_session import UiPreviewSession
 from .protocol import ProtocolError, PYSIDE6_PACKAGE, PYSIDE6_VERSION
 from .s1_path import UiWritePath
+from .texture_path import UiTexturePath
 
 __all__ = [
     "ProtocolError",
@@ -11,5 +12,6 @@ __all__ = [
     "PYSIDE6_VERSION",
     "WorkbenchUiBridge",
     "UiPreviewSession",
+    "UiTexturePath",
     "UiWritePath",
 ]

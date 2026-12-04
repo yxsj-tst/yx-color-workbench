@@ -21,6 +21,8 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(len(vm["B_stages"]["stages"]), len(STAGES))
         self.assertFalse(vm["claims"]["isolation_pass"])
         self.assertFalse(vm["claims"]["shared_texture_wired"])
+        self.assertTrue(vm["claims"]["shared_texture_gate_wired"])
+        self.assertFalse(vm["claims"]["shared_texture_local_dxgi"])
         self.assertTrue(vm["claims"]["preview_session_wired"])
         self.assertFalse(vm["claims"]["customer_install_authorized"])
         self.assertTrue(vm["claims"]["obs_grade_commit_wired"])

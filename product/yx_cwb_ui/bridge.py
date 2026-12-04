@@ -1,4 +1,4 @@
-"""UI bridge over WorkbenchShell + S2 grade_state + S1 write path + S4 preview."""
+"""UI bridge over WorkbenchShell + S2 + S1 write path + S4 preview + S4T texture."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from yx_cwb_s3.shell import WorkbenchShell
 from .protocol import ProtocolError, as_bool, require
 from .preview_session import UiPreviewSession
 from .s1_path import UiWritePath
+from .texture_path import UiTexturePath
 
 _PRIMARY_KEYS = frozenset(
     {"exposure_ev", "wb_temp_offset", "contrast", "saturation"}
@@ -26,6 +27,7 @@ class WorkbenchUiBridge:
         grade_state: dict | None = None,
         write_path: UiWritePath | None = None,
         preview_session: UiPreviewSession | None = None,
+        texture_path: UiTexturePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
         raw = neutral_grade_state() if grade_state is None else grade_state
@@ -34,6 +36,7 @@ class WorkbenchUiBridge:
         self._preview = (
             preview_session if preview_session is not None else UiPreviewSession()
         )
+        self._texture = texture_path if texture_path is not None else UiTexturePath()
         self._last_commit: dict | None = None
         self._preview_clock_ms: int = 0
 
@@ -44,6 +47,10 @@ class WorkbenchUiBridge:
     @property
     def preview_session(self) -> UiPreviewSession:
         return self._preview
+
+    @property
+    def texture_path(self) -> UiTexturePath:
+        return self._texture
 
     def snapshot(self) -> dict:
         return self._shell.snapshot()
@@ -186,9 +193,34 @@ class WorkbenchUiBridge:
         return self.preview_snapshot(now_ms=tick)
 
     def close_preview_session(self) -> dict:
+        self._texture.clear()
         self._preview.close()
         self._sync_shell_frame_flag()
         return self.preview_snapshot()
+
+    def texture_snapshot(self) -> dict:
+        return self._texture.snapshot()
+
+    def bind_mock_texture(self) -> dict:
+        preview = self.preview_snapshot()
+        token = preview.get("session_token")
+        if not isinstance(token, int) or preview.get("status") != "live":
+            raise ProtocolError("mock texture requires live S4 session")
+        self._texture.publish_mock(session_token=token)
+        return self.texture_snapshot()
+
+    def run_local_dxgi_probe(self, *, width: int = 64, height: int = 36) -> dict:
+        preview = self.preview_snapshot()
+        token = preview.get("session_token")
+        if not isinstance(token, int) or not preview.get("session_open"):
+            raise ProtocolError("DXGI probe requires open S4 session")
+        # Prefer connected+live for display path; still allow probe while session open.
+        return self._texture.run_local_dxgi_probe(
+            session_token=token, width=width, height=height
+        )
+
+    def texture_pixels_bgra8(self) -> tuple[bytes, int, int] | None:
+        return self._texture.pixels_bgra8
 
     def _grade_editable(self) -> bool:
         return bool(self.snapshot()["panel"]["shows_grade_controls"])
@@ -285,8 +317,10 @@ class WorkbenchUiBridge:
         )
         grade = self.grade_snapshot()
         preview = self.preview_snapshot()
+        texture = self.texture_snapshot()
         token = preview.get("session_token")
         token_text = f"0x{token:016x}" if isinstance(token, int) else "none"
+        tex_key = texture.get("handle_key")
         return {
             "window_title": "YX Color Workbench",
             "regions": list(snap["layout"]["regions"]),
@@ -320,7 +354,16 @@ class WorkbenchUiBridge:
                 "short_edge": int(preview["short_edge"]),
                 "producer_alive": bool(preview["producer_alive"]),
                 "source": "s4_session",
-                "placeholder": "S4 session consumer (shared texture not wired)",
+                "placeholder": "S4 session + S4T texture gate (OBS producer not wired)",
+                "texture": {
+                    "status": texture.get("status"),
+                    "reason": texture.get("reason"),
+                    "handle_key": tex_key,
+                    "source": texture.get("source"),
+                    "local_dxgi_ok": bool(texture.get("local_dxgi_ok")),
+                    "has_pixels": bool(texture.get("has_pixels")),
+                    "obs_producer": False,
+                },
             },
             "D_task": {
                 "title": panel["title"],
@@ -337,12 +380,15 @@ class WorkbenchUiBridge:
                     f"write_obs={write['allowed']} reason={write['reason']} "
                     f"| stage={stage['name']} "
                     f"| grade={grade['content_hash'][:12]} "
-                    f"| preview={preview['status']}/{preview['reason']}"
+                    f"| preview={preview['status']}/{preview['reason']} "
+                    f"| tex={texture.get('status')}/{texture.get('reason')}"
                 ),
             },
             "claims": {
                 "obs_connected_runtime": False,
                 "shared_texture_wired": False,
+                "shared_texture_gate_wired": True,
+                "shared_texture_local_dxgi": bool(texture.get("local_dxgi_ok")),
                 "preview_session_wired": True,
                 "isolation_pass": False,
                 "customer_install_authorized": False,

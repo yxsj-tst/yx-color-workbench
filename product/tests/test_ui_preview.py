@@ -27,7 +27,7 @@ class PreviewSessionBridgeTests(unittest.TestCase):
         vm = bridge.view_model()
         self.assertEqual(vm["C_preview"]["status"], "live")
         self.assertEqual(vm["C_preview"]["source"], "s4_session")
-        self.assertIn("S4 session consumer", vm["C_preview"]["placeholder"])
+        self.assertIn("S4 session + S4T texture gate", vm["C_preview"]["placeholder"])
         self.assertTrue(vm["claims"]["preview_session_wired"])
         self.assertFalse(vm["claims"]["shared_texture_wired"])
 
