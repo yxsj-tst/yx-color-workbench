@@ -1,0 +1,16 @@
+P7-S6 author verification
+date: 2026-12-04
+command: python -B -m unittest discover -s product/tests -p test_s6_*.py -v
+host: author workstation (no OBS install/kill)
+
+test_install_plan_when_idle (test_s6_install.InstallPlanTests.test_install_plan_when_idle) ... ok
+test_install_refuses_unsupported_obs (test_s6_install.InstallPlanTests.test_install_refuses_unsupported_obs) ... ok
+test_install_refuses_when_obs_running (test_s6_install.InstallPlanTests.test_install_refuses_when_obs_running) ... ok
+test_supported_majors (test_s6_install.MatrixTests.test_supported_majors) ... ok
+test_rollback_only_verified_hashes (test_s6_install.UpgradeRollbackTests.test_rollback_only_verified_hashes) ... ok
+test_rollback_refuses_when_obs_running (test_s6_install.UpgradeRollbackTests.test_rollback_refuses_when_obs_running) ... ok
+test_upgrade_records_restore_point (test_s6_install.UpgradeRollbackTests.test_upgrade_records_restore_point) ... ok
+test_upgrade_refuses_when_obs_running (test_s6_install.UpgradeRollbackTests.test_upgrade_refuses_when_obs_running) ... ok
+----------------------------------------------------------------------
+Ran 8 tests in 0.000s
+OK
