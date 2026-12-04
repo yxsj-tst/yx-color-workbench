@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-ADR-0008",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-adr-0008-workbench-ui-stack",
+  "context": "cursor-qa.p7-adr-0008-workbench-ui-stack.q21",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-qa.md AC-01; ADR frontmatter status=proposed; Qt/PySide6 + native preview host explicit; not accepted; tip 8d846e4 (author tip fb05d06 ancestor)"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-qa.md AC-02; rejects Electron/HTML-as-shell; compatible with docs/110/116/ADR0007/docs119 §5.5; tip 8d846e4"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-qa.md AC-03; no isolation_pass/UI-delivered/customer-install/OBS-pass/vendor-selected/ADR-accepted claims; README keeps proposed; portable OBS_runtime_device_delivery=not_run; tip 8d846e4"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-qa.md AC-04; git diff origin/main...HEAD docs/README only; no product/ or contracts/; full suite 134 OK; portable pass; tip 8d846e4"
+    }
+  ]
+}
