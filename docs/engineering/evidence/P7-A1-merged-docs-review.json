@@ -1,0 +1,22 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-A1-MERGED-DOCS",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-a1-merged-docs",
+  "context": "cursor-review.p7-a1-merged-docs.r14",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-A1-merged-docs-independent-review.md; HEAD f10fc3e; origin/main 6b2dca3 is Merge pull request #13; PR #13 MERGED; S1-S6 merge commits #5-#10 plus A1 #13 on main; diff README.md and P7-A1.md only"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-A1-merged-docs-independent-review.md; no isolation_pass/OBS/G2/customer-install pass claim; customer install remains separately authorized; P2 device work remains open; isolation OBS and customer install explicitly not passed"
+    }
+  ]
+}
