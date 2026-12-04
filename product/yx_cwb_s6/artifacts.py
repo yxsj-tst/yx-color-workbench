@@ -30,10 +30,11 @@ class Artifact:
 
 def validate_release_set(artifacts: list[Artifact], *, obs_major: int) -> list[Artifact]:
     require(isinstance(artifacts, list) and len(artifacts) >= 1, "artifacts required")
-    roles = {item.role for item in artifacts}
-    require(roles == ROLES, "release must include workbench, obs_plugin, backup_entry")
+    roles = [item.role for item in artifacts]
+    require(set(roles) == ROLES, "release must include workbench, obs_plugin, backup_entry")
+    for role in ROLES:
+        require(roles.count(role) == 1, f"exactly one {role} per plan")
     plugins = [item for item in artifacts if item.role == "obs_plugin"]
-    require(len(plugins) == 1, "exactly one obs_plugin per plan")
     require(plugins[0].obs_major == obs_major, "plugin obs_major mismatch")
     digests = [item.sha256 for item in artifacts]
     require(len(set(digests)) == len(digests), "duplicate artifact sha256")

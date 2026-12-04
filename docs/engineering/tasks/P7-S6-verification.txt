@@ -1,16 +1,22 @@
 P7-S6 author verification
 date: 2026-12-04
+note: after independent review fixes B-01/B-02/B-03 + R-01/R-02/R-03/R-04
 command: python -B -m unittest discover -s product/tests -p test_s6_*.py -v
 host: author workstation (no OBS install/kill)
 
 test_install_plan_when_idle (test_s6_install.InstallPlanTests.test_install_plan_when_idle) ... ok
 test_install_refuses_unsupported_obs (test_s6_install.InstallPlanTests.test_install_refuses_unsupported_obs) ... ok
 test_install_refuses_when_obs_running (test_s6_install.InstallPlanTests.test_install_refuses_when_obs_running) ... ok
-test_supported_majors (test_s6_install.MatrixTests.test_supported_majors) ... ok
+test_install_rejects_incomplete_release_set (test_s6_install.InstallPlanTests.test_install_rejects_incomplete_release_set) ... ok
+test_install_rejects_plugin_major_mismatch (test_s6_install.InstallPlanTests.test_install_rejects_plugin_major_mismatch) ... ok
+test_install_rejects_duplicate_role (test_s6_install.InstallPlanTests.test_install_rejects_duplicate_role) ... ok
+test_supported_majors_by_major_not_patch (test_s6_install.MatrixTests.test_supported_majors_by_major_not_patch) ... ok
 test_rollback_only_verified_hashes (test_s6_install.UpgradeRollbackTests.test_rollback_only_verified_hashes) ... ok
 test_rollback_refuses_when_obs_running (test_s6_install.UpgradeRollbackTests.test_rollback_refuses_when_obs_running) ... ok
 test_upgrade_records_restore_point (test_s6_install.UpgradeRollbackTests.test_upgrade_records_restore_point) ... ok
 test_upgrade_refuses_when_obs_running (test_s6_install.UpgradeRollbackTests.test_upgrade_refuses_when_obs_running) ... ok
 ----------------------------------------------------------------------
-Ran 8 tests in 0.000s
+Ran 11 tests in 0.000s
 OK
+
+local mutant spot-check (temp copy): M6 M7 M8 M9 M10 M12 KILLED
