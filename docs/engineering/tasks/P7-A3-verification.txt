@@ -1,0 +1,10 @@
+P7-A3 author verification
+date: 2026-12-04
+note: G1 engineering_ready export; no OBS started
+command: python -B -m unittest discover -s product/tests -p test_a3_*.py -v
+host: author workstation (no OBS)
+
+Ran 6 tests in 0.028s
+OK
+
+full product suite: Ran 128 tests / OK
