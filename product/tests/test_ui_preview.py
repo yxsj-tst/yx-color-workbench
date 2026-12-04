@@ -96,6 +96,40 @@ class PreviewSessionBridgeTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             bridge.tick_preview_heartbeat(now_ms=1)
 
+    def test_passive_timeout_resyncs_shell_preview(self):
+        bridge = WorkbenchUiBridge()
+        bridge.set_connection(connected=True)
+        bridge.open_preview_session(now_ms=100, with_frame=True)
+        self.assertEqual(bridge.snapshot()["preview"]["status"], "live")
+        late = bridge.preview_snapshot(now_ms=100 + DEFAULT_HEARTBEAT_TIMEOUT_MS + 1)
+        self.assertEqual(late["reason"], "heartbeat_timeout")
+        self.assertEqual(bridge.snapshot()["preview"]["status"], "unavailable")
+        self.assertEqual(late["shell_preview"]["status"], "unavailable")
+
+    def test_close_rejects_retired_token_reuse(self):
+        from yx_cwb_s4 import make_live_header
+
+        bridge = WorkbenchUiBridge()
+        bridge.set_connection(connected=True)
+        opened = bridge.open_preview_session(now_ms=10, with_frame=True)
+        token = opened["session_token"]
+        header = make_live_header(session_token=token, heartbeat_tick_ms=10)
+        bridge.close_preview_session()
+        with self.assertRaises(ProtocolError):
+            bridge.preview_session.open(header, now_ms=20)
+
+    def test_preview_mode_updates_open_session_stage(self):
+        from yx_cwb_s4 import STAGE_GRADED, STAGE_RAW
+
+        bridge = WorkbenchUiBridge()
+        bridge.set_connection(connected=True)
+        bridge.open_preview_session(now_ms=10, with_frame=True)
+        self.assertEqual(bridge.preview_snapshot(now_ms=10)["stage"], STAGE_RAW)
+        bridge.set_preview_mode("graded")
+        snap = bridge.preview_snapshot(now_ms=10)
+        self.assertEqual(snap["mode"], "graded")
+        self.assertEqual(snap["stage"], STAGE_GRADED)
+
 
 if __name__ == "__main__":
     unittest.main()

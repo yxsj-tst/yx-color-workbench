@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import copy
 import time
-
 from dataclasses import replace
 
 from yx_cwb_s4 import (
@@ -51,6 +50,7 @@ class UiPreviewSession:
         self._header: SessionHeader | None = None
         self._clock_ms = clock_ms if clock_ms is not None else (lambda: int(time.monotonic() * 1000))
         self._last_error: str | None = None
+        self._retired_tokens: set[int] = set()
 
     @property
     def active_token(self) -> int | None:
@@ -73,6 +73,16 @@ class UiPreviewSession:
             return int(self._clock_ms())
         return int(now_ms)
 
+    def _fresh_token(self, *, forbidden: int | None = None) -> int:
+        while True:
+            token = new_session_token(forbidden=forbidden)
+            if token not in self._retired_tokens:
+                return token
+
+    def _reject_retired(self, token: int) -> None:
+        if token in self._retired_tokens:
+            raise ProtocolError("session_token already used")
+
     def open(
         self,
         header: SessionHeader | None = None,
@@ -88,6 +98,7 @@ class UiPreviewSession:
         try:
             if header is None:
                 header = make_live_header(
+                    session_token=self._fresh_token(),
                     heartbeat_tick_ms=tick,
                     width=width if with_frame else 0,
                     height=height if with_frame else 0,
@@ -96,6 +107,8 @@ class UiPreviewSession:
                     gpu_handle_key=1 if with_frame else 0,
                     frame_seq=1 if with_frame else 0,
                 )
+            else:
+                self._reject_retired(header.session_token)
             opened = self._consumer.open_session(header)
             self._header = opened
             self._last_error = None
@@ -119,7 +132,7 @@ class UiPreviewSession:
         short_edge = prev.short_edge if prev is not None and with_frame else (720 if with_frame else 0)
         try:
             header = make_live_header(
-                session_token=new_session_token(forbidden=self._consumer.active_token),
+                session_token=self._fresh_token(forbidden=self._consumer.active_token),
                 heartbeat_tick_ms=tick,
                 width=width,
                 height=height,
@@ -129,6 +142,8 @@ class UiPreviewSession:
                 frame_seq=(prev.frame_seq + 1) if prev is not None else 1,
             )
             opened = self._consumer.reconnect(header)
+            if prev is not None:
+                self._retired_tokens.add(prev.session_token)
             self._header = opened
             self._last_error = None
         except (ProtocolError, S4ProtocolError) as exc:
@@ -160,9 +175,19 @@ class UiPreviewSession:
         self._last_error = None
         return self.snapshot(now_ms=tick)
 
+    def apply_mode(self, mode: str) -> dict:
+        """Keep open-session header stage aligned with UI preview mode."""
+        stage = _stage_code(mode)
+        if self._header is not None:
+            self._header = validate_header(replace(self._header, stage=stage))
+        return self.snapshot(mode=mode)
+
     def close(self) -> dict:
+        token = self._consumer.active_token
         self._consumer.close()
-        # Fresh consumer so UI can open again; retired tokens stay on the old instance.
+        if token is not None:
+            self._retired_tokens.add(token)
+        # Fresh consumer so UI can open again; retired tokens retained on adapter.
         self._consumer = PreviewSessionConsumer(heartbeat_timeout_ms=self._timeout_ms)
         self._header = None
         self._last_error = None

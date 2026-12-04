@@ -72,6 +72,7 @@ class WorkbenchUiBridge:
     def set_preview_mode(self, mode: str) -> dict:
         require(mode in ("raw", "graded"), "preview_mode must be raw|graded")
         self._shell.set_preview_mode(mode)
+        self._preview.apply_mode(mode)
         return self.snapshot()
 
     def set_has_frame(self, has_frame: bool) -> dict:
@@ -89,19 +90,27 @@ class WorkbenchUiBridge:
         self._preview_clock_ms = int(now_ms)
         return self._preview_clock_ms
 
+    def _apply_shell_frame(self, *, connected: bool, want_live: bool) -> None:
+        if not connected:
+            return
+        snap = self.snapshot()
+        have_live = snap["preview"]["status"] == "live"
+        if have_live == want_live:
+            return
+        try:
+            self._shell.set_has_frame(want_live)
+        except ProtocolError:
+            pass
+
     def _sync_shell_frame_flag(self) -> None:
         snap = self.snapshot()
-        if not snap["connected"]:
-            return
         preview = self._preview.snapshot(
             now_ms=self._preview_clock_ms, mode=self._preview_mode()
         )
-        want = preview["status"] == "live"
-        if bool(snap["preview"]["status"] == "live") != want:
-            try:
-                self._shell.set_has_frame(want)
-            except ProtocolError:
-                pass
+        self._apply_shell_frame(
+            connected=bool(snap["connected"]),
+            want_live=preview["status"] == "live",
+        )
 
     def preview_snapshot(self, *, now_ms: int | None = None) -> dict:
         tick = self._advance_clock(now_ms) if now_ms is not None else self._preview_clock_ms
@@ -109,7 +118,7 @@ class WorkbenchUiBridge:
         shell = self.snapshot()
         s4 = self._preview.snapshot(now_ms=tick, mode=mode)
         if not shell["connected"]:
-            return {
+            out = {
                 **s4,
                 "mode": mode,
                 "status": "unavailable",
@@ -118,6 +127,10 @@ class WorkbenchUiBridge:
                 "shell_preview": shell["preview"],
                 "source": "s4_session",
             }
+            self._apply_shell_frame(connected=False, want_live=False)
+            return out
+        self._apply_shell_frame(connected=True, want_live=s4["status"] == "live")
+        shell = self.snapshot()
         return {**s4, "mode": mode, "shell_preview": shell["preview"], "source": "s4_session"}
 
     def open_preview_session(

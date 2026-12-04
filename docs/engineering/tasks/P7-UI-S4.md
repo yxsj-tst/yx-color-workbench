@@ -19,7 +19,7 @@
 - AC-04：无 `contracts/`；UI 与全产品测试绿。
 - 依赖与待拍板项：下一刀共享纹理/真机预览或 OBS E2E（另授权）。
 - 分支/Issue/PR：`codex/p7-ui-s4-preview-session`
-- 作者测试与原始输出：`docs/engineering/tasks/P7-UI-S4-verification.txt`（UI **23** OK；全产品 **157** OK；portable exit 0）
+- 作者测试与原始输出：`docs/engineering/tasks/P7-UI-S4-verification.txt`（UI **26** OK；全产品 **160** OK；portable exit 0；含 Bugbot 三项修复）
 - 独立review记录/版本/结论：pending
 - QA记录/版本/结论：pending
 - 合并/发布授权：pending
