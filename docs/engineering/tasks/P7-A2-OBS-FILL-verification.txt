@@ -1,0 +1,10 @@
+P7-A2-OBS-FILL author verification
+date_utc: 2026-12-04
+branch: codex/p7-a2-obs-fill-authorized
+author_tip: 65cdb3f
+command: python -B tools/export_authorized_isolation_probe.py --portable-ci-ok --windows-ci-ok --out docs/engineering/evidence/P7-A2-OBS-FILL-authorized-probe.json
+result: status=engineering_ready; isolation_authorized=True; isolation_pass=False
+host_obs: OBS Studio - 30.1.2
+functional: F01-F05 not_run
+product_tests: Ran 134 tests OK
+claims_denied: isolation_pass customer_install UI-delivered
