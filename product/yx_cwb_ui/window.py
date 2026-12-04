@@ -1,0 +1,226 @@
+"""Qt main window for docs/110 regions A–E. Logic stays in WorkbenchUiBridge."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QMainWindow,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from .bridge import WorkbenchUiBridge
+
+
+class WorkbenchMainWindow(QMainWindow):
+    def __init__(self, bridge: WorkbenchUiBridge | None = None) -> None:
+        super().__init__()
+        self._bridge = bridge if bridge is not None else WorkbenchUiBridge()
+        self.setObjectName("workbenchMainWindow")
+        self._build()
+        self.refresh()
+
+    @property
+    def bridge(self) -> WorkbenchUiBridge:
+        return self._bridge
+
+    def _build(self) -> None:
+        root = QWidget(self)
+        root.setObjectName("workbenchRoot")
+        self.setCentralWidget(root)
+        outer = QVBoxLayout(root)
+
+        # A — top bar
+        self.a_summary = QLabel()
+        self.a_summary.setObjectName("regionASummary")
+        self.chk_connected = QCheckBox("OBS connected (shell flag)")
+        self.chk_connected.setObjectName("chkConnected")
+        self.chk_target = QCheckBox("target confirmed")
+        self.chk_target.setObjectName("chkTarget")
+        self.chk_signal = QCheckBox("signal confirmed")
+        self.chk_signal.setObjectName("chkSignal")
+        self.chk_ambiguous = QCheckBox("ambiguous target")
+        self.chk_ambiguous.setObjectName("chkAmbiguous")
+        for box in (
+            self.chk_connected,
+            self.chk_target,
+            self.chk_signal,
+            self.chk_ambiguous,
+        ):
+            box.toggled.connect(self._on_a_toggled)
+        a_row = QHBoxLayout()
+        a_row.addWidget(self.chk_connected)
+        a_row.addWidget(self.chk_target)
+        a_row.addWidget(self.chk_signal)
+        a_row.addWidget(self.chk_ambiguous)
+        a_box = QVBoxLayout()
+        a_title = QLabel("A · session / target / signal")
+        a_title.setObjectName("regionATitle")
+        a_box.addWidget(a_title)
+        a_box.addWidget(self.a_summary)
+        a_box.addLayout(a_row)
+        outer.addLayout(a_box)
+
+        mid = QHBoxLayout()
+
+        # B — stages
+        b_box = QVBoxLayout()
+        b_title = QLabel("B · SOP stages")
+        b_title.setObjectName("regionBTitle")
+        self.stage_list = QListWidget()
+        self.stage_list.setObjectName("stageList")
+        self.stage_list.currentRowChanged.connect(self._on_stage_row)
+        b_box.addWidget(b_title)
+        b_box.addWidget(self.stage_list)
+        mid.addLayout(b_box, 1)
+
+        # C — preview placeholder
+        c_box = QVBoxLayout()
+        c_title = QLabel("C · preview")
+        c_title.setObjectName("regionCTitle")
+        self.preview_label = QLabel()
+        self.preview_label.setObjectName("previewLabel")
+        self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_mode = QComboBox()
+        self.preview_mode.setObjectName("previewMode")
+        self.preview_mode.addItems(["raw", "graded"])
+        self.preview_mode.currentTextChanged.connect(self._on_preview_mode)
+        self.chk_frame = QCheckBox("has frame (shell flag)")
+        self.chk_frame.setObjectName("chkFrame")
+        self.chk_frame.toggled.connect(self._on_frame_toggled)
+        c_box.addWidget(c_title)
+        c_box.addWidget(self.preview_label, 1)
+        c_box.addWidget(self.preview_mode)
+        c_box.addWidget(self.chk_frame)
+        mid.addLayout(c_box, 2)
+
+        # D — task panel
+        d_box = QVBoxLayout()
+        d_title = QLabel("D · task panel")
+        d_title.setObjectName("regionDTitle")
+        self.task_title = QLabel()
+        self.task_title.setObjectName("taskTitle")
+        self.task_body = QLabel()
+        self.task_body.setObjectName("taskBody")
+        self.task_body.setWordWrap(True)
+        d_box.addWidget(d_title)
+        d_box.addWidget(self.task_title)
+        d_box.addWidget(self.task_body)
+        d_box.addStretch(1)
+        mid.addLayout(d_box, 1)
+
+        outer.addLayout(mid, 1)
+
+        # E — footer
+        self.footer = QLabel()
+        self.footer.setObjectName("regionEFooter")
+        outer.addWidget(self.footer)
+
+        self.claims = QLabel()
+        self.claims.setObjectName("claimsLabel")
+        outer.addWidget(self.claims)
+
+        reload_btn = QPushButton("Refresh from shell")
+        reload_btn.setObjectName("btnRefresh")
+        reload_btn.clicked.connect(self.refresh)
+        outer.addWidget(reload_btn)
+
+        self._syncing = False
+
+    def refresh(self) -> None:
+        vm = self._bridge.view_model()
+        self._syncing = True
+        try:
+            self.setWindowTitle(vm["window_title"])
+            self.a_summary.setText(vm["A_top"]["summary"])
+            self.chk_connected.setChecked(vm["A_top"]["connected"])
+            self.chk_target.setChecked(vm["A_top"]["target_confirmed"])
+            self.chk_signal.setChecked(vm["A_top"]["signal_confirmed"])
+            self.chk_ambiguous.setChecked(vm["A_top"]["ambiguous_target"])
+
+            self.stage_list.clear()
+            current = vm["B_stages"]["current_stage_id"]
+            current_row = 0
+            for index, stage in enumerate(vm["B_stages"]["stages"]):
+                item = QListWidgetItem(f"{stage['id']} · {stage['name']}")
+                item.setData(Qt.ItemDataRole.UserRole, stage["id"])
+                self.stage_list.addItem(item)
+                if stage["id"] == current:
+                    current_row = index
+            self.stage_list.setCurrentRow(current_row)
+
+            preview = vm["C_preview"]
+            self.preview_label.setText(
+                f"{preview['placeholder']}\n"
+                f"status={preview['status']} mode={preview['mode']} "
+                f"reason={preview['reason']}"
+            )
+            self.preview_mode.setCurrentText(preview["mode"])
+            self.chk_frame.setChecked(bool(preview["has_frame"]))
+
+            self.task_title.setText(
+                f"{vm['D_task']['stage_name']} · {vm['D_task']['title']}"
+            )
+            self.task_body.setText(
+                f"kind={vm['D_task']['kind']}\n{vm['D_task']['grade_controls_placeholder']}"
+            )
+            self.footer.setText(vm["E_footer"]["summary"])
+            claims = vm["claims"]
+            self.claims.setText(
+                "claims: "
+                + ", ".join(f"{key}={value}" for key, value in claims.items())
+            )
+        finally:
+            self._syncing = False
+
+    def _on_stage_row(self, row: int) -> None:
+        if self._syncing or row < 0:
+            return
+        item = self.stage_list.item(row)
+        if item is None:
+            return
+        stage_id = item.data(Qt.ItemDataRole.UserRole)
+        self._bridge.select_stage(int(stage_id))
+        self.refresh()
+
+    def _on_a_toggled(self, _checked: bool = False) -> None:
+        if self._syncing:
+            return
+        connected = self.chk_connected.isChecked()
+        self._bridge.set_connection(connected=connected)
+        if connected:
+            try:
+                self._bridge.set_target(
+                    confirmed=self.chk_target.isChecked(),
+                    ambiguous=self.chk_ambiguous.isChecked(),
+                )
+                if self.chk_signal.isChecked():
+                    self._bridge.set_signal_confirmed(True)
+                else:
+                    self._bridge.set_signal_confirmed(False)
+            except Exception:
+                # Fail closed: refresh from shell truth.
+                pass
+        self.refresh()
+
+    def _on_preview_mode(self, mode: str) -> None:
+        if self._syncing or mode not in ("raw", "graded"):
+            return
+        self._bridge.set_preview_mode(mode)
+        self.refresh()
+
+    def _on_frame_toggled(self, checked: bool) -> None:
+        if self._syncing:
+            return
+        try:
+            self._bridge.set_has_frame(checked)
+        except Exception:
+            pass
+        self.refresh()
