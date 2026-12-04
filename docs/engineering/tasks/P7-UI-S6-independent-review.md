@@ -1,5 +1,7 @@
 # P7-UI-S6 review
 
+状态：reviewed（修复复核 tip `948b36b`；B-01 关闭；open_findings=0）
+
 - 对象：PR #33 https://github.com/yxsj-tst/yx-color-workbench/pull/33，作者 tip `10c260eb10138df5d338d8d068c6143c7e9fff2b`（`10c260e`）。相对 `origin/main`（`22cebb3`）两个提交：`ffb0825` 实现，`10c260e` 补 PR 链接。任务卡「分支」行仍写 tip `ffb0825`，本次审查记录改为 `10c260e`。diff 25 个文件，无 `contracts/`。
 - 独立性：`implementation_context`=`cursor-author.p7-ui-s6-obs-texture-producer`；审查 `cursor-review.p7-ui-s6-obs-texture-producer.r33`；**independent**。审查者非作者。未改产品代码，未改两份作者摘要 JSON，未启动客户机，未把 OBS `not_run` 写成产端 pass。
 - 检查范围：AC-01..04、S4P encode/decode、S4T `SOURCE_CROSSPROC`、C 区 claims、crossproc producer/consumer、OBS 模块与隔离 runner、作者摘要与 README。
@@ -40,3 +42,15 @@
   - crossproc 复跑未回写作者摘要 JSON（`work_dir` 与 `report_sha256` 会随 token 变）。
   - 审查重编译的 DLL 哈希与作者 DLL 不同，属新构建，未覆盖 `review/runtime-private/s4p-obs-shared-producer.dll`。
 - 结论：**changes_requested**（open finding 1：B-01）。AC-02 的像素与 marker 在本机成立，CWBP 头不被 `decode_publish` 接受。OBS 隔离仍是 `not_run`，不构成共享纹理产端或 `isolation_pass`。本记录不代替 QA，也不构成合并或发布授权。
+
+## 修复复核
+
+- 对象：修复提交 `948b36b2bc882c23fecd7e761bbfee394b031e18`（`948b36b`，本审查文档提交之前的 HEAD；晚于首次审查 `8219747` / 作者原 tip `10c260e`）。`git diff 8219747..948b36b`：producer、consumer、OBS `publish_header`、`tools/run_s4p_crossproc_dxgi.py`、crossproc 摘要、作者 verification。无 `contracts/`，无 claims 改动。审查者非作者。复跑改写过摘要里的 `report_sha256` 与 `work_dir`，语义字段与 `948b36b` 一致，已还原作者摘要，不把临时目录写进本次提交。
+- 修复内容：`flags` 只写 `FLAG_PRODUCER_ALIVE`（1）。`short_edge` 写 0。NT 标记改到 `sync_state` bit8（ready=2，NT 时为 258）。consumer 拒绝保留 flag，并拒绝非 0 `short_edge`；`sync_state` bit8 时先 `DuplicateHandle` + `OpenSharedResource1`，失败再走 legacy，反之亦然。OBS `publish_header` 同一布局。runner 在 consumer 之前 `decode_publish`，退出码要求 `status=pass`、`marker_ok`、`flags==1`、`short_edge==0`。
+- 复跑：
+  - `python tools/run_s4p_crossproc_dxgi.py` → exit 0。`cwbp_decode_ok=true`，`flags=1`，`short_edge=0`，`width=64`，`height=36`，`gpu_handle_key=1308`，`sync_state=258`，`marker_ok=true`，`consumer_exit=0`，`obs_producer=false`，adapter `NVIDIA GeForce RTX 5060 Ti`。producer 日志 `nt=1`。consumer JSON `nt_handle=true`。磁盘二进制与作者摘要一致：producer `c90b8026…6de3`，consumer `7e4e9967…0f02`。
+  - `python -B -m unittest discover -s product/tests -q` → **Ran 175 tests / OK**（1.098s）。
+- **B-01 关闭。** 现场映射能过 `decode_publish`。`flags` 不再占用保留位。`short_edge` 保持 0，没有被收成 720。NT 路径仍 exit 0 且 marker 匹配。stand-in 与 OBS 源码都改了。
+- 无新 blocker。探针 consumer 把非 0 `short_edge` 一律拒绝；本刀探针约定就是 0。产品 `validate_header` 仍接受 720..2160。不单列 open finding。
+- 未再启动 portable OBS。`P7-UI-S6-obs-producer-summary.json` 仍是 `status=not_run`、`module_ready=false`、`obs_producer=false`、`shared_texture_wired=false`。该摘要里的插件哈希仍是修复前的 `77d6b4e7…`；当前磁盘 DLL 与 verification 一致，为 `72ef19d1…9b92`。未把 OBS 产端或 `isolation_pass` 标成 pass。未跑 F01–F05，未做客户安装。
+- 结论：**reviewed**（B-01 关闭；open_findings=0）。AC-01..04 均为 pass。本段是对 `948b36b` 的独立修复复核，不代替 QA，也不构成合并或发布授权。

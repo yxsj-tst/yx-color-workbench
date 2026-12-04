@@ -5,8 +5,8 @@
   "implementation_context": "cursor-author.p7-ui-s6-obs-texture-producer",
   "context": "cursor-review.p7-ui-s6-obs-texture-producer.r33",
   "independence": "independent",
-  "decision": "changes_requested",
-  "open_findings": 1,
+  "decision": "pass",
+  "open_findings": 0,
   "acceptance": [
     {
       "id": "AC-01",
@@ -15,8 +15,8 @@
     },
     {
       "id": "AC-02",
-      "result": "fail",
-      "evidence": "P7-UI-S6-independent-review.md B-01; consumer exit 0 marker_ok true; live mapping flags=3 rejected by decode_publish"
+      "result": "pass",
+      "evidence": "P7-UI-S6-independent-review.md re-review 948b36b; decode_publish flags=1 short_edge=0; marker_ok; consumer exit 0"
     },
     {
       "id": "AC-03",
@@ -26,7 +26,7 @@
     {
       "id": "AC-04",
       "result": "pass",
-      "evidence": "P7-UI-S6-independent-review.md; OBS DLL recompiled; summary status not_run; no contracts/"
+      "evidence": "P7-UI-S6-independent-review.md; OBS source flags fixed; summary status not_run; no contracts/"
     }
   ]
 }
