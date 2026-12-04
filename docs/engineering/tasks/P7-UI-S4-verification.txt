@@ -1,0 +1,46 @@
+P7-UI-S4 author verification
+date: 2026-12-04
+branch: codex/p7-ui-s4-preview-session
+
+$ C:\Program Files\Python312\python.exe -B -m unittest discover -s product/tests -p test_ui_*.py -v
+test_invalid_preview_mode_rejected (test_ui_bridge.BridgeTests.test_invalid_preview_mode_rejected) ... ok
+test_select_stage_updates_task_panel_without_write (test_ui_bridge.BridgeTests.test_select_stage_updates_task_panel_without_write) ... ok
+test_view_model_regions_match_docs110 (test_ui_bridge.BridgeTests.test_view_model_regions_match_docs110) ... ok
+test_write_gate_true_only_when_ready_grading (test_ui_bridge.BridgeTests.test_write_gate_true_only_when_ready_grading) ... ok
+test_commit_rejected_when_gate_blocked (test_ui_grade.GradeBridgeTests.test_commit_rejected_when_gate_blocked) ... ok
+test_commit_to_obs_accepted_through_s1_write_path (test_ui_grade.GradeBridgeTests.test_commit_to_obs_accepted_through_s1_write_path) ... ok
+test_rejects_edits_outside_grade_stage (test_ui_grade.GradeBridgeTests.test_rejects_edits_outside_grade_stage) ... ok
+test_reset_returns_neutral_with_bumped_revision (test_ui_grade.GradeBridgeTests.test_reset_returns_neutral_with_bumped_revision) ... ok
+test_updates_primary_and_hash_in_grade_stage (test_ui_grade.GradeBridgeTests.test_updates_primary_and_hash_in_grade_stage) ... ok
+test_close_returns_unbound (test_ui_preview.PreviewSessionBridgeTests.test_close_returns_unbound) ... ok
+test_disconnected_overrides_s4_live (test_ui_preview.PreviewSessionBridgeTests.test_disconnected_overrides_s4_live) ... ok
+test_heartbeat_timeout_marks_unavailable (test_ui_preview.PreviewSessionBridgeTests.test_heartbeat_timeout_marks_unavailable) ... ok
+test_open_live_session_when_connected (test_ui_preview.PreviewSessionBridgeTests.test_open_live_session_when_connected) ... ok
+test_open_without_frame_is_unavailable_no_frame (test_ui_preview.PreviewSessionBridgeTests.test_open_without_frame_is_unavailable_no_frame) ... ok
+test_producer_gone (test_ui_preview.PreviewSessionBridgeTests.test_producer_gone) ... ok
+test_reconnect_rejects_reuse_and_accepts_new_token (test_ui_preview.PreviewSessionBridgeTests.test_reconnect_rejects_reuse_and_accepts_new_token) ... ok
+test_tick_before_open_rejected (test_ui_preview.PreviewSessionBridgeTests.test_tick_before_open_rejected) ... ok
+test_tick_keeps_session_live (test_ui_preview.PreviewSessionBridgeTests.test_tick_keeps_session_live) ... ok
+test_commit_button_submits_via_s1_path (test_ui_window.WindowSmokeTests.test_commit_button_submits_via_s1_path) ... ok
+test_grade_spin_updates_hash_via_bridge (test_ui_window.WindowSmokeTests.test_grade_spin_updates_hash_via_bridge) ... ok
+test_open_s4_session_updates_preview_label (test_ui_window.WindowSmokeTests.test_open_s4_session_updates_preview_label) ... ok
+test_shell_flags_update_footer_write_gate (test_ui_window.WindowSmokeTests.test_shell_flags_update_footer_write_gate) ... ok
+test_window_lists_nine_stages_and_switches_panel (test_ui_window.WindowSmokeTests.test_window_lists_nine_stages_and_switches_panel) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.087s
+
+OK
+exit=0
+
+$ C:\Program Files\Python312\python.exe -B -m unittest discover -s product/tests
+.............................................................................................................................................................
+----------------------------------------------------------------------
+Ran 157 tests in 0.165s
+
+OK
+exit=0
+
+$ C:\Program Files\Python312\python.exe tools/ci/repo_checks.py
+exit=0
+
