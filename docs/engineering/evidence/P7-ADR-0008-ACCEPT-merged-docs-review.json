@@ -1,0 +1,22 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-ADR-0008-ACCEPT-MERGED-DOCS",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-adr-0008-accept-merged-docs",
+  "context": "cursor-review.p7-adr-0008-accept-merged-docs.r24",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-ACCEPT-merged-docs-independent-review.md; tip f6ff26e; origin/main 744f5ef Merge #23; task card merged line matches"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-ACCEPT-merged-docs-independent-review.md; no UI-delivered/isolation_pass/customer-install pass claim"
+    }
+  ]
+}
