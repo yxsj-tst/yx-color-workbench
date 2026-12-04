@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-ADR-0008",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-adr-0008-workbench-ui-stack",
+  "context": "cursor-review.p7-adr-0008-workbench-ui-stack.r21",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-independent-review.md; ADR frontmatter status=proposed; Qt/PySide6 proposal explicit; not accepted; tip fb05d06"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-independent-review.md; rejects Electron/HTML-as-shell; compatible with docs/110/116/ADR0007/docs119 §5.5; tip fb05d06"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-independent-review.md; no isolation_pass/UI-delivered/customer-install/OBS-pass/vendor-selected claims; README keeps proposed; tip fb05d06"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-independent-review.md; git diff --name-only origin/main...HEAD docs/README only; no product/ or contracts/; full suite 134 OK; tip fb05d06"
+    }
+  ]
+}
