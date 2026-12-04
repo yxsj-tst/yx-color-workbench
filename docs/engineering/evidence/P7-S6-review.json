@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-S6",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-s6.install-pack",
+  "context": "cursor-review.p7-s6.92faf457",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-S6-independent-review.md; major 30/33 matrix incl. 30.2.1/33.1.0; M10 killed; tip 84dde1b"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-S6-independent-review.md; obs_running refuse; full install steps; plugin major match; exactly-one role; M6/M9/M12 killed"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-S6-independent-review.md; upgrade restore_point + record_restore_point; obs_running refuse"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-S6-independent-review.md; mixed verified+unknown rollback fail-closed; success force_kill_obs=false; M7/M8 killed"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-S6",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-s6.install-pack",
+  "context": "cursor-qa.p7-s6.d4a91c6e",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-S6-qa.md AC-01; 30.2.1/33.1.0 supported; 29.0.0/31.0.0/31.1.0/32.0.0 obs_major_unsupported; 11 S6 tests OK"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-S6-qa.md AC-02; obs_running refuse with force_kill_obs=false and no steps; idle steps stage x3 then verify_hashes and register_entries; plugin major mismatch and missing/duplicate role raise ProtocolError"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-S6-qa.md AC-03; upgrade restore_point copies installed hashes and step0 is record_restore_point; obs_running refuse with force_kill_obs=false"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-S6-qa.md AC-04; mixed verified+unknown unverified_rollback_target with no steps; success path force_kill_obs=false"
+    }
+  ]
+}
