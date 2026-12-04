@@ -78,3 +78,30 @@
   - 未查询远端 CI；工程报告中的 CI 布尔值由测试注入，不构成本审查的 CI 绿证；
   - 未改 A1 裁决语义；A2 只导出到 `AcceptanceSession`。`customer_install_authorized` 恒 false 由 A1 返回，A2 测试在两条导出路径上已断言。
 - 结论：**changes_requested**（2 个 Blocker。B-01 是 AC-02 具名证据字段假绿，产品未变异时会拒绝缺 `binding_id`。B-02 是 `begin()` 导出门禁假绿，产品未变异时会拒绝。规定变异里，去掉授权检查、少一条 procedure、导出抬成 isolation_pass，都已被杀死。缺 `binding_id` 与未 begin 导出两项存活）。本 review 为独立审查记录，**不代替 QA 与合并/发布授权**。未跑隔离 OBS，未签客户安装。
+
+## 修复复核
+
+- 对象：`git rev-parse HEAD` = `949b11ae5a6642fa57e719f57b9f688f92f759e5`（`949b11a`，晚于首次审查 tip `39e8b21`）。分支 `codex/p7-a2-isolation-run-pack`，与 PR #15 head 一致。钉测提交 `949b11a` 只改 `product/tests/test_a2_runbook.py`、任务卡与作者日志；另有 `43a1ad3` 并入 main/PR#14 文档。`product/yx_cwb_a2` 四文件 SHA-256 与首次审查相同。`test_a2_runbook.py` 现为 `594B8701D0660639BD0511C009AD0747B411F74116604A80A2AF287877448A1E`。相对 tip 无 `contracts/` 产品改动。审查者非作者；变异在 `%TEMP%\a2mut-rereview`（复制 `product/`，每项从干净副本重做）。未改产品代码；未做 QA/合并授权。
+- 命令：`python -B -m unittest discover -s product/tests -p "test_a2_*.py" -v` → **Ran 7 tests in 0.006s / OK**（仓库内与临时副本基线一致）。作者日志亦为 7 OK；该日志不是本复核证据。未跑全产品套件。
+- 新测试钉的是上次缺口：
+  1. `test_pass_requires_evidence_fields`：F01 有 `notes`+`obs_version`、无 `binding_id` 必须 `ProtocolError`；F02 缺 `event_log_ref`、F03 缺 `capture_id_or_reason` 同样拒绝。
+  2. 同用例：F04 `negative_codes=[]` 必须 `ProtocolError`（R-01）。
+  3. `test_export_requires_begin_even_when_results_full`：未 `begin`、但 `results` 已含 F01–F05 时导出抛 `ProtocolError`，消息含 `begin`。
+  4. `test_procedures_align_with_a1_functional_ids`：每条 title 等于 A1 `FUNCTIONAL_ITEMS`（R-02）。
+
+### 变异（临时副本，改完即还原）
+
+| 状态 | 变异 | 测试结果 |
+|---|---|---|
+| 被杀死 | **M2** F01 `required_evidence` 去掉 `binding_id` | `test_pass_requires_evidence_fields`（缺 `binding_id` 不再抛） |
+| 被杀死 | **M5** 删掉 `begin() required before export` | `test_export_requires_begin_even_when_results_full` |
+| 被杀死 | **M8** 删掉 list/tuple 的 `len(value) >= 1` | `test_pass_requires_evidence_fields`（空 `negative_codes`） |
+| 被杀死 | **M10** F01 title 改为 `wrong_title` | `test_procedures_align_with_a1_functional_ids` |
+
+- **B-01 关闭。** M2 被杀死。具名证据字段（至少 F01 `binding_id`，并附 F02/F03 各一字段）已钉。
+- **B-02 关闭。** M5 被杀死。`begin()` 门禁不再被「五条齐全」检查掩盖。
+- **R-01 关闭。** M8 被杀死。空 list 证据被拒。
+- **R-02 关闭。** M10 被杀死。title 与 A1 目录对齐已钉。
+- **R-03 仍在，不阻断。** README/任务卡仍写客户安装另授权；作者日志仍是作者自述。
+- 无新增 blocker。未发明新审查范围。
+- 结论：**reviewed**（B-01、B-02 与 R-01、R-02 关闭）。本段是对 `949b11a` 的独立修复复核，**不代替 QA，也不构成合并或发布授权**。未跑隔离 OBS，未签客户安装。

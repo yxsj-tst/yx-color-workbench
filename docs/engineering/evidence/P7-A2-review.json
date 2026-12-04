@@ -5,28 +5,28 @@
   "implementation_context": "cursor-author.p7-a2-isolation-run-pack",
   "context": "cursor-review.p7-a2-isolation-run-pack.r15",
   "independence": "independent",
-  "decision": "fail",
-  "open_findings": 2,
+  "decision": "pass",
+  "open_findings": 0,
   "acceptance": [
     {
       "id": "AC-01",
       "result": "pass",
-      "evidence": "P7-A2-independent-review.md; PROCEDURE_IDS==FUNCTIONAL_IDS and requires_obs pinned; M3/M6 killed; tip 39e8b21"
+      "evidence": "P7-A2-independent-review.md; PROCEDURE_IDS==FUNCTIONAL_IDS, requires_obs, and A1 titles pinned; M3/M6/M10 killed; tip 949b11a"
     },
     {
       "id": "AC-02",
-      "result": "fail",
-      "evidence": "P7-A2-independent-review.md; unauthorized pass pinned (M1 killed); per-field required_evidence false green (M2 survives: F01 pass without binding_id)"
+      "result": "pass",
+      "evidence": "P7-A2-independent-review.md; unauthorized pass pinned (M1); named required_evidence fields + empty-list pinned; M2/M8 killed; tip 949b11a"
     },
     {
       "id": "AC-03",
       "result": "pass",
-      "evidence": "P7-A2-independent-review.md; mark_all_not_run exports engineering_ready isolation_pass=false; M4 killed; begin() gate separately B-02"
+      "evidence": "P7-A2-independent-review.md; mark_all_not_run exports engineering_ready isolation_pass=false; begin() gate pinned; M4/M5 killed; tip 949b11a"
     },
     {
       "id": "AC-04",
       "result": "pass",
-      "evidence": "P7-A2-independent-review.md; authorized full pass can isolation_pass; customer_install_authorized false pinned"
+      "evidence": "P7-A2-independent-review.md; authorized full pass can isolation_pass; customer_install_authorized false pinned; tip 949b11a"
     }
   ]
 }
