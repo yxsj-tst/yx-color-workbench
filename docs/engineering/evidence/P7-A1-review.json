@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-A1",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-a1.isolation-acceptance-pack",
+  "context": "cursor-review.p7-a1.c12681c2",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-A1-independent-review.md; F/E/N catalogs and S1-S6 packages pinned; tip 1f20f92"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-A1-independent-review.md; missing s6 E03 fail; portable false E01 fail; forbidden prefix+casefold; S4/S5/S6/S7/B07 killed"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-A1-independent-review.md; unauthorized functional pass rejected; authorized not_run stays engineering_ready isolation_pass=false; S1 killed"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-A1-independent-review.md; mixed functional not isolation_pass; engineering fail blocks; incomplete/fail flags false; N ids rejected; S2/S3/S8/S9/R-01 killed"
+    }
+  ]
+}
