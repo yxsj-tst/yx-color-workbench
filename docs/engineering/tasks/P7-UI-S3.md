@@ -19,7 +19,7 @@
 - 依赖与待拍板项：下一刀接 S4 预览会话与真实 OBS 接口适配。
 - 分支/Issue/PR：`codex/p7-ui-s3-write-path`
 - 作者测试与原始输出：`docs/engineering/tasks/P7-UI-S3-verification.txt`（UI **13** OK；全产品 **147** OK；portable pass）
-- 独立review：pending
-- QA记录/版本/结论：pending
+- 独立review：reviewed（P7-UI-S3-independent-review.md；evidence P7-UI-S3-review.json；cursor-review.p7-ui-s3-write-path.r28；tip d91e28；open_findings=0）。
+- QA记录/版本/结论：QA pass（P7-UI-S3-qa.md；evidence P7-UI-S3-qa.json；cursor-qa.p7-ui-s3-write-path.q28；UI **13** / 全产品 **147** OK；open_findings=0）。
 - 合并/发布授权：pending
 - 未验证项与交接：非 OBS runtime 提交；F01–F05 仍 not_run；无共享纹理。
