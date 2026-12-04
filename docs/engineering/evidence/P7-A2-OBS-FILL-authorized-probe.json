@@ -1,7 +1,7 @@
 {
   "schema": "yx-cwb.authorized-isolation-probe.v1",
   "generated_by": "tools/export_authorized_isolation_probe.py",
-  "release_sha": "65cdb3fe81ff499bb41b2d7759535917c4eb6da3",
+  "release_sha": "e8e9a5d749a3bd4a48c87ddd660d7fec7036b08b",
   "authorization": {
     "owner": "1997deng-alt",
     "granted_utc_date": "2026-12-04",
@@ -104,7 +104,7 @@
         "reason": "ok",
         "portable_ci_ok": true,
         "windows_ci_ok": true,
-        "release_sha": "65cdb3fe81ff499bb41b2d7759535917c4eb6da3"
+        "release_sha": "e8e9a5d749a3bd4a48c87ddd660d7fec7036b08b"
       },
       "E02": {
         "result": "pass",
