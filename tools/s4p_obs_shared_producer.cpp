@@ -104,9 +104,10 @@ static bool publish_header(unsigned width, unsigned height) {
     write_u32(header + 0, kMagic);
     write_u32(header + 4, 1);
     write_u32(header + 8, kHeaderSize);
-    write_u32(header + 12, shared_nt ? (1u | 2u) : 1u);
+    // docs/113: flags only bit0; short_edge 0 = no downsample intent.
+    write_u32(header + 12, 1);
     write_u32(header + 16, GetCurrentProcessId());
-    write_u32(header + 20, height < width ? height : width);
+    write_u32(header + 20, 0);
     write_u32(header + 24, width);
     write_u32(header + 28, height);
     write_u32(header + 32, kFormatBgra8);
@@ -116,7 +117,7 @@ static bool publish_header(unsigned width, unsigned height) {
     write_u64(header + 48, GetTickCount64());
     write_u32(header + 88, 0);
     write_u64(header + 96, (uint64_t)(uintptr_t)shared_handle);
-    write_u64(header + 104, 2);
+    write_u64(header + 104, shared_nt ? (2ull | (1ull << 8)) : 2ull);
     memcpy(map_view, header, kHeaderSize);
     FlushViewOfFile(map_view, kHeaderSize);
     return true;

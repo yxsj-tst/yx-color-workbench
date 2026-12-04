@@ -169,9 +169,10 @@ int main(int argc, char **argv) {
     write_u32(header + 0, kMagic);
     write_u32(header + 4, 1);            // version
     write_u32(header + 8, kHeaderSize);  // header_size
-    write_u32(header + 12, 1);           // flags producer_alive
+    // docs/113: flags only bit0=producer_alive; short_edge 0 = no downsample intent.
+    write_u32(header + 12, 1);  // FLAG_PRODUCER_ALIVE
     write_u32(header + 16, GetCurrentProcessId());
-    write_u32(header + 20, height < width ? height : width);  // short_edge
+    write_u32(header + 20, 0);  // short_edge
     write_u32(header + 24, width);
     write_u32(header + 28, height);
     write_u32(header + 32, kFormatBgra8);
@@ -180,9 +181,8 @@ int main(int argc, char **argv) {
     write_u64(header + 48, GetTickCount64());
     write_u32(header + 88, 0);  // stage raw
     write_u64(header + 96, (uint64_t)(uintptr_t)shared);  // gpu_handle_key
-    write_u64(header + 104, 2);  // sync_state ready
-    // flags bit1 = NT handle (docs/113 local extension for S4P tools)
-    if (nt_handle) write_u32(header + 12, 1u | 2u);
+    // sync_state: 2=ready; bit8 marks NT CreateSharedHandle (not a flags bit).
+    write_u64(header + 104, nt_handle ? (2ull | (1ull << 8)) : 2ull);
 
     HANDLE map = CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0,
                                     kHeaderSize, kMapping);

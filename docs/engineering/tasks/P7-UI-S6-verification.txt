@@ -8,8 +8,10 @@ Commands / results
    → s4p-obs-shared-producer.dll built (GetProcAddress OBS symbols; no obs.lib)
 
 3) python tools/run_s4p_crossproc_dxgi.py
-   → status=pass marker_ok=true adapter="NVIDIA GeForce RTX 5060 Ti"
+   → status=pass marker_ok=true cwbp_decode_ok=true flags=1 short_edge=0
+   → adapter="NVIDIA GeForce RTX 5060 Ti"
    → evidence: docs/engineering/evidence/P7-UI-S6-crossproc-dxgi-summary.json
+   → B-01 fix: NT marker moved to sync_state bit8; flags only FLAG_PRODUCER_ALIVE
 
 4) python tools/run_s4p_obs_producer.py 30
    → status=not_run module_ready=false obs_producer=false shared_texture_wired=false
@@ -20,7 +22,10 @@ Commands / results
    → Ran 175 tests in ~1.1s OK
 
 6) OBS module SHA256 (review/runtime-private/s4p-obs-shared-producer.dll)
-   → 77d6b4e7f8437f0b7f5398a00e7bb369336c7b7659b4518d50465dd1e4850e04
+   → 72ef19d17c5c6ff00c4f9742cb35f46f657887f4916ec1577541c890c5ff9b92
+
+7) B-01 recheck after independent review changes_requested
+   → decode_publish accepts live mapping; consumer still exit 0 + marker_ok
 
 Claims (honest)
 - shared_texture_gate_wired: true (from UI-S5)

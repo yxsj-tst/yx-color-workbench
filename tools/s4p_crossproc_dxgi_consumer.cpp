@@ -72,14 +72,19 @@ int main(int argc, char **argv) {
     if (read_u32(header + 8) != kHeaderSize) fail("bad header_size");
     uint32_t flags = read_u32(header + 12);
     uint32_t producer_pid = read_u32(header + 16);
+    uint32_t short_edge = read_u32(header + 20);
     uint32_t width = read_u32(header + 24);
     uint32_t height = read_u32(header + 28);
     uint32_t format = read_u32(header + 32);
     uint64_t token = read_u64(header + 40);
     uint64_t handle_key = read_u64(header + 96);
+    uint64_t sync_state = read_u64(header + 104);
     if (!width || !height || !handle_key) fail("missing geometry/handle");
     if (format != 2) fail("unsupported format_code");
-    bool nt_handle = (flags & 2u) != 0;
+    if ((flags & ~1u) != 0) fail("unknown flags set");
+    if (short_edge != 0) fail("short_edge must be 0 for probe publishes");
+    // Prefer NT path when sync_state bit8 set; else try legacy then NT fallback.
+    bool prefer_nt = (sync_state & (1ull << 8)) != 0;
 
     ID3D11Device *device = nullptr;
     ID3D11DeviceContext *ctx = nullptr;
@@ -89,34 +94,44 @@ int main(int argc, char **argv) {
     if (FAILED(hr)) fail("D3D11CreateDevice", hr);
 
     HANDLE remote = (HANDLE)(uintptr_t)handle_key;
-    HANDLE shared = remote;
     HANDLE dup = nullptr;
-    if (nt_handle) {
-        // NT shared handles are process-local; duplicate from producer PID (CWBP offset 16).
-        if (!producer_pid) fail("missing producer pid for NT handle");
-        HANDLE proc = OpenProcess(PROCESS_DUP_HANDLE, FALSE, producer_pid);
-        if (!proc) fail("OpenProcess producer");
-        if (!DuplicateHandle(proc, remote, GetCurrentProcess(), &dup, 0, FALSE,
-                             DUPLICATE_SAME_ACCESS)) {
-            CloseHandle(proc);
-            fail("DuplicateHandle");
-        }
-        CloseHandle(proc);
-        shared = dup;
-    }
-
     ID3D11Texture2D *opened = nullptr;
-    if (nt_handle) {
+    bool nt_handle = false;
+
+    auto try_nt = [&]() -> bool {
+        if (!producer_pid) return false;
+        HANDLE proc = OpenProcess(PROCESS_DUP_HANDLE, FALSE, producer_pid);
+        if (!proc) return false;
+        HANDLE local = nullptr;
+        BOOL ok = DuplicateHandle(proc, remote, GetCurrentProcess(), &local, 0, FALSE,
+                                  DUPLICATE_SAME_ACCESS);
+        CloseHandle(proc);
+        if (!ok || !local) return false;
         ID3D11Device1 *dev1 = nullptr;
-        hr = device->QueryInterface(__uuidof(ID3D11Device1), (void **)&dev1);
-        if (FAILED(hr)) fail("QueryInterface ID3D11Device1", hr);
-        hr = dev1->OpenSharedResource1(shared, __uuidof(ID3D11Texture2D), (void **)&opened);
+        if (FAILED(device->QueryInterface(__uuidof(ID3D11Device1), (void **)&dev1))) {
+            CloseHandle(local);
+            return false;
+        }
+        HRESULT open_hr =
+            dev1->OpenSharedResource1(local, __uuidof(ID3D11Texture2D), (void **)&opened);
         dev1->Release();
-        if (FAILED(hr)) fail("OpenSharedResource1", hr);
-    } else {
-        hr = device->OpenSharedResource(shared, __uuidof(ID3D11Texture2D), (void **)&opened);
-        if (FAILED(hr)) fail("OpenSharedResource", hr);
-    }
+        if (FAILED(open_hr) || !opened) {
+            CloseHandle(local);
+            return false;
+        }
+        dup = local;
+        nt_handle = true;
+        return true;
+    };
+
+    auto try_legacy = [&]() -> bool {
+        HRESULT open_hr =
+            device->OpenSharedResource(remote, __uuidof(ID3D11Texture2D), (void **)&opened);
+        return SUCCEEDED(open_hr) && opened != nullptr;
+    };
+
+    bool opened_ok = prefer_nt ? (try_nt() || try_legacy()) : (try_legacy() || try_nt());
+    if (!opened_ok) fail("OpenSharedResource/OpenSharedResource1");
 
     D3D11_TEXTURE2D_DESC desc = {};
     opened->GetDesc(&desc);
