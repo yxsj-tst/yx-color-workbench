@@ -1,6 +1,6 @@
 # P7-UI-S4 review
 
-- 对象：PR #29 https://github.com/yxsj-tst/yx-color-workbench/pull/29，tip `8d1273c`。范围含 `preview_session.py`、bridge C_preview、window 会话按钮、UI 单测、README、任务卡；含 Bugbot 三项修复（被动超时回写 shell、close 保留 retired token、mode/stage 对齐）。
+- 对象：PR #29 https://github.com/yxsj-tst/yx-color-workbench/pull/29，tip `0497bd9`。范围含 `preview_session.py`、bridge C_preview、window 会话按钮、UI 单测、README、任务卡；含 Bugbot 三项修复（被动超时回写 shell、close 保留 retired token、mode/stage 对齐）。
 - 独立性：`implementation_context`=`cursor-author.p7-ui-s4-preview-session`；审查 `cursor-review.p7-ui-s4-preview-session.r29`；QA `cursor-qa.p7-ui-s4-preview-session.q29`。
 - AC-01：连接后 Open → C 区 live + token；claims `preview_session_wired=true`、`shared_texture_wired=false`。pass。
 - AC-02：断线覆盖为 disconnected；超时/无帧/producer_gone reason 稳定；被动超时同步 shell preview。pass。

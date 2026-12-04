@@ -20,7 +20,7 @@
 - 依赖与待拍板项：下一刀共享纹理/真机预览或 OBS E2E（另授权）。
 - 分支/Issue/PR：`codex/p7-ui-s4-preview-session`
 - 作者测试与原始输出：`docs/engineering/tasks/P7-UI-S4-verification.txt`（UI **26** OK；全产品 **160** OK；portable exit 0；含 Bugbot 三项修复）
-- 独立review：reviewed（P7-UI-S4-independent-review.md；evidence P7-UI-S4-review.json；cursor-review.p7-ui-s4-preview-session.r29；tip `8d1273c`；open_findings=0）。
+- 独立review：reviewed（P7-UI-S4-independent-review.md；evidence P7-UI-S4-review.json；cursor-review.p7-ui-s4-preview-session.r29；tip `0497bd9`；open_findings=0）。
 - QA记录/版本/结论：QA pass（P7-UI-S4-qa.md；evidence P7-UI-S4-qa.json；cursor-qa.p7-ui-s4-preview-session.q29；UI **26** / 全产品 **160** OK；open_findings=0）。
 - 合并/发布授权：pending（待 PR 签收 + merge-preflight）
 - 未验证项与交接：无共享纹理；无 GPU；F01–F05 仍 not_run。
