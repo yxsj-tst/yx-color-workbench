@@ -17,9 +17,9 @@
 - AC-03：依赖钉扎 `PySide6==6.8.1`；bridge 单测无需显示；window 单测 offscreen。
 - AC-04：不宣称 isolation_pass / 共享纹理已通 / 客户安装；diff 无 `contracts/`。
 - 依赖与待拍板项：后续 UI 刀接 S1/S2/S4；F01–F05 仍待 E2E。
-- 分支/Issue/PR：`codex/p7-ui-s1-workbench-shell`
+- 分支/Issue/PR：`codex/p7-ui-s1-workbench-shell` · https://github.com/yxsj-tst/yx-color-workbench/pull/26
 - 作者测试与原始输出：`docs/engineering/tasks/P7-UI-S1-verification.txt`（UI **6** OK；全产品 **140** OK；portable pass）
-- 独立review：pending
-- QA记录/版本/结论：pending
+- 独立review：reviewed（`P7-UI-S1-independent-review.md`；evidence `P7-UI-S1-review.json`；`cursor-review.p7-ui-s1-workbench-shell.r26`；作者 tip `6c1f862`；`open_findings=0`）。**不代替 QA / isolation_pass**。
+- QA记录/版本/结论：QA pass（`P7-UI-S1-qa.md`；evidence `P7-UI-S1-qa.json`；`cursor-qa.p7-ui-s1-workbench-shell.q26`；UI **6** / 全产品 **140** OK；`open_findings=0`）。**不代替 isolation_pass / 客户安装**。
 - 合并/发布授权：pending
 - 未验证项与交接：无真实 OBS；无共享纹理；F01–F05 仍 not_run；未签客户安装。
