@@ -1,0 +1,12 @@
+P7-UI-S2 author verification
+date_utc: 2026-12-04
+branch: codex/p7-ui-s2-grade-controls
+commands:
+  YX_CWB_UI_OFFSCREEN=1 QT_QPA_PLATFORM=offscreen
+  python -B -m unittest discover -s product/tests -p "test_ui_*.py" -q
+  -> Ran 11 tests OK
+  python -B -m unittest discover -s product/tests -p "test_*.py" -q
+  -> Ran 145 tests OK
+  python -B tools/ci/run_checks.py --suite portable
+  -> passed; OBS_runtime_device_delivery=not_run
+claims_denied: isolation_pass obs_grade_commit_wired shared_texture customer_install

@@ -22,6 +22,7 @@ class BridgeTests(unittest.TestCase):
         self.assertFalse(vm["claims"]["isolation_pass"])
         self.assertFalse(vm["claims"]["shared_texture_wired"])
         self.assertFalse(vm["claims"]["customer_install_authorized"])
+        self.assertFalse(vm["claims"]["obs_grade_commit_wired"])
         self.assertEqual(PYSIDE6_VERSION, "6.8.1")
 
     def test_select_stage_updates_task_panel_without_write(self):
@@ -31,7 +32,9 @@ class BridgeTests(unittest.TestCase):
         self.assertFalse(vm["can_write_obs"]["allowed"])
         view = bridge.view_model()
         self.assertTrue(view["D_task"]["shows_grade_controls"])
-        self.assertIn("placeholder", view["D_task"]["grade_controls_placeholder"])
+        self.assertTrue(view["D_task"]["grade"]["editable"])
+        self.assertFalse(view["D_task"]["grade"]["obs_committed"])
+        self.assertEqual(len(view["D_task"]["grade"]["content_hash"]), 64)
 
     def test_write_gate_true_only_when_ready_grading(self):
         bridge = WorkbenchUiBridge()

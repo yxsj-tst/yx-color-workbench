@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from .bridge import WorkbenchUiBridge
+from .grade_panel import GradeControlsPanel
 
 
 class WorkbenchMainWindow(QMainWindow):
@@ -101,7 +102,7 @@ class WorkbenchMainWindow(QMainWindow):
         c_box.addWidget(self.chk_frame)
         mid.addLayout(c_box, 2)
 
-        # D — task panel
+        # D — task panel + grade controls
         d_box = QVBoxLayout()
         d_title = QLabel("D · task panel")
         d_title.setObjectName("regionDTitle")
@@ -110,9 +111,15 @@ class WorkbenchMainWindow(QMainWindow):
         self.task_body = QLabel()
         self.task_body.setObjectName("taskBody")
         self.task_body.setWordWrap(True)
+        self.grade_panel = GradeControlsPanel()
+        self.grade_panel.primary_changed.connect(self._on_primary)
+        self.grade_panel.cdl_saturation_changed.connect(self._on_cdl_sat)
+        self.grade_panel.lut_changed.connect(self._on_lut)
+        self.grade_panel.reset_requested.connect(self._on_grade_reset)
         d_box.addWidget(d_title)
         d_box.addWidget(self.task_title)
         d_box.addWidget(self.task_body)
+        d_box.addWidget(self.grade_panel)
         d_box.addStretch(1)
         mid.addLayout(d_box, 1)
 
@@ -168,9 +175,15 @@ class WorkbenchMainWindow(QMainWindow):
             self.task_title.setText(
                 f"{vm['D_task']['stage_name']} · {vm['D_task']['title']}"
             )
-            self.task_body.setText(
-                f"kind={vm['D_task']['kind']}\n{vm['D_task']['grade_controls_placeholder']}"
-            )
+            if vm["D_task"]["shows_grade_controls"]:
+                self.task_body.setText(
+                    f"kind={vm['D_task']['kind']} · S2 grade_state.v0 controls below"
+                )
+            else:
+                self.task_body.setText(
+                    f"kind={vm['D_task']['kind']}\nno grade controls in this stage"
+                )
+            self.grade_panel.apply_model(vm["D_task"]["grade"])
             self.footer.setText(vm["E_footer"]["summary"])
             claims = vm["claims"]
             self.claims.setText(
@@ -221,6 +234,34 @@ class WorkbenchMainWindow(QMainWindow):
             return
         try:
             self._bridge.set_has_frame(checked)
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_primary(self, key: str, value: float) -> None:
+        try:
+            self._bridge.update_primary(**{key: float(value)})
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_cdl_sat(self, value: float) -> None:
+        try:
+            self._bridge.update_cdl_saturation(float(value))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_lut(self, enabled: bool, intensity: float) -> None:
+        try:
+            self._bridge.update_lut(enabled=bool(enabled), intensity=float(intensity))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_grade_reset(self) -> None:
+        try:
+            self._bridge.reset_grade()
         except Exception:
             pass
         self.refresh()
