@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-A2-OBS-FILL",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-a2-obs-fill-authorized",
+  "context": "cursor-qa.p7-a2-obs-fill-authorized.q25",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-A2-OBS-FILL-qa.md; reprobe OBS Studio 30.1.2 matches evidence"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-A2-OBS-FILL-qa.md; F01-F05 not_run; isolation_pass false"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-A2-OBS-FILL-qa.md; README denies isolation_pass"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-A2-OBS-FILL-qa.md; customer install false; no contracts; portable OBS_runtime_device_delivery=not_run"
+    }
+  ]
+}

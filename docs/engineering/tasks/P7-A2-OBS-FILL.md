@@ -18,7 +18,7 @@
 - 依赖与待拍板项：Qt UI 与滤镜级 E2E 另刀后才能冲击 F01–F05 pass；签名/客户安装仍另授权。
 - 分支/Issue/PR：`codex/p7-a2-obs-fill-authorized` · https://github.com/yxsj-tst/yx-color-workbench/pull/25
 - 作者测试与原始输出：`docs/engineering/tasks/P7-A2-OBS-FILL-verification.txt`（宿主 OBS 30.1.2；`engineering_ready`；`isolation_pass=false`；全产品 **134** OK）
-- 独立review：pending
-- QA记录/版本/结论：pending
+- 独立review：reviewed（`P7-A2-OBS-FILL-independent-review.md`；evidence `P7-A2-OBS-FILL-review.json`；`cursor-review.p7-a2-obs-fill-authorized.r25`；`open_findings=0`）。**不代替 QA / isolation_pass**。
+- QA记录/版本/结论：QA pass（`P7-A2-OBS-FILL-qa.md`；evidence `P7-A2-OBS-FILL-qa.json`；`cursor-qa.p7-a2-obs-fill-authorized.q25`；134 OK；`open_findings=0`）。**不代替 isolation_pass / 客户安装**。
 - 合并/发布授权：pending
 - 未验证项与交接：F01–F05 未实跑通过；无 UI；未签客户安装。下一刀优先 Qt UI/E2E。

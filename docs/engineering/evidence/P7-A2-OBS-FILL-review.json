@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-A2-OBS-FILL",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-a2-obs-fill-authorized",
+  "context": "cursor-review.p7-a2-obs-fill-authorized.r25",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-A2-OBS-FILL-independent-review.md; probe JSON host OBS Studio 30.1.2 with exe sha256"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-A2-OBS-FILL-independent-review.md; F01-F05 not_run; isolation_authorized true; isolation_pass false; engineering_ready"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-A2-OBS-FILL-independent-review.md; README keeps not_run and points next at Qt UI/E2E"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-A2-OBS-FILL-independent-review.md; customer_install_authorized false; no contracts/"
+    }
+  ]
+}
