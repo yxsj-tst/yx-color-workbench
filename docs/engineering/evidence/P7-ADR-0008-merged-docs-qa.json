@@ -1,0 +1,22 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-ADR-0008-MERGED-DOCS",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-adr-0008-merged-docs",
+  "context": "cursor-qa.p7-adr-0008-merged-docs.q22",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-merged-docs-qa.md AC-01; origin/main 262b4a1 Merge pull request #21; gh pr view 21 MERGED; S1-S6 #5-#10, A1 #13, A2 #15, A3 #17, A4 #19, ADR #21 on main; README next step is authorized OBS fill-in, vendor pick/purchase, ADR owner accept, not done; ADR remains proposed"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-merged-docs-qa.md AC-02; customer install still separately authorized; P2 device work still open; text denies isolation_pass, G2, customer-install, ADR-accepted, UI-delivered, vendor-selected, and signed-delivery pass; portable ends OBS_runtime_device_delivery=not_run"
+    }
+  ]
+}
