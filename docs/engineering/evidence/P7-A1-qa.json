@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-A1",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-a1.isolation-acceptance-pack",
+  "context": "cursor-qa.p7-a1.7b24fa9c",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-A1-qa.md AC-01; F01-F05 E01-E03 N01-N03; packages yx_cwb_s1-s6 present; inventory 33 covers each package"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-A1-qa.md AC-02; missing yx_cwb_s6 E03 fail; portable false and windows false E01 ci_not_green; casefold forbidden hits; index 665 clean; healthy inputs all_pass; local portable suite passed"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-A1-qa.md AC-03; unauthorized functional pass raises ProtocolError; all not_run plus engineering pass is engineering_ready isolation_pass=false"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-A1-qa.md AC-04; authorized not_run stays engineering_ready; E01 fail blocks isolation_pass; N01-N03 rejected; customer_install_authorized false including synthetic isolation_pass"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # P7-A1 review 包
 
-状态：awaiting_independent_review
+状态：reviewed（见 P7-A1-independent-review.md；QA pass 见 P7-A1-qa.md）
 
 ## 给独立审查者
 
