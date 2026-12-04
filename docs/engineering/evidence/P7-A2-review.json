@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-A2",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-a2-isolation-run-pack",
+  "context": "cursor-review.p7-a2-isolation-run-pack.r15",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-A2-independent-review.md; PROCEDURE_IDS==FUNCTIONAL_IDS, requires_obs, and A1 titles pinned; M3/M6/M10 killed; tip 949b11a"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-A2-independent-review.md; unauthorized pass pinned (M1); named required_evidence fields + empty-list pinned; M2/M8 killed; tip 949b11a"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-A2-independent-review.md; mark_all_not_run exports engineering_ready isolation_pass=false; begin() gate pinned; M4/M5 killed; tip 949b11a"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-A2-independent-review.md; authorized full pass can isolation_pass; customer_install_authorized false pinned; tip 949b11a"
+    }
+  ]
+}
