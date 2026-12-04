@@ -36,6 +36,7 @@ class WindowSmokeTests(unittest.TestCase):
         self.assertIn("obs_grade_commit_wired=True", window.claims.text())
         self.assertIn("preview_session_wired=True", window.claims.text())
         self.assertIn("shared_texture_wired=False", window.claims.text())
+        self.assertIn("shared_texture_gate_wired=True", window.claims.text())
 
     def test_shell_flags_update_footer_write_gate(self):
         bridge = WorkbenchUiBridge()
@@ -54,8 +55,17 @@ class WindowSmokeTests(unittest.TestCase):
         window.chk_connected.setChecked(True)
         window.btn_open_session.click()
         self.assertIn("status=live", window.preview_label.text())
-        self.assertIn("S4 session consumer", window.preview_label.text())
+        self.assertIn("S4 session + S4T texture gate", window.preview_label.text())
         self.assertIn("preview=live/ok", window.footer.text())
+
+    def test_mock_texture_button_updates_tex_status(self):
+        bridge = WorkbenchUiBridge()
+        window = create_main_window(bridge)
+        window.chk_connected.setChecked(True)
+        window.btn_open_session.click()
+        window.btn_mock_texture.click()
+        self.assertIn("tex=live/ok", window.preview_label.text())
+        self.assertIn("src=mock", window.preview_label.text())
 
     def test_grade_spin_updates_hash_via_bridge(self):
         bridge = WorkbenchUiBridge()

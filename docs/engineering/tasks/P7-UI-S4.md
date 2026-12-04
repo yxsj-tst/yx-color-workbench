@@ -17,7 +17,7 @@
 - AC-02：断线覆盖 S4 live → `unavailable/disconnected`；超时/无帧/producer_gone reason 稳定。
 - AC-03：Reconnect 换新 token；Close 后 unbound 且可再开。
 - AC-04：无 `contracts/`；UI 与全产品测试绿。
-- 依赖与待拍板项：下一刀共享纹理/真机预览或 OBS E2E（另授权）。
+- 依赖与待拍板项：下一刀见 `P7-UI-S5.md`（纹理门禁 + 本机 DXGI）；OBS 产端另授权。
 - 分支/Issue/PR：`codex/p7-ui-s4-preview-session` · https://github.com/yxsj-tst/yx-color-workbench/pull/29
 - 作者测试与原始输出：`docs/engineering/tasks/P7-UI-S4-verification.txt`（UI **26** OK；全产品 **160** OK；portable exit 0；含 Bugbot 三项修复）
 - 独立review：reviewed（P7-UI-S4-independent-review.md；evidence P7-UI-S4-review.json；cursor-review.p7-ui-s4-preview-session.r29；tip `0497bd9`；open_findings=0）。

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -82,13 +83,17 @@ class WorkbenchMainWindow(QMainWindow):
         b_box.addWidget(self.stage_list)
         mid.addLayout(b_box, 1)
 
-        # C — S4 preview session
+        # C — S4 preview session + S4T texture
         c_box = QVBoxLayout()
-        c_title = QLabel("C · preview (S4 session)")
+        c_title = QLabel("C · preview (S4 + S4T texture)")
         c_title.setObjectName("regionCTitle")
         self.preview_label = QLabel()
         self.preview_label.setObjectName("previewLabel")
         self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_image = QLabel()
+        self.preview_image.setObjectName("previewImage")
+        self.preview_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_image.setMinimumHeight(72)
         self.preview_mode = QComboBox()
         self.preview_mode.setObjectName("previewMode")
         self.preview_mode.addItems(["raw", "graded"])
@@ -105,6 +110,12 @@ class WorkbenchMainWindow(QMainWindow):
         self.btn_close_session = QPushButton("Close session")
         self.btn_close_session.setObjectName("btnClosePreviewSession")
         self.btn_close_session.clicked.connect(self._on_close_session)
+        self.btn_local_dxgi = QPushButton("Local DXGI probe")
+        self.btn_local_dxgi.setObjectName("btnLocalDxgiProbe")
+        self.btn_local_dxgi.clicked.connect(self._on_local_dxgi)
+        self.btn_mock_texture = QPushButton("Bind mock texture")
+        self.btn_mock_texture.setObjectName("btnBindMockTexture")
+        self.btn_mock_texture.clicked.connect(self._on_mock_texture)
         # Legacy shell frame flag for write-gate demos that still poke has_frame.
         self.chk_frame = QCheckBox("has frame (shell flag)")
         self.chk_frame.setObjectName("chkFrame")
@@ -114,10 +125,15 @@ class WorkbenchMainWindow(QMainWindow):
         c_actions.addWidget(self.btn_reconnect_session)
         c_actions.addWidget(self.btn_tick_heartbeat)
         c_actions.addWidget(self.btn_close_session)
+        c_tex = QHBoxLayout()
+        c_tex.addWidget(self.btn_local_dxgi)
+        c_tex.addWidget(self.btn_mock_texture)
         c_box.addWidget(c_title)
         c_box.addWidget(self.preview_label, 1)
+        c_box.addWidget(self.preview_image)
         c_box.addWidget(self.preview_mode)
         c_box.addLayout(c_actions)
+        c_box.addLayout(c_tex)
         c_box.addWidget(self.chk_frame)
         mid.addLayout(c_box, 2)
 
@@ -184,6 +200,7 @@ class WorkbenchMainWindow(QMainWindow):
             self.stage_list.setCurrentRow(current_row)
 
             preview = vm["C_preview"]
+            tex = preview["texture"]
             self.preview_label.setText(
                 f"{preview['placeholder']}\n"
                 f"status={preview['status']} reason={preview['reason']} "
@@ -191,8 +208,12 @@ class WorkbenchMainWindow(QMainWindow):
                 f"token={preview['session_token_text']} "
                 f"frame_seq={preview['frame_seq']} "
                 f"{preview['width']}x{preview['height']} "
-                f"alive={preview['producer_alive']}"
+                f"alive={preview['producer_alive']}\n"
+                f"tex={tex['status']}/{tex['reason']} "
+                f"src={tex.get('source')} key={tex.get('handle_key')} "
+                f"dxgi={tex['local_dxgi_ok']} pixels={tex['has_pixels']}"
             )
+            self._apply_preview_pixels()
             self.preview_mode.setCurrentText(preview["mode"])
             self.chk_frame.setChecked(bool(preview["has_frame"]))
 
@@ -297,6 +318,42 @@ class WorkbenchMainWindow(QMainWindow):
         except Exception:
             pass
         self.refresh()
+
+    def _on_local_dxgi(self) -> None:
+        if self._syncing:
+            return
+        try:
+            self._bridge.run_local_dxgi_probe()
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_mock_texture(self) -> None:
+        if self._syncing:
+            return
+        try:
+            self._bridge.bind_mock_texture()
+        except Exception:
+            pass
+        self.refresh()
+
+    def _apply_preview_pixels(self) -> None:
+        pixels = self._bridge.texture_pixels_bgra8()
+        if pixels is None:
+            self.preview_image.clear()
+            self.preview_image.setText("(no local DXGI pixels)")
+            return
+        data, width, height = pixels
+        image = QImage(data, width, height, width * 4, QImage.Format.Format_RGB32)
+        # BGRA8 little-endian maps to Format_RGB32 on Windows.
+        self.preview_image.setPixmap(
+            QPixmap.fromImage(image.copy()).scaled(
+                256,
+                144,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+        )
 
     def _on_primary(self, key: str, value: float) -> None:
         try:

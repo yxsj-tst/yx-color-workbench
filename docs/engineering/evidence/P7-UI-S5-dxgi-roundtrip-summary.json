@@ -1,0 +1,15 @@
+{
+  "schema": "yx-cwb.s4t.dxgi-roundtrip-summary.v1",
+  "task_id": "P7-UI-S5",
+  "status": "pass",
+  "pixel_match": true,
+  "adapter": "NVIDIA GeForce RTX 5060 Ti",
+  "width": 64,
+  "height": 36,
+  "format": "BGRA8_UNORM",
+  "obs_producer": false,
+  "claim": "local_dxgi_same_process",
+  "probe_exe_sha256": "861906d3049ef6c2843aa7007793b739fb27b4c18fc42319545102ed31454d9a",
+  "raw_pixels_gitignored": true,
+  "shared_texture_wired": false
+}
