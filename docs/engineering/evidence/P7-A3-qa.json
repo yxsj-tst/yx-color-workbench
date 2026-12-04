@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-A3",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-a3-engineering-ready-export",
+  "context": "cursor-qa.p7-a3-engineering-ready-export.q17",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-A3-qa.md AC-01; healthy export engineering_ready + all not_run + flags false; a1/a2/a3 inventory; product tip eb5e695 unchanged vs 7ac8885"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-A3-qa.md AC-02; portable/windows CI false and forbidden path block export; A3 8 OK"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-A3-qa.md AC-03; ACCEPTANCE_PACKAGES exact tuple; missing package ProtocolError; B-01 pin covered"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-A3-qa.md AC-04; write refuses isolation_pass and customer_install; roundtrip flags false; portable OBS_runtime_device_delivery=not_run; full suite 130 OK"
+    }
+  ]
+}
