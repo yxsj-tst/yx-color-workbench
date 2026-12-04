@@ -1,6 +1,6 @@
 # P7-ADR-0008-ACCEPT 工作台 UI 栈 ADR 接受（docs/119 §5.5）
 
-状态：in_progress
+状态：merged（PR #23 → `main` @ `744f5ef`）
 
 - 用户/问题与可观察目标：负责人接受 ADR 0008（Qt 6 + PySide6 为调试师工作台默认壳）；记录接受日期；明确接受 ≠ UI 已交付、≠ `isolation_pass`、≠ 客户安装/签名采购。
 - 范围与非目标：
@@ -20,5 +20,5 @@
 - 作者测试与原始输出：`docs/engineering/tasks/P7-ADR-0008-ACCEPT-verification.txt`（ADR `accepted`；全产品 **134** OK）
 - 独立review：reviewed（`P7-ADR-0008-ACCEPT-independent-review.md`；evidence `docs/engineering/evidence/P7-ADR-0008-ACCEPT-review.json`；上下文 `cursor-review.p7-adr-0008-accept.r23`；作者 tip `29ab9ed`；`open_findings=0`）。**不代替 QA / 合并授权 / UI 交付**。
 - QA记录/版本/结论：QA pass（`P7-ADR-0008-ACCEPT-qa.md`；evidence `docs/engineering/evidence/P7-ADR-0008-ACCEPT-qa.json`；上下文 `cursor-qa.p7-adr-0008-accept.q23`；作者 tip `29ab9ed`；134 OK；portable `OBS_runtime_device_delivery=not_run`；`open_findings=0`）。**不代替合并授权 / UI 交付 / isolation_pass**。
-- 合并/发布授权：pending
-- 未验证项与交接：无 UI 实现；隔离 OBS 填证另刀；未签客户安装。
+- 合并/发布授权：已合并（review/QA/authorization 签收 + merge-preflight eligible → 手动合并）。不构成 UI 已交付、隔离 OBS 验收或客户安装通过。
+- 未验证项与交接：无 UI 实现；隔离 OBS 填证另刀（本会话已授权）；未签客户安装。
