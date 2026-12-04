@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-ADR-0008-ACCEPT",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-adr-0008-accept",
+  "context": "cursor-qa.p7-adr-0008-accept.q23",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-ACCEPT-qa.md AC-01; status accepted; Accepted 2026-12-04; non-delivery caveats"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-ACCEPT-qa.md AC-02; Electron/HTML veto retained; docs/119 link accepted"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-ACCEPT-qa.md AC-03; README denies UI delivered and isolation_pass; portable OBS_runtime_device_delivery=not_run"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-ADR-0008-ACCEPT-qa.md AC-04; docs-only diff"
+    }
+  ]
+}
