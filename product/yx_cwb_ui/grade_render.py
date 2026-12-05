@@ -15,7 +15,7 @@ from PySide6.QtGui import QImage
 
 from yx_cwb_s2.apply import apply_grade_state
 from yx_cwb_s2.curve import curve_tangents
-from yx_cwb_s2.grade_state import SCHEMA_V1, SCHEMA_V2, validate_grade_state
+from yx_cwb_s2.grade_state import SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, validate_grade_state
 from yx_cwb_s2.hlg import (
     BT2020_LUMA,
     RGB2020_TO_XYZ,
@@ -210,6 +210,28 @@ def secondary_mask(layer: dict, rgb: np.ndarray) -> np.ndarray:
     return mask
 
 
+def _hsv_to_rgb_array(hue: np.ndarray, saturation: np.ndarray, value: np.ndarray) -> np.ndarray:
+    h = (hue % 360.0) / 60.0
+    index = np.floor(h).astype(np.int64) % 6
+    fraction = h - np.floor(h)
+    p = value * (1.0 - saturation)
+    q = value * (1.0 - saturation * fraction)
+    t = value * (1.0 - saturation * (1.0 - fraction))
+    red = np.select(
+        [index == 0, index == 1, index == 2, index == 3, index == 4, index == 5],
+        [value, q, p, p, t, value],
+    )
+    green = np.select(
+        [index == 0, index == 1, index == 2, index == 3, index == 4, index == 5],
+        [t, value, value, q, p, p],
+    )
+    blue = np.select(
+        [index == 0, index == 1, index == 2, index == 3, index == 4, index == 5],
+        [p, p, t, value, value, q],
+    )
+    return np.stack([red, green, blue], axis=-1)
+
+
 def _apply_secondaries_array(out: np.ndarray, layers: list[dict]) -> np.ndarray:
     active = [layer for layer in layers if layer["enabled"]]
     if not active:
@@ -217,7 +239,11 @@ def _apply_secondaries_array(out: np.ndarray, layers: list[dict]) -> np.ndarray:
     height, width = out.shape[0], out.shape[1]
     for layer in active:
         adjust = layer["adjust"]
-        if adjust["exposure_ev"] == 0.0 and adjust["saturation"] == 1.0:
+        if (
+            adjust["exposure_ev"] == 0.0
+            and adjust["saturation"] == 1.0
+            and adjust.get("hue_shift", 0.0) == 0.0
+        ):
             continue
         base = np.clip(out, 0.0, 1.0)
         mask = secondary_mask(layer, base)
@@ -227,6 +253,10 @@ def _apply_secondaries_array(out: np.ndarray, layers: list[dict]) -> np.ndarray:
         adjusted = np.clip(
             y[..., None] + adjust["saturation"] * (exposed - y[..., None]), 0.0, 1.0
         )
+        shift = float(adjust.get("hue_shift", 0.0))
+        if shift:
+            hue, saturation, value = _rgb_to_hsv_array(adjusted)
+            adjusted = _hsv_to_rgb_array(hue + shift, saturation, value)
         out = out + mask[..., None] * (adjusted - out)
     return out
 
@@ -377,7 +407,7 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = y[..., None] + primary["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    if grade["schema"] in (SCHEMA_V1, SCHEMA_V2):
+    if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3):
         out = _apply_curve_array(out, grade["curve"]["master"])
         for channel, key in enumerate(("r", "g", "b")):
             out[..., channel] = _apply_curve_array(
@@ -398,13 +428,13 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = y[..., None] + cdl["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    if grade["schema"] == SCHEMA_V2:
+    if grade["schema"] in (SCHEMA_V2, SCHEMA_V3):
         out = _apply_secondaries_array(out, grade["secondaries"])
 
     lut_state = grade["lut"]
     if lut_state["enabled"] and lut_state["intensity"] > 0.0:
         t = float(lut_state["intensity"])
-        if grade["schema"] in (SCHEMA_V1, SCHEMA_V2):
+        if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3):
             if lut is None:
                 raise ValueError("enabled v1 LUT requires lut data")
             looked = _sample_lut_array(lut, int(lut_state["size"]), out)

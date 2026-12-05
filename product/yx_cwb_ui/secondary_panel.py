@@ -37,7 +37,7 @@ def default_layer(index: int = 1) -> dict:
             "bottom": 1.0,
             "feather": 0.0,
         },
-        "adjust": {"exposure_ev": 0.0, "saturation": 1.0},
+        "adjust": {"exposure_ev": 0.0, "saturation": 1.0, "hue_shift": 0.0},
     }
 
 
@@ -153,8 +153,10 @@ class SecondaryPanel(QWidget):
         adjust_form = QFormLayout()
         self.exposure = _spin(-4.0, 4.0, 0.05)
         self.saturation = _spin(0.0, 4.0, 0.05)
+        self.hue_shift = _spin(-180.0, 180.0, 1.0, 0)
         adjust_form.addRow("局部曝光 (EV)", self.exposure)
         adjust_form.addRow("局部饱和", self.saturation)
+        adjust_form.addRow("局部色相偏移°", self.hue_shift)
         layout.addLayout(adjust_form)
         layout.addStretch(1)
 
@@ -175,6 +177,7 @@ class SecondaryPanel(QWidget):
             self.window_feather,
             self.exposure,
             self.saturation,
+            self.hue_shift,
         ):
             box.valueChanged.connect(self._emit)
         self.pick_btn.toggled.connect(self.eyedropper_toggled.emit)
@@ -216,6 +219,7 @@ class SecondaryPanel(QWidget):
             "adjust": {
                 "exposure_ev": float(self.exposure.value()),
                 "saturation": float(self.saturation.value()),
+                "hue_shift": float(self.hue_shift.value()),
             },
         }
 
@@ -292,6 +296,7 @@ class SecondaryPanel(QWidget):
             self.window_feather,
             self.exposure,
             self.saturation,
+            self.hue_shift,
             self.pick_btn,
             self.mask_view,
             self.window_pick_btn,
@@ -331,6 +336,7 @@ class SecondaryPanel(QWidget):
             self.window_feather.setValue(float(window["feather"]))
             self.exposure.setValue(float(adjust["exposure_ev"]))
             self.saturation.setValue(float(adjust["saturation"]))
+            self.hue_shift.setValue(float(adjust.get("hue_shift", 0.0)))
         finally:
             self._syncing = False
 

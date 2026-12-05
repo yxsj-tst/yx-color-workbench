@@ -11,7 +11,7 @@ import colorsys
 import math
 from typing import Sequence
 
-from .grade_state import SCHEMA_V1, SCHEMA_V2, validate_grade_state
+from .grade_state import SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, validate_grade_state
 from .curve import curve_value
 from .hlg import hlg_to_sdr_signal
 from .input_transforms import (
@@ -275,6 +275,10 @@ def _secondary_adjust(pixel: list[float], layer: dict, mask: float) -> list[floa
     exposed = [_clamp01(value * exposure) for value in base]
     luma = _LUMA[0] * exposed[0] + _LUMA[1] * exposed[1] + _LUMA[2] * exposed[2]
     adjusted = [_clamp01(luma + saturation * (value - luma)) for value in exposed]
+    hue_shift = layer["adjust"].get("hue_shift", 0.0)
+    if hue_shift:
+        hue, sat, value = colorsys.rgb_to_hsv(*adjusted)
+        adjusted = list(colorsys.hsv_to_rgb((hue + hue_shift / 360.0) % 1.0, sat, value))
     return [value + mask * (new - value) for value, new in zip(pixel[:3], adjusted)]
 
 
@@ -289,7 +293,11 @@ def _apply_secondaries(
     height, width = size if size is not None else (1, 1)
     for layer in active:
         adjust = layer["adjust"]
-        if adjust["exposure_ev"] == 0.0 and adjust["saturation"] == 1.0:
+        if (
+            adjust["exposure_ev"] == 0.0
+            and adjust["saturation"] == 1.0
+            and adjust.get("hue_shift", 0.0) == 0.0
+        ):
             continue
         for index, pixel in enumerate(pixels):
             y = index // width / (height - 1) if height > 1 else 0.5
@@ -326,10 +334,10 @@ def apply_grade_state(
 
     _apply_input(pixels, gs["input"])
     _apply_primary(pixels, gs["primary"])
-    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2):
+    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3):
         _apply_curves(pixels, gs["curve"])
         _apply_cdl(pixels, gs["cdl"])
-        if gs["schema"] == SCHEMA_V2:
+        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3):
             _apply_secondaries(pixels, gs["secondaries"], size)
         _apply_lut_v1(pixels, gs["lut"], lut)
     else:

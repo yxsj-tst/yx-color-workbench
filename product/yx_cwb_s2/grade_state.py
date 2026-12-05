@@ -18,6 +18,7 @@ from .protocol import ProtocolError, as_bool, as_number, exact_fields, require, 
 SCHEMA = "yx-color-workbench.grade-state.v0"
 SCHEMA_V1 = "yx-color-workbench.grade-state.v1"
 SCHEMA_V2 = "yx-color-workbench.grade-state.v2"
+SCHEMA_V3 = "yx-color-workbench.grade-state.v3"
 MAX_SECONDARIES = 4
 INPUT_PROFILES = frozenset(
     {
@@ -37,10 +38,12 @@ MAX_CURVE_POINTS = 17
 _ROOT_V0 = {"schema", "revision", "input", "primary", "cdl", "lut", "output"}
 _ROOT_V1 = {"schema", "revision", "input", "primary", "curve", "cdl", "lut", "output"}
 _ROOT_V2 = _ROOT_V1 | {"secondaries"}
+_ROOT_V3 = _ROOT_V2
 _SECONDARY = {"enabled", "name", "qualifier", "window", "adjust"}
 _QUALIFIER = {"hue_center", "hue_width", "sat_range", "luma_range", "softness"}
 _WINDOW = {"enabled", "left", "right", "top", "bottom", "feather"}
 _ADJUST = {"exposure_ev", "saturation"}
+_ADJUST_V3 = _ADJUST | {"hue_shift"}
 _INPUT = {"profile", "black", "white", "gamma", "gain"}
 _PRIMARY = {"exposure_ev", "wb_temp_offset", "contrast", "saturation"}
 _CURVE = {"master", "r", "g", "b"}
@@ -84,6 +87,13 @@ def neutral_grade_state(*, revision: int = 0) -> dict:
         "lut": {"enabled": False, "intensity": 0.0},
         "output": {"black": 0.0, "white": 1.0, "softclip": 0.0},
     }
+
+
+def neutral_grade_state_v3(*, revision: int = 0) -> dict:
+    """Current neutral state: v2 secondaries plus per-layer hue shift."""
+    state = neutral_grade_state_v2(revision=revision)
+    state["schema"] = SCHEMA_V3
+    return state
 
 
 def neutral_grade_state_v2(*, revision: int = 0) -> dict:
@@ -139,7 +149,7 @@ def _validate_range_pair(value, label: str) -> list[float]:
     return [low, high]
 
 
-def _validate_secondary(raw, index: int) -> dict:
+def _validate_secondary(raw, index: int, with_hue_shift: bool = False) -> dict:
     label = f"secondaries[{index}]"
     exact_fields(raw, _SECONDARY, label)
     enabled = as_bool(raw["enabled"], label=f"{label}.enabled")
@@ -167,11 +177,15 @@ def _validate_secondary(raw, index: int) -> dict:
     require(0.0 <= top < bottom <= 1.0, f"{label}.window top/bottom out of range")
     require(0.0 <= feather <= 1.0, f"{label}.window.feather out of range")
     adjust = raw["adjust"]
-    exact_fields(adjust, _ADJUST, f"{label}.adjust")
+    exact_fields(adjust, _ADJUST_V3 if with_hue_shift else _ADJUST, f"{label}.adjust")
     exposure = as_number(adjust["exposure_ev"], label=f"{label}.adjust.exposure_ev")
     saturation = as_number(adjust["saturation"], label=f"{label}.adjust.saturation")
     require(-4.0 <= exposure <= 4.0, f"{label}.adjust.exposure_ev out of range")
     require(0.0 <= saturation <= 4.0, f"{label}.adjust.saturation out of range")
+    hue_shift = 0.0
+    if with_hue_shift:
+        hue_shift = as_number(adjust["hue_shift"], label=f"{label}.adjust.hue_shift")
+        require(-180.0 <= hue_shift <= 180.0, f"{label}.adjust.hue_shift out of range")
     return {
         "enabled": enabled,
         "name": name,
@@ -190,13 +204,20 @@ def _validate_secondary(raw, index: int) -> dict:
             "bottom": bottom,
             "feather": feather,
         },
-        "adjust": {"exposure_ev": exposure, "saturation": saturation},
+        "adjust": {
+            "exposure_ev": exposure,
+            "saturation": saturation,
+            **({"hue_shift": hue_shift} if with_hue_shift else {}),
+        },
     }
 
 
-def _validate_secondaries(raw) -> list[dict]:
+def _validate_secondaries(raw, with_hue_shift: bool = False) -> list[dict]:
     require(type(raw) is list and len(raw) <= MAX_SECONDARIES, "secondaries out of range")
-    return [_validate_secondary(item, index) for index, item in enumerate(raw)]
+    return [
+        _validate_secondary(item, index, with_hue_shift)
+        for index, item in enumerate(raw)
+    ]
 
 
 def _validate_curve(raw) -> dict:
@@ -296,6 +317,20 @@ def _validate_lut_v1(raw) -> dict:
 def validate_grade_state(raw: dict) -> dict:
     require(type(raw) is dict, "grade_state must be an object")
     schema = raw.get("schema")
+    if schema == SCHEMA_V3:
+        exact_fields(raw, _ROOT_V3, "grade_state")
+        require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
+        return {
+            "schema": SCHEMA_V3,
+            "revision": raw["revision"],
+            "input": _validate_input(raw["input"]),
+            "primary": _validate_primary(raw["primary"]),
+            "curve": _validate_curve(raw["curve"]),
+            "cdl": _validate_cdl(raw["cdl"]),
+            "lut": _validate_lut_v1(raw["lut"]),
+            "output": _validate_output(raw["output"]),
+            "secondaries": _validate_secondaries(raw["secondaries"], with_hue_shift=True),
+        }
     if schema == SCHEMA_V2:
         exact_fields(raw, _ROOT_V2, "grade_state")
         require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
@@ -339,9 +374,9 @@ def validate_grade_state(raw: dict) -> dict:
 
 
 def upgrade_grade_state(raw: dict) -> dict:
-    """Return a v2 state; older schemas are lifted with identity/empty additions."""
+    """Return a v3 state; older schemas are lifted with identity/empty additions."""
     state = validate_grade_state(raw)
-    if state["schema"] == SCHEMA_V2:
+    if state["schema"] == SCHEMA_V3:
         return state
     if state["schema"] == SCHEMA:
         upgraded = copy.deepcopy(state)
@@ -362,9 +397,12 @@ def upgrade_grade_state(raw: dict) -> dict:
         if upgraded["lut"]["enabled"]:
             raise ProtocolError("cannot upgrade an enabled v0 placeholder LUT")
         state = validate_grade_state(upgraded)
+    layers = copy.deepcopy(state["secondaries"]) if state["schema"] == SCHEMA_V2 else []
+    for layer in layers:
+        layer["adjust"].setdefault("hue_shift", 0.0)
     final = copy.deepcopy(state)
-    final["schema"] = SCHEMA_V2
-    final["secondaries"] = []
+    final["schema"] = SCHEMA_V3
+    final["secondaries"] = layers
     return validate_grade_state(final)
 
 
@@ -380,6 +418,7 @@ __all__ = [
     "SCHEMA",
     "SCHEMA_V1",
     "SCHEMA_V2",
+    "SCHEMA_V3",
     "MAX_SECONDARIES",
     "INPUT_PROFILES",
     "LUT_SIZES",
@@ -388,6 +427,7 @@ __all__ = [
     "neutral_grade_state",
     "neutral_grade_state_v1",
     "neutral_grade_state_v2",
+    "neutral_grade_state_v3",
     "upgrade_grade_state",
     "validate_grade_state",
     "content_hash",

@@ -16,10 +16,12 @@ from yx_cwb_s2.apply import apply_grade_state  # noqa: E402
 from yx_cwb_s2.grade_state import (  # noqa: E402
     MAX_SECONDARIES,
     SCHEMA_V2,
+    SCHEMA_V3,
     ProtocolError,
     content_hash,
     neutral_grade_state_v1,
     neutral_grade_state_v2,
+    neutral_grade_state_v3,
     upgrade_grade_state,
     validate_grade_state,
 )
@@ -48,7 +50,7 @@ def _layer(**overrides) -> dict:
             "bottom": 1.0,
             "feather": 0.0,
         },
-        "adjust": {"exposure_ev": 1.0, "saturation": 1.0},
+        "adjust": {"exposure_ev": 1.0, "saturation": 1.0, "hue_shift": 0.0},
     }
     for key, value in overrides.items():
         layer[key] = value
@@ -56,7 +58,7 @@ def _layer(**overrides) -> dict:
 
 
 def _state(layer: dict | None = None) -> dict:
-    state = neutral_grade_state_v2()
+    state = neutral_grade_state_v3()
     state["secondaries"] = [] if layer is None else [layer]
     return validate_grade_state(state)
 
@@ -68,9 +70,9 @@ class SecondaryValidationTests(unittest.TestCase):
             content_hash(neutral_grade_state_v2(revision=7)),
         )
 
-    def test_upgrade_v1_to_v2_adds_empty_secondaries(self):
+    def test_upgrade_v1_to_v3_adds_empty_secondaries(self):
         upgraded = upgrade_grade_state(neutral_grade_state_v1())
-        self.assertEqual(upgraded["schema"], SCHEMA_V2)
+        self.assertEqual(upgraded["schema"], SCHEMA_V3)
         self.assertEqual(upgraded["secondaries"], [])
 
     def test_rejects_bad_layers(self):
@@ -127,7 +129,7 @@ class SecondaryApplyTests(unittest.TestCase):
                 "bottom": 1.0,
                 "feather": 0.0,
             },
-            adjust={"exposure_ev": 0.5, "saturation": 1.0},
+            adjust={"exposure_ev": 0.5, "saturation": 1.0, "hue_shift": 0.0},
         )
         state = _state(layer)
         pixels = [[0.5, 0.5, 0.5]] * 4
@@ -170,7 +172,7 @@ class SecondaryApplyTests(unittest.TestCase):
                 "bottom": 0.9,
                 "feather": 0.15,
             },
-            adjust={"exposure_ev": 0.7, "saturation": 1.4},
+            adjust={"exposure_ev": 0.7, "saturation": 1.4, "hue_shift": 0.0},
         )
         state = _state(layer)
         reference = apply_grade_state(
