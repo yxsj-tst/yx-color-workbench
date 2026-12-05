@@ -21,6 +21,6 @@
   - `python -B tools/ci/run_checks.py --suite portable` → pass（`OBS_runtime_device_delivery=not_run`）
   - 限制：合成 CPU only；无 S-Log2；无 HDMI/legal/OBS/相机真链；P2 Gate / isolation / F05 未动
 - 独立review：`cursor-review.p2-ref-slog3-normalize-01.r52`；reviewed tip `bcf191d`；`P2-REF-SLOG3-NORMALIZE-01-independent-review.md`；evidence `P2-REF-SLOG3-NORMALIZE-01-review.json`；decision=pass，open_findings=0。
-- QA记录/版本/结论：pending
+- QA记录/版本/结论：独立 QA `cursor-qa.p2-ref-slog3-normalize-01.q52`；tip `ce198bd`；`P2-REF-SLOG3-NORMALIZE-01-qa.md`；evidence `P2-REF-SLOG3-NORMALIZE-01-qa.json`；decision=pass，`open_findings=0`；审查 `P2-REF-SLOG3-NORMALIZE-01-review.json` 未改。
 - 合并/发布授权：pending
 - 未验证项与交接：S-Log2；HDMI/legal 标签；相机→Magewell→OBS；P2 Gate 全项；`isolation_pass`；F05。
