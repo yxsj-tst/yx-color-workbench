@@ -1,0 +1,292 @@
+{
+  "schema": "yx-color-workbench.stage-trace.v0.1",
+  "policy": "stage-trace/v0.1",
+  "status": "synthetic_cpu_metadata_not_color_math",
+  "honesty": {
+    "p2_gate": false,
+    "isolation_pass": false,
+    "hardware_chain": false,
+    "note": "Ordered registry of known synthetic CPU stage policies; does not execute or prove OBS/camera/HDMI chains."
+  },
+  "reference_loader": "tools/stage_trace.py",
+  "stages": [
+    {
+      "id": "range_expand",
+      "policy": "range-expand/v0.1",
+      "role": "input_range",
+      "in_domain": "rgb_integer_codes_full_or_narrow",
+      "out_domain": "normalized_rgb_float",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_range_expand.py",
+      "json": "tests/reference/range-expand-v0.1.json"
+    },
+    {
+      "id": "bt709_oetf",
+      "policy": "bt709-oetf/v0.1",
+      "role": "transfer",
+      "in_domain": "scene_linear_rgb_or_nonlinear_signal",
+      "out_domain": "nonlinear_signal_or_scene_linear_rgb",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_bt709_oetf.py",
+      "json": "tests/reference/bt709-oetf-v0.1.json"
+    },
+    {
+      "id": "slog2_normalize",
+      "policy": "slog2-normalize/v0.1",
+      "role": "transfer",
+      "in_domain": "normalized_full_range_slog2_code",
+      "out_domain": "scene_linear_reflection",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_slog2_normalize.py",
+      "json": "tests/reference/slog2-normalize-v0.1.json"
+    },
+    {
+      "id": "slog3_normalize",
+      "policy": "slog3-normalize/v0.1",
+      "role": "transfer",
+      "in_domain": "normalized_full_range_slog3_code",
+      "out_domain": "scene_linear_reflection",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_slog3_normalize.py",
+      "json": "tests/reference/slog3-normalize-v0.1.json"
+    },
+    {
+      "id": "working_domain_primary",
+      "policy": "linear-primary-conversion/v1",
+      "role": "primary",
+      "in_domain": "source_linear_rgb_d65",
+      "out_domain": "BT.2020-D65-scene-linear",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_working_domain.py",
+      "json": "tests/reference/working-domain-vectors.json",
+      "note": "Matrix convention and spaces cite working-domain-vectors; no clamp at this stage."
+    },
+    {
+      "id": "hlg_display_eotf",
+      "policy": "hlg-display-eotf/v1",
+      "role": "transfer",
+      "in_domain": "HLG_encoded_normalized_rgb",
+      "out_domain": "HLG_scene_linear_and_display_rgb",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_hlg_display_eotf.py",
+      "json": "tests/reference/hlg-display-eotf-vectors.json"
+    },
+    {
+      "id": "method_b_anchor",
+      "policy": "yx-method-b-anchor-profile-v0.1",
+      "role": "tone_map",
+      "in_domain": "BT.2020-HLG_scene_linear_normalized",
+      "out_domain": "sdr_signal_inverse_bt1886_rgb",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_method_b_anchor_profile.py",
+      "json": "tests/reference/method-b-anchor-profile-v0.1.json",
+      "note": "Embeds gamut-hard/v0 baseline; project-owned proxy, not normative ITU Method B."
+    },
+    {
+      "id": "gamut_soft_a5",
+      "policy": "gamut-soft-a5/v0",
+      "role": "gamut",
+      "in_domain": "BT.2020-HLG_scene_linear_normalized",
+      "out_domain": "sdr_signal_inverse_bt1886_rgb",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_method_b_gamut_soft_a5.py",
+      "json": "tests/reference/method-b-gamut-soft-a5-v0.json",
+      "note": "Full Method-B-style pipeline with Annex 5 soft clip; alternate to gamut-hard anchor path."
+    },
+    {
+      "id": "color_superwhite",
+      "policy": "color-superwhite/v0",
+      "role": "other",
+      "in_domain": "BT.2020-HLG_scene_linear_normalized",
+      "out_domain": "sdr_signal_inverse_bt1886_rgb",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_color_superwhite.py",
+      "json": "tests/reference/color-superwhite-v0.json",
+      "note": "Colored HLG>1 policy after tone map; in-range matches gamut-hard/v0 anchor."
+    },
+    {
+      "id": "sdr_quant_limited",
+      "policy": "sdr-output-quant-limited/v0.1",
+      "role": "output_quant",
+      "in_domain": "sdr_signal_full_range_inverse_bt1886_rgb",
+      "out_domain": "studio_legal_8bit_rgb_codes",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_sdr_output_quant_limited.py",
+      "json": "tests/reference/sdr-output-quant-limited-v0.1.json"
+    },
+    {
+      "id": "sdr_ycbcr_limited",
+      "policy": "sdr-output-ycbcr-limited/v0.1",
+      "role": "output_quant",
+      "in_domain": "sdr_signal_full_range_inverse_bt1886_rgb",
+      "out_domain": "studio_legal_8bit_ycbcr_codes",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_sdr_ycbcr_limited.py",
+      "json": "tests/reference/sdr-output-ycbcr-limited-v0.1.json"
+    },
+    {
+      "id": "scinetone_look",
+      "policy": "scinetone-look/v0.1",
+      "role": "look",
+      "in_domain": "normalized_camera_rendered_look_rgb",
+      "out_domain": "look_rgb_identity",
+      "status": "active_synthetic_look_identity",
+      "verifier": "tools/verify_scinetone_look.py",
+      "json": "tests/reference/scinetone-look-v0.1.json",
+      "note": "No published inverse OETF; scene_linear_decode=false."
+    },
+    {
+      "id": "camera_hdmi_obs_chain",
+      "policy": "device-chain/unknown",
+      "role": "other",
+      "in_domain": "unknown_device_labels",
+      "out_domain": "unknown_device_labels",
+      "status": "blocked_no_hardware",
+      "note": "Sony→Magewell→OBS transfer/primaries/range/bit-depth; not represented by this registry execution."
+    }
+  ],
+  "paths": [
+    {
+      "id": "rec709_scene_linear",
+      "status": "active_synthetic",
+      "stage_ids": ["range_expand", "bt709_oetf", "working_domain_primary"],
+      "note": "Typical Rec.709 inverse-OETF then BT.709-D65→BT.2020 matrix; verifiers do not auto-chain."
+    },
+    {
+      "id": "slog2_scene_linear",
+      "status": "active_synthetic",
+      "stage_ids": ["range_expand", "slog2_normalize", "working_domain_primary"],
+      "note": "Optional S-Gamut matrix inside slog2 verifier only when requested."
+    },
+    {
+      "id": "slog3_scene_linear",
+      "status": "active_synthetic",
+      "stage_ids": ["range_expand", "slog3_normalize", "working_domain_primary"],
+      "note": "Optional S-Gamut matrix inside slog3 verifier only when requested."
+    },
+    {
+      "id": "scinetone_look_input",
+      "status": "active_synthetic_look_identity",
+      "stage_ids": ["range_expand", "scinetone_look"],
+      "note": "Ends at look RGB; does not enter working-domain scene-linear chain."
+    },
+    {
+      "id": "hlg_method_b_anchor_sdr",
+      "status": "active_synthetic",
+      "stage_ids": ["hlg_display_eotf", "method_b_anchor"],
+      "note": "Produces sdr_signal; quantization stages are parallel siblings, not each other."
+    },
+    {
+      "id": "hlg_gamut_soft_a5_sdr",
+      "status": "active_synthetic",
+      "stage_ids": ["hlg_display_eotf", "gamut_soft_a5"],
+      "note": "Alternate full pipeline candidate vs anchor gamut-hard."
+    },
+    {
+      "id": "hlg_color_superwhite_sdr",
+      "status": "active_synthetic",
+      "stage_ids": ["hlg_display_eotf", "color_superwhite"],
+      "note": "Colored super-white policy; not chained to scinetone look."
+    },
+    {
+      "id": "camera_hdmi_obs",
+      "status": "blocked_no_hardware",
+      "stage_ids": ["camera_hdmi_obs_chain"],
+      "note": "Requires field evidence; not closed by synthetic CPU references."
+    }
+  ],
+  "parallel_outputs": [
+    {
+      "id": "sdr_signal_delivery_fork",
+      "from_stage": "method_b_anchor",
+      "to_stages": ["sdr_quant_limited", "sdr_ycbcr_limited"],
+      "shared_domain": "sdr_signal_full_range_inverse_bt1886_rgb",
+      "note": "RGB limited pack and Y′CbCr limited pack are orthogonal outputs; not serialized."
+    },
+    {
+      "id": "sdr_signal_delivery_fork_superwhite",
+      "from_stage": "color_superwhite",
+      "to_stages": ["sdr_quant_limited", "sdr_ycbcr_limited"],
+      "shared_domain": "sdr_signal_full_range_inverse_bt1886_rgb"
+    },
+    {
+      "id": "sdr_signal_delivery_fork_gamut_soft",
+      "from_stage": "gamut_soft_a5",
+      "to_stages": ["sdr_quant_limited", "sdr_ycbcr_limited"],
+      "shared_domain": "sdr_signal_full_range_inverse_bt1886_rgb"
+    }
+  ],
+  "edges": [
+    {"from": "range_expand", "to": "bt709_oetf", "path_id": "rec709_scene_linear"},
+    {"from": "bt709_oetf", "to": "working_domain_primary", "path_id": "rec709_scene_linear"},
+    {"from": "range_expand", "to": "slog2_normalize", "path_id": "slog2_scene_linear"},
+    {"from": "slog2_normalize", "to": "working_domain_primary", "path_id": "slog2_scene_linear"},
+    {"from": "range_expand", "to": "slog3_normalize", "path_id": "slog3_scene_linear"},
+    {"from": "slog3_normalize", "to": "working_domain_primary", "path_id": "slog3_scene_linear"},
+    {"from": "range_expand", "to": "scinetone_look", "path_id": "scinetone_look_input"},
+    {"from": "hlg_display_eotf", "to": "method_b_anchor", "path_id": "hlg_method_b_anchor_sdr"},
+    {"from": "hlg_display_eotf", "to": "gamut_soft_a5", "path_id": "hlg_gamut_soft_a5_sdr"},
+    {"from": "hlg_display_eotf", "to": "color_superwhite", "path_id": "hlg_color_superwhite_sdr"},
+    {"from": "method_b_anchor", "to": "sdr_quant_limited", "path_id": "sdr_signal_delivery_fork"},
+    {"from": "method_b_anchor", "to": "sdr_ycbcr_limited", "path_id": "sdr_signal_delivery_fork"},
+    {"from": "color_superwhite", "to": "sdr_quant_limited", "path_id": "sdr_signal_delivery_fork_superwhite"},
+    {"from": "color_superwhite", "to": "sdr_ycbcr_limited", "path_id": "sdr_signal_delivery_fork_superwhite"},
+    {"from": "gamut_soft_a5", "to": "sdr_quant_limited", "path_id": "sdr_signal_delivery_fork_gamut_soft"},
+    {"from": "gamut_soft_a5", "to": "sdr_ycbcr_limited", "path_id": "sdr_signal_delivery_fork_gamut_soft"}
+  ],
+  "forbidden_edges": [
+    {
+      "from": "scinetone_look",
+      "to": "working_domain_primary",
+      "reason": "no_published_inverse_oetf_scene_linear_decode_false"
+    },
+    {
+      "from": "scinetone_look",
+      "to": "bt709_oetf",
+      "reason": "look_path_must_not_use_bt709_oetf_inverse_as_scinetone_substitute"
+    },
+    {
+      "from": "sdr_quant_limited",
+      "to": "sdr_ycbcr_limited",
+      "reason": "parallel_sdr_signal_outputs_not_serial_delivery_chain"
+    },
+    {
+      "from": "sdr_ycbcr_limited",
+      "to": "sdr_quant_limited",
+      "reason": "parallel_sdr_signal_outputs_not_serial_delivery_chain"
+    }
+  ],
+  "edge_check_samples": {
+    "legal": [
+      {"id": "legal_rec709_chain", "from": "range_expand", "to": "bt709_oetf"},
+      {"id": "legal_parallel_quant", "from": "method_b_anchor", "to": "sdr_ycbcr_limited"},
+      {"id": "legal_scinetone_terminal", "from": "range_expand", "to": "scinetone_look"}
+    ],
+    "illegal": [
+      {
+        "id": "illegal_scinetone_to_working_domain",
+        "from": "scinetone_look",
+        "to": "working_domain_primary",
+        "expected_error": "forbidden_stage_edge"
+      },
+      {
+        "id": "illegal_quant_serial",
+        "from": "sdr_quant_limited",
+        "to": "sdr_ycbcr_limited",
+        "expected_error": "forbidden_stage_edge"
+      },
+      {
+        "id": "illegal_unknown_target",
+        "from": "range_expand",
+        "to": "missing_stage",
+        "expected_error": "unknown_stage_to:missing_stage"
+      },
+      {
+        "id": "illegal_undeclared_hop",
+        "from": "bt709_oetf",
+        "to": "sdr_quant_limited",
+        "expected_error": "undeclared_stage_edge"
+      }
+    ]
+  }
+}
