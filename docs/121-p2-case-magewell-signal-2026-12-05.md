@@ -32,11 +32,11 @@ python -B tools/verify_p2_case_magewell_signal_evidence.py <对应摘要路径>
 - 探针已按独立 review/QA 意见加固：命令非零退出即失败；`select=lte(n,1)` 把滤镜图限制为写出的两帧；解析器要求每项统计恰好两个样本、且首帧差值必须为零；写公开摘要前先跑离线 verifier；verifier 改为字段白名单。负向单测见 `product/tests/test_p2_case_magewell_signal_evidence.py`。
 - 修正版真机重采尚未执行：当前 `obs64` 正在运行，可能占用 `USB Capture HDMI 4K Pro`；按边界不启动、不操作该 OBS。新运行须使用新标签，不覆盖 `P2-CASE-MAGEWELL-SIGNAL-01-author-summary.json`。
 
-## 六帧窗口重采（2026-12-05，run `fix1` / `fix2`）
+## 六帧窗口重采（2026-12-05，run `fix1` / `fix2` / `fix3`）
 
 - 两帧版加固后第一次真机重采 `fix1` 按 fail-closed 拒绝发布：两帧完全一致，`changing_frames=false`，未写公开摘要；原始输出保留在 `review/runtime-private/p2-case-magewell-signal-fix1/`。
-- 现场对照发现：α6400 的 4K 输出为 30p，DirectShow 在请求 59.94 时收到的是成对重复帧。以 29.97 请求的对照抓取连续 4 帧均非零（`YDIF≈2.326`）；以 59.94 请求时出现 `0 / 2.327 / 0 / 2.328 …` 的重复节奏。因此两帧法会随机把活信号判成冻结，也不能把协商到的 59.94 当作真实 60fps 源。
-- AC-03 由“读取两帧”改为“读取 6 帧窗口”：记录帧数、单帧字节数、完全相同的连续帧对数与逐对差值；至少一对不同即判活信号。摘要 schema 升为 `yx-cwb.p2-case-magewell-signal.v1`；`v0` 摘要保留为 legacy，不用于新结论。
-- `fix2` 结果：6 帧、单帧 `12,441,600` 字节、完全相同连续帧对 2 对、最大 `YDIF=2.3286`、`UDIF=0.67253`、`VDIF=0.699275`；`changing_frames=true`。摘要 `docs/engineering/evidence/P2-CASE-MAGEWELL-SIGNAL-01-fix2-summary.json`，SHA-256 `8d8472e457ec2636571807c15e519ced8f51cdd9e3786503366a655e8e30612e`。
-- 仍未确认：接口字段 `tv, bt470bg/bt709/unknown` 不证明上游 HDMI 的 transfer/primaries/matrix；相机型号/固件/PP/HDMI 菜单未记录；未启动 OBS；`p2_gate=false`、`isolation_pass=false`。
-- 复现命令：`python -B tools/run_p2_case_magewell_signal_probe.py --run <新标签>`；无参数运行 `python -B tools/verify_p2_case_magewell_signal_evidence.py` 会校验所有已提交摘要。
+- 随后在协商 59.94 的 `fix2`/`fix3` 窗口内观察到成对完全相同的连续帧（6 帧中 2 对）。这只证明采集路径的输出里会出现重复帧，**不能**确定上游相机输出率或重复原因；一次未保存原始输出的 29.97 临时对照不能作为证据，已从结论中撤回。因此两帧法会随机把活信号判成冻结，也不能把协商到的 59.94 当作真实 60fps 源。
+- AC-03 由“读取两帧”改为“读取 6 帧窗口”：记录帧数、单帧字节数、完全相同的连续帧对数，并在公开摘要写入每一对 `YDIF/UDIF/VDIF` 与各通道最大值；至少一对不同即判活信号。当前 schema 为 `yx-cwb.p2-case-magewell-signal.v2`。历史 v0（`author`，两帧）与 v1（`fix2`，只有最大值）只按各自精确文件名与 SHA-256 作为 legacy 接受；新增两帧或“只有最大值”的摘要一律拒绝。
+- `fix3` 结果：6 帧、单帧 `12,441,600` 字节、2 对全零、3 对非零；`YDIF` 逐对 `2.32809 / 0 / 2.32911 / 0 / 2.32951`，`YDIF_max=2.32951`、`UDIF_max=0.671404`、`VDIF_max=0.698897`；`changing_frames=true`。摘要 `docs/engineering/evidence/P2-CASE-MAGEWELL-SIGNAL-01-fix3-summary.json`，SHA-256 `58033fe9a1d40dc0fd508a89140be34853e0f722d00b727150eb4bb8b20e7e06`。
+- 仍未确认：接口字段 `tv, bt470bg/bt709/unknown` 不证明上游 HDMI 的 transfer/primaries/matrix；相机型号/固件/PP/HDMI 菜单未记录（用户口头说明暂用 Sony α6400，但设备侧未确认，摘要 `camera_model_confirmed=false`）；未启动 OBS；`p2_gate=false`、`isolation_pass=false`。
+- 复现命令：`python -B tools/run_p2_case_magewell_signal_probe.py --run <新标签>`。无参数运行 `python -B tools/verify_p2_case_magewell_signal_evidence.py` 只校验 `git ls-files` 中的已提交摘要；`--include-untracked` 才包含工作区未跟踪文件。verifier 在 `python -O` 下拒绝运行。
