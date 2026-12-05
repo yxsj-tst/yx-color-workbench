@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-SDR-YCBCR-LIMITED-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-sdr-ycbcr-limited-01",
+  "context": "cursor-review.p2-ref-sdr-ycbcr-limited-01.r54",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-SDR-YCBCR-LIMITED-01-independent-review.md; sdr_ycbcr_limited.py L42-88 BT.709 matrix and limited Y/Cb/Cr quantize clip+clipped_flag; sdr-output-ycbcr-limited-v0.1.json pack section and project_owned"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-SDR-YCBCR-LIMITED-01-independent-review.md; sdr_ycbcr_limited.py L91-104 unpack and round_trip_max_code_error; reviewer verify_sdr_ycbcr_limited.py luma_boundary_codes_checked=220 chroma_boundary_codes_checked=225 round_trip_max_code_error_limit=1 P2-REF-SDR-YCBCR-LIMITED-01-independent-review-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-SDR-YCBCR-LIMITED-01-independent-review.md; verify_sdr_ycbcr_limited.py L59-73 method_b_chained_vectors=6; sdr-output-ycbcr-limited-v0.1.json 16 vectors; test_sdr_ycbcr_limited.py fixed_vectors_verifier"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-SDR-YCBCR-LIMITED-01-independent-review.md; checks.json verify_sdr_ycbcr_limited.py portable; reviewer unittest 212 OK portable CI pass P2-REF-SDR-YCBCR-LIMITED-01-independent-review-unittest-run.txt P2-REF-SDR-YCBCR-LIMITED-01-independent-review-portable-ci-run.txt; README docs/04 docs/08 stage_status honest; no contracts in origin/main..6d06234 diff"
+    }
+  ]
+}

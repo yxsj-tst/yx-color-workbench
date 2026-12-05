@@ -1,0 +1,16 @@
+# P2-REF-SDR-YCBCR-LIMITED-01 review
+
+- 对象commit或patch摘要/原始任务与设计：PR #54（https://github.com/yxsj-tst/yx-color-workbench/pull/54），分支 `codex/p2-ref-sdr-ycbcr-limited-01`。审查 tip `6d06234dec122fef85cc4f2f46750089a7f8ce4e`（短号 `6d06234`）。提交历史：`fa6f552`（实现/向量/单测/文档/CI）、`8d833eb`（任务卡 PR 链接）、`4060c63`/`6d06234`（任务卡 tip 同步）。`origin/main` = `07b384c407a28e71dafb4b48be3068d422bc9ac6`。`git diff origin/main...6d06234`：13 路径（README、`docs/04-evidence-and-open-questions.md`、`docs/08-method-b-anchor-profile-v0.1.md`、`product/tests/test_sdr_ycbcr_limited.py`、`tests/reference/sdr-output-ycbcr-limited-v0.1.json`、`tools/ci/checks.json`、`tools/sdr_ycbcr_limited.py`、`tools/verify_sdr_ycbcr_limited.py`、作者证据三份、任务卡与审查包）。**无 `contracts/`。** `tools/verify_method_b_anchor_profile.py` / Method B profile 常量**未**在本分支 diff 中改动；verifier 仅动态加载 `pipeline` 重算 `sdr_signal`。
+- 执行者/上下文/独立性：**independent** · reviewer（非作者、非 QA）。
+  - `implementation_context` = `cursor-author.p2-ref-sdr-ycbcr-limited-01`（与 `P2-REF-SDR-YCBCR-LIMITED-01-review-package.md` 一致）
+  - 本审查 `context` = `cursor-review.p2-ref-sdr-ycbcr-limited-01.r54`
+  - 证据：`docs/engineering/evidence/P2-REF-SDR-YCBCR-LIMITED-01-review.json`
+- 检查范围（AC符合性/实现正确性）：
+  - **AC-01**：`tools/sdr_ycbcr_limited.py` L6-17、L42-67：`pack_limited_ycbcr` 经 BT.709 矩阵得 Y′/Cb/Cr；Y `round(16+Y′×219)` 夹 `[16,235]`，Cb/Cr `round(128+(offset−0.5)×224)` 夹 `[16,240]`；输入 `<0`、`>1`、NaN 或量化越界设 `clipped_flag` 并 clip。`tests/reference/sdr-output-ycbcr-limited-v0.1.json` `pack` 节与 `project_owned` 一致。
+  - **AC-02**：`unpack_limited_ycbcr` L91-96 反量化 + 逆矩阵。`round_trip_max_code_error` L99-104。审查者 `python -B tools/verify_sdr_ycbcr_limited.py`（`P2-REF-SDR-YCBCR-LIMITED-01-independent-review-verify-run.txt`）→ 16/16 vectors、`luma_boundary_codes_checked=220`、`chroma_boundary_codes_checked=225`、`round_trip_max_code_error_limit=1`。
+  - **AC-03**：固定向量 JSON（16 条，含 6 条 `source=method-b-anchor-profile-v0.1`）。`verify_method_b_chain` L59-73 对 Method B anchor 重算 `sdr_signal` 后与 JSON 对齐再验 pack/unpack；`method_b_chained_vectors=6`。`product/tests/test_sdr_ycbcr_limited.py` 覆盖黑白/clip/往返与逐向量 verifier 钩子。
+  - **AC-04**：`tools/ci/checks.json` portable 列表含 `verify_sdr_ycbcr_limited.py`。审查者 `python -B tools/ci/run_checks.py --suite portable` → pass（`P2-REF-SDR-YCBCR-LIMITED-01-independent-review-portable-ci-run.txt`，UTF-8，`OBS_runtime_device_delivery=not_run`）。`python -m unittest discover -s product/tests -p test_*.py` → **212** OK（`P2-REF-SDR-YCBCR-LIMITED-01-independent-review-unittest-run.txt`）。README L20、`docs/04` L25、`docs/08` L95-106、verifier 末行 `stage_status=synthetic_cpu_reference_bt709_limited_ycbcr_not_p2_gate_not_obs_encode_not_platform_delivery`：**不**声称 P2 Gate 关闭、`isolation_pass`、OBS 编码、平台 delivery 或 F05。JSON `status=synthetic_cpu_reference_not_platform_encode`、`not_obs_encode=true`。
+- 发现：无。open findings = 0。
+- 修复复核与版本：无待修复阻塞项。结论针对 tip `6d06234`。
+- 未检查/未测及原因：未跑 `windows` / native CI suite。未 OBS 编码实测、未平台 delivery、未 GPU/抖动。未执行 QA、未发 GitHub PR 评论、未授权合并/发布/可见性变更。
+- 结论：**reviewed**（assessment `decision=pass`）。不代替 QA，也不构成 P2 Gate 关闭、OBS limited Y′CbCr 链路签收、`isolation_pass`、F05 或合并授权。
