@@ -23,6 +23,6 @@
   - 证据：`docs/engineering/evidence/P2-REF-ALPHA-POLICY-01-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU only；无 OBS 预乘交付/显示合成；P2 Gate / isolation / F05 未动
 - 独立review：`cursor-review.p2-ref-alpha-policy-01.r60b`（re-review）；tip `9245f61`；`P2-REF-ALPHA-POLICY-01-independent-review.md`；evidence `P2-REF-ALPHA-POLICY-01-review.json`；decision=pass，open_findings=0（作者 portable-ci 证据 UTF-8；审查者 portable CI / unittest / verifier 绿；AC-01–04 pass）。前序 `r60` @ `b2f2916`：changes_requested（UTF-16 证据阻塞 AC-03）。
-- QA记录/版本/结论：pending
+- QA记录/版本/结论：独立 QA `cursor-qa.p2-ref-alpha-policy-01.q60`；tip `b9e18e0`；`P2-REF-ALPHA-POLICY-01-qa.md`；evidence `P2-REF-ALPHA-POLICY-01-qa.json`；decision=pass，`open_findings=0`；审查 `P2-REF-ALPHA-POLICY-01-review.json` 未改。
 - 合并/发布授权：pending
 - 未验证项与交接：显示合成与交付预乘；OBS RGBA 预览链；P2 Gate 全项；`isolation_pass`；F05。
