@@ -1,0 +1,37 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-ISOL-F01-PATH",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-isol-f01-path",
+  "context": "cursor-review.p7-isol-f01-path.r41",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-ISOL-F01-PATH-independent-review.md; tools/run_p7_isol_f01_grade_save_kill.py L35-51 L106-107 portable obs64 gate under review/runtime-private"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-ISOL-F01-PATH-independent-review.md; product/yx_cwb_ui/runtime_path.py RuntimeWritePath native Client; docs/engineering/evidence/p7-isol-f01-f01a5/summary.json grade_state_sha256 binding_id commit outcome accepted"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-ISOL-F01-PATH-independent-review.md; summary.json workbench_killed=true readback pipe_ok scene_ok matches_commit=true obs_exit_code=0"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-ISOL-F01-PATH-independent-review.md; summary.json and P7-ISOL-F01-authorized-probe.json f01 pass isolation_pass false F02-F05 not_run"
+    },
+    {
+      "id": "AC-05",
+      "result": "pass",
+      "evidence": "P7-ISOL-F01-PATH-independent-review.md; no contracts diff; reviewer unittest 178 OK; bridge.py obs_connected_runtime vs obs_grade_commit_wired claims"
+    }
+  ]
+}

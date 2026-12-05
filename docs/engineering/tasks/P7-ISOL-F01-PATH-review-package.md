@@ -4,7 +4,8 @@
 - PR：https://github.com/yxsj-tst/yx-color-workbench/pull/41
 - 分支：`codex/p7-isol-f01-grade-save-kill-path`
 - 实施上下文：`cursor-author.p7-isol-f01-path`
-- tip：以 PR head 为准（当前约 `3ae477a`）
+- tip：以 PR head 为准（审查时 `931db39b5587785cab28fe8db90f278b88bcb79d`）
+- 独立review：`cursor-review.p7-isol-f01-path.r41`（`P7-ISOL-F01-PATH-independent-review.md`，`P7-ISOL-F01-PATH-review.json` SHA256 `78c02f88831a72250b86f2af8f64f1b3203ff082899c9edbd9de96e0f29e0108`）
 
 ## 审查要点
 
