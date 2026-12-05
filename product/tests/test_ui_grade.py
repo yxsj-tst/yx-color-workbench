@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import sys
 import unittest
+import uuid
 from pathlib import Path
-
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "product"))
 
@@ -13,6 +13,7 @@ from yx_cwb_s2.grade_state import content_hash, neutral_grade_state  # noqa: E40
 from yx_cwb_s3.stages import GRADE_STAGE_ID  # noqa: E402
 from yx_cwb_ui.bridge import WorkbenchUiBridge  # noqa: E402
 from yx_cwb_ui.protocol import ProtocolError  # noqa: E402
+from yx_cwb_ui.runtime_path import RuntimeWritePath  # noqa: E402
 
 
 class GradeBridgeTests(unittest.TestCase):
@@ -61,6 +62,79 @@ class GradeBridgeTests(unittest.TestCase):
         msg = bridge.commit_grade_to_obs()
         self.assertEqual(msg["outcome"], "rejected")
         self.assertEqual(msg["reason"], "disconnected")
+
+    def test_runtime_path_commit_skips_native_when_disconnected(self):
+        binding = {
+            "installation_id": str(uuid.uuid4()),
+            "obs_context_id": str(uuid.uuid4()),
+            "obs_source_uuid": str(uuid.uuid4()),
+            "filter_instance_id": str(uuid.uuid4()),
+        }
+        path = RuntimeWritePath(
+            pipe_name=r"\\.\pipe\test-f02",
+            binding=binding,
+            expected_server={
+                "pid": 1,
+                "creation_time": 1,
+                "terminal_session": 0,
+                "integrity_rid": 8192,
+            },
+            input_semantics_hash="d" * 64,
+        )
+        path.connected = True
+
+        class FakeClient:
+            hello = {"write_permit": True, "binding_generation": 0}
+
+            def send_json(self, *_args, **_kwargs):
+                raise AssertionError("native submit must not run when gate blocks")
+
+            def close(self):
+                return None
+
+        path._client = FakeClient()
+        path._hello = dict(FakeClient.hello)
+        bridge = WorkbenchUiBridge(write_path=path)
+        bridge.select_stage(GRADE_STAGE_ID)
+        msg = bridge.commit_grade_to_obs()
+        self.assertEqual(msg["outcome"], "rejected")
+        self.assertEqual(msg["reason"], "disconnected")
+
+    def test_runtime_path_submit_honors_sync_gate_when_connected(self):
+        binding = {
+            "installation_id": str(uuid.uuid4()),
+            "obs_context_id": str(uuid.uuid4()),
+            "obs_source_uuid": str(uuid.uuid4()),
+            "filter_instance_id": str(uuid.uuid4()),
+        }
+        path = RuntimeWritePath(
+            pipe_name=r"\\.\pipe\test-f02-gate",
+            binding=binding,
+            expected_server={
+                "pid": 1,
+                "creation_time": 1,
+                "terminal_session": 0,
+                "integrity_rid": 8192,
+            },
+            input_semantics_hash="e" * 64,
+        )
+        from yx_cwb_s1.write_gate import WriteGateInput
+
+        path.connected = True
+        path.sync_gate(
+            WriteGateInput(
+                connected=True,
+                target_confirmed=False,
+                signal_confirmed=True,
+                grading_stage_active=True,
+            )
+        )
+        out = path.submit_grade_state_hash(
+            grade_state_sha256="f" * 64,
+            expected_revision=0,
+        )
+        self.assertEqual(out["outcome"], "rejected")
+        self.assertEqual(out["reason"], "target_unconfirmed")
 
 
 if __name__ == "__main__":

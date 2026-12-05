@@ -1,0 +1,47 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-ISOL-F02-PATH",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-isol-f02-path",
+  "context": "cursor-qa.p7-isol-f02-path.q43",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-ISOL-F02-PATH-qa.md; q43a1 summary obs_version 30.0.0 obs_exit_code 0; run_p7_isol_f02_disconnect_write_gate portable obs64 gate"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-ISOL-F02-PATH-qa.md; phase-results disconnect_reject reason disconnected; q43a1 events.json journal_save native_receipts=0"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-ISOL-F02-PATH-qa.md; summary reconnect_without_confirm outcome rejected reason target_unconfirmed"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-ISOL-F02-PATH-qa.md; phase-results reconnect_reconfirm outcome accepted reason awaiting_save_confirmation"
+    },
+    {
+      "id": "AC-05",
+      "result": "pass",
+      "evidence": "P7-ISOL-F02-PATH-qa.md; phase-results target_unconfirmed outcome rejected reason target_unconfirmed"
+    },
+    {
+      "id": "AC-06",
+      "result": "pass",
+      "evidence": "P7-ISOL-F02-PATH-qa.md; q43a1 f02_result pass isolation_pass false f03_f05 not_run; P7-ISOL-F02-authorized-probe.json release_sha 21711a3 F01 pass F02 pass F03-F05 not_run"
+    },
+    {
+      "id": "AC-07",
+      "result": "pass",
+      "evidence": "P7-ISOL-F02-PATH-qa.md; no contracts in origin/main diff; QA unittest 180 OK; portable CI suite pass"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+p7_isol_f02: f02=pass checks={'baseline_accepted': True, 'disconnect_reject': True, 'reconnect_without_confirm': True, 'reconnect_reconfirm': True, 'target_unconfirmed': True} isolation_pass=false
