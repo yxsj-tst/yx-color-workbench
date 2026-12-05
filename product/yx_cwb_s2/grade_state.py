@@ -18,7 +18,9 @@ from .protocol import ProtocolError, as_bool, as_number, exact_fields, require, 
 SCHEMA = "yx-color-workbench.grade-state.v0"
 SCHEMA_V1 = "yx-color-workbench.grade-state.v1"
 INPUT_PROFILES = frozenset({"unconfirmed", "rec709_sdr"})
-LUT_SIZES = frozenset({17, 33, 65})
+LUT_SIZES = frozenset({17, 33, 65})  # bake targets
+LUT_SIZE_MIN = 2
+LUT_SIZE_MAX = 129
 MAX_CURVE_POINTS = 17
 
 _ROOT_V0 = {"schema", "revision", "input", "primary", "cdl", "lut", "output"}
@@ -190,7 +192,10 @@ def _validate_lut_v1(raw) -> dict:
     sha = sha.lower()
     require(sha == "" or bool(HEX64.fullmatch(sha)), "lut.sha256 must be empty or 64 hex")
     size = raw["size"]
-    require(type(size) is int and (size == 0 or size in LUT_SIZES), "lut.size unsupported")
+    require(
+        type(size) is int and (size == 0 or LUT_SIZE_MIN <= size <= LUT_SIZE_MAX),
+        "lut.size unsupported",
+    )
     if enabled:
         require(bool(sha) and size != 0 and bool(name.strip()), "enabled LUT needs name, sha256 and size")
     return {"enabled": enabled, "intensity": intensity, "name": name, "sha256": sha, "size": size}

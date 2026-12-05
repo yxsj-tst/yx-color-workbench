@@ -5,7 +5,11 @@ from __future__ import annotations
 import copy
 
 from yx_cwb_s1.write_gate import WriteGateInput
-from yx_cwb_s2.grade_state import content_hash, neutral_grade_state, validate_grade_state
+from yx_cwb_s2.grade_state import (
+    content_hash,
+    neutral_grade_state_v1,
+    validate_grade_state,
+)
 from yx_cwb_s3.shell import WorkbenchShell
 
 from .protocol import ProtocolError, as_bool, require
@@ -34,7 +38,7 @@ class WorkbenchUiBridge:
         texture_path: UiTexturePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
-        raw = neutral_grade_state() if grade_state is None else grade_state
+        raw = neutral_grade_state_v1() if grade_state is None else grade_state
         self._grade = validate_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
         self._preview = (
@@ -297,7 +301,7 @@ class WorkbenchUiBridge:
 
     def reset_grade(self) -> dict:
         self._require_grade_editable()
-        nxt = neutral_grade_state(revision=int(self._grade["revision"]) + 1)
+        nxt = neutral_grade_state_v1(revision=int(self._grade["revision"]) + 1)
         self._grade = validate_grade_state(nxt)
         return self.grade_snapshot()
 
@@ -372,6 +376,41 @@ class WorkbenchUiBridge:
         draft["revision"] = int(draft["revision"]) + 1
         self._grade = validate_grade_state(draft)
         return self.grade_snapshot()
+    def update_curve(self, channel: str, points) -> dict:
+        self._require_grade_editable()
+        require(channel in ("master", "r", "g", "b"), "unknown curve channel")
+        require(type(points) is list and 2 <= len(points) <= 17, "invalid curve points")
+        draft = copy.deepcopy(self._grade)
+        draft["curve"][channel] = points
+        draft["revision"] = int(draft["revision"]) + 1
+        self._grade = validate_grade_state(draft)
+        return self.grade_snapshot()
+
+    def set_lut_reference(self, *, name: str, sha256: str, size: int) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        intensity = float(draft["lut"]["intensity"])
+        draft["lut"].update(
+            {
+                "enabled": True,
+                "intensity": intensity if intensity > 0.0 else 1.0,
+                "name": str(name),
+                "sha256": str(sha256),
+                "size": int(size),
+            }
+        )
+        draft["revision"] = int(draft["revision"]) + 1
+        self._grade = validate_grade_state(draft)
+        return self.grade_snapshot()
+
+    def clear_lut_reference(self) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        draft["lut"] = {"enabled": False, "intensity": 0.0, "name": "", "sha256": "", "size": 0}
+        draft["revision"] = int(draft["revision"]) + 1
+        self._grade = validate_grade_state(draft)
+        return self.grade_snapshot()
+
     def commit_grade_to_obs(self) -> dict:
         self._path.sync_gate(self._write_gate_input())
         write = self.snapshot()["can_write_obs"]

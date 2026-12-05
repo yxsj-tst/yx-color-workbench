@@ -109,6 +109,7 @@ class WorkbenchMainWindow(QMainWindow):
         preview_layout.addWidget(self.preview_hint)
 
         self.grade_preview = GradeImagePreview()
+        self.grade_preview.lut_loaded.connect(self._on_lut_loaded)
         self.preview_mode = self.grade_preview.mode_combo
         self.preview_mode.currentIndexChanged.connect(self._on_preview_mode_index)
         preview_layout.addWidget(self.grade_preview, 1)
@@ -127,6 +128,7 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.cdl_saturation_changed.connect(self._on_cdl_sat)
         self.grade_panel.cdl_vector_changed.connect(self._on_cdl_vector)
         self.grade_panel.wheel_changed.connect(self._on_wheel)
+        self.grade_panel.curve_changed.connect(self._on_curve)
         self.grade_panel.input_changed.connect(self._on_input)
         self.grade_panel.output_changed.connect(self._on_output)
         self.grade_panel.lut_changed.connect(self._on_lut)
@@ -466,6 +468,20 @@ class WorkbenchMainWindow(QMainWindow):
         try:
             for channel, value in enumerate(values):
                 self._bridge.update_cdl_vector(str(key), int(channel), float(value))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_curve(self, channel: str, points) -> None:
+        try:
+            self._bridge.update_curve(str(channel), [list(point) for point in points])
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_lut_loaded(self, name: str, sha256: str, size: int) -> None:
+        try:
+            self._bridge.set_lut_reference(name=name, sha256=sha256, size=size)
         except Exception:
             pass
         self.refresh()

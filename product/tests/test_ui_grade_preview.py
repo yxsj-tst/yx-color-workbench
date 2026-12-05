@@ -186,10 +186,10 @@ class GradePreviewWindowTests(unittest.TestCase):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)
         window.refresh()
-        self.assertEqual(window.grade_panel.tabs.count(), 6)
+        self.assertEqual(window.grade_panel.tabs.count(), 7)
         self.assertEqual(
-            [window.grade_panel.tabs.tabText(i) for i in range(6)],
-            ["色轮", "一级", "CDL", "输入", "输出", "LUT"],
+            [window.grade_panel.tabs.tabText(i) for i in range(7)],
+            ["色轮", "曲线", "一级", "CDL", "输入", "输出", "LUT"],
         )
         window.grade_panel.cdl_slope[0].setValue(1.2)
         self.assertAlmostEqual(

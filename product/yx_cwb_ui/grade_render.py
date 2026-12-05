@@ -195,13 +195,15 @@ def array_to_qimage(rgb: np.ndarray) -> QImage:
     return image.copy()
 
 
-def render_qimage(image: QImage, state: dict, mode: str = "graded") -> QImage:
+def render_qimage(
+    image: QImage, state: dict, mode: str = "graded", lut=None
+) -> QImage:
     """Return raw or graded pixels for one image."""
     if mode == "raw":
         return image.copy()
     if mode != "graded":
         raise ValueError("mode must be raw|graded")
-    return array_to_qimage(apply_grade_array(qimage_to_array(image), state))
+    return array_to_qimage(apply_grade_array(qimage_to_array(image), state, lut))
 
 
 def preview_scale(image: QImage, max_edge: int = 900) -> QImage:

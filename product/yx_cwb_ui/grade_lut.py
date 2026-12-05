@@ -6,6 +6,7 @@ LUT 只是同一条 apply_grade_array 链在规则格点上的采样；测试用
 
 from __future__ import annotations
 
+import hashlib
 import math
 from pathlib import Path
 
@@ -96,6 +97,68 @@ def write_cube(lut: np.ndarray, path: str | Path, title: str | None = None) -> P
     return target
 
 
+def read_cube(path: str | Path) -> dict:
+    """Parse a 3D .cube file into {"size","data","title","sha256","name"}.
+
+    Data is ordered red-fastest.  Only 3D LUTs are supported; sizes 2..129 are
+    accepted and DOMAIN_MIN/MAX are normalised into 0..1.
+    """
+    source = Path(path)
+    raw = source.read_bytes()
+    lines = raw.decode("utf-8", errors="replace").splitlines()
+    title = ""
+    size = None
+    domain_min = (0.0, 0.0, 0.0)
+    domain_max = (1.0, 1.0, 1.0)
+    data: list[tuple[float, float, float]] = []
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        upper = line.upper()
+        if upper.startswith("TITLE"):
+            title = line[5:].strip().strip('"')
+            continue
+        if upper.startswith("LUT_3D_SIZE"):
+            size = int(line.split()[1])
+            continue
+        if upper.startswith("LUT_1D_SIZE"):
+            raise ValueError("只支持 3D LUT，不支持 1D .cube")
+        if upper.startswith("DOMAIN_MIN"):
+            domain_min = tuple(float(value) for value in line.split()[1:4])
+            continue
+        if upper.startswith("DOMAIN_MAX"):
+            domain_max = tuple(float(value) for value in line.split()[1:4])
+            continue
+        if upper.startswith("LUT_3D_INPUT_RANGE"):
+            continue
+        parts = line.split()
+        if len(parts) == 3:
+            data.append((float(parts[0]), float(parts[1]), float(parts[2])))
+    if size is None:
+        raise ValueError("缺少 LUT_3D_SIZE")
+    if not 2 <= size <= 129:
+        raise ValueError("LUT 尺寸超出 2..129")
+    if len(data) != size**3:
+        raise ValueError(f"LUT 数据行数与尺寸不符：{len(data)} != {size}**3")
+    span = tuple(domain_max[i] - domain_min[i] for i in range(3))
+    if any(value <= 0.0 for value in span):
+        raise ValueError("DOMAIN_MAX 必须大于 DOMAIN_MIN")
+    normalised = []
+    for triple in data:
+        values = tuple((triple[i] - domain_min[i]) / span[i] for i in range(3))
+        if any(value < -1e-6 or value > 1.0 + 1e-6 for value in values):
+            raise ValueError("LUT 数值超出归一化 0..1")
+        normalised.append(tuple(min(1.0, max(0.0, value)) for value in values))
+    return {
+        "size": size,
+        "data": normalised,
+        "title": title or source.stem,
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "name": source.name,
+    }
+
+
 def lut_error(state: dict, pixels: np.ndarray, size: int = DEFAULT_GRID, lut=None) -> float:
     """Max abs difference between direct chain and baked-LUT sampling."""
     direct = apply_grade_array(pixels, state, lut)
@@ -109,6 +172,7 @@ __all__ = [
     "bake_grade_lut",
     "lut_cache_key",
     "lut_error",
+    "read_cube",
     "sample_grade_lut",
     "write_cube",
 ]

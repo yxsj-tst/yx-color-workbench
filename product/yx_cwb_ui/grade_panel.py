@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from .color_wheel import WheelPanel
+from .curve_editor import CurvePanel
 
 
 def _spin(minimum: float, maximum: float, step: float, decimals: int = 3) -> QDoubleSpinBox:
@@ -54,6 +55,7 @@ class GradeControlsPanel(QWidget):
     input_changed = Signal(str, float)
     output_changed = Signal(str, float)
     wheel_changed = Signal(str, object)
+    curve_changed = Signal(str, object)
     reset_requested = Signal()
     commit_requested = Signal()
 
@@ -74,9 +76,12 @@ class GradeControlsPanel(QWidget):
 
         self.wheels = WheelPanel()
         self.wheels.wheels_changed.connect(self._emit_wheel)
+        self.curves = CurvePanel()
+        self.curves.curve_changed.connect(self._emit_curve)
         self.tabs = QTabWidget()
         self.tabs.setObjectName("gradeTabs")
         self.tabs.addTab(self.wheels, "色轮")
+        self.tabs.addTab(self.curves, "曲线")
         layout.addWidget(self.tabs, 1)
 
         # 一级校正
@@ -227,6 +232,11 @@ class GradeControlsPanel(QWidget):
             return
         self.wheel_changed.emit(str(key), tuple(float(v) for v in values))
 
+    def _emit_curve(self, channel: str, points) -> None:
+        if self._syncing:
+            return
+        self.curve_changed.emit(str(channel), [list(point) for point in points])
+
     def _emit_input(self, key: str, value: float) -> None:
         if self._syncing:
             return
@@ -258,6 +268,7 @@ class GradeControlsPanel(QWidget):
             self.saturation.setValue(float(primary["saturation"]))
             for key in ("offset", "power", "slope"):
                 self.wheels.set_value(key, state["cdl"][key])
+            self.curves.set_curves(state["curve"], editable)
             for channel in range(3):
                 self.cdl_slope[channel].setValue(float(state["cdl"]["slope"][channel]))
                 self.cdl_offset[channel].setValue(float(state["cdl"]["offset"][channel]))
@@ -274,6 +285,7 @@ class GradeControlsPanel(QWidget):
             self.lut_intensity.setValue(float(state["lut"]["intensity"]))
             widgets = [
                 self.wheels,
+                self.curves,
                 self.exposure,
                 self.wb,
                 self.contrast,

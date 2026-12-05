@@ -103,7 +103,7 @@ class GradeStateV1Tests(unittest.TestCase):
             {"enabled": True, "intensity": 1.0, "name": "", "sha256": "a" * 64, "size": 33},
             {"enabled": True, "intensity": 1.0, "name": "x.cube", "sha256": "short", "size": 33},
             {"enabled": True, "intensity": 1.0, "name": "x.cube", "sha256": "a" * 64, "size": 0},
-            {"enabled": False, "intensity": 0.0, "name": "x.cube", "sha256": "", "size": 32},
+            {"enabled": False, "intensity": 0.0, "name": "x.cube", "sha256": "", "size": 1},
             {"enabled": False, "intensity": 1.5, "name": "", "sha256": "", "size": 0},
         ]
         for lut in cases:

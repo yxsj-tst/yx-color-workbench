@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .grade_lut import DEFAULT_GRID, bake_grade_lut, write_cube
+from .grade_lut import DEFAULT_GRID, bake_grade_lut, read_cube, write_cube
 from .grade_render import (
     array_to_qimage,
     luma_histogram,
@@ -75,6 +75,7 @@ class GradeImagePreview(QWidget):
     """加载一张图片，显示原图或调色结果，并导出调色 PNG。"""
 
     status_changed = Signal(str)
+    lut_loaded = Signal(str, str, int)
 
     MAX_PREVIEW_EDGE = 720
 
@@ -87,6 +88,7 @@ class GradeImagePreview(QWidget):
         self._shown: QImage | None = None
         self._shown_array = None
         self._last_render_ms = 0.0
+        self._lut_data = None
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -153,12 +155,17 @@ class GradeImagePreview(QWidget):
         self.export_btn = QPushButton("导出调色 PNG…")
         self.export_btn.setObjectName("btnGradePreviewExport")
         self.export_btn.clicked.connect(self._on_export_clicked)
+        self.import_lut_btn = QPushButton("导入 .cube…")
+        self.import_lut_btn.setObjectName("btnGradePreviewImportLut")
+        self.import_lut_btn.setToolTip("载入 3D .cube，并写入 grade_state v1 的 LUT 引用")
+        self.import_lut_btn.clicked.connect(self._on_import_lut_clicked)
         self.export_lut_btn = QPushButton("导出 .cube…")
         self.export_lut_btn.setObjectName("btnGradePreviewExportLut")
         self.export_lut_btn.setToolTip("把当前调色烘焙为 33³ .cube，供 OBS/其他工具使用")
         self.export_lut_btn.clicked.connect(self._on_export_lut_clicked)
         controls.addWidget(self.load_btn)
         controls.addWidget(self.export_btn)
+        controls.addWidget(self.import_lut_btn)
         controls.addWidget(self.export_lut_btn)
 
         self.status = QLabel("尚无图片")
@@ -241,7 +248,11 @@ class GradeImagePreview(QWidget):
         preview = preview_scale(self._source, self.MAX_PREVIEW_EDGE)
         split = bool(self.split_compare.isChecked()) and self._mode == "graded"
         if self._mode == "graded" and self._state is not None:
-            graded = render_qimage(preview, self._state, "graded")
+            try:
+                graded = render_qimage(preview, self._state, "graded", self._lut_data)
+            except ValueError as error:
+                self._set_status(f"调色失败：{error}")
+                graded = preview
             if split:
                 raw_array = qimage_to_array(preview)
                 graded_array = qimage_to_array(graded).copy()
@@ -321,11 +332,32 @@ class GradeImagePreview(QWidget):
             raise ValueError("还没有加载图片")
         if self._state is None:
             raise ValueError("还没有调色参数")
-        graded = render_qimage(self._source, self._state, "graded")
+        graded = render_qimage(self._source, self._state, "graded", self._lut_data)
         target = Path(path)
         if not graded.save(str(target), "PNG"):
             raise ValueError(f"无法保存图片：{target}")
         return target
+
+    def import_cube(self, path: str | Path) -> dict:
+        cube = read_cube(path)
+        self._lut_data = {
+            "size": int(cube["size"]),
+            "data": np.asarray(cube["data"], dtype=np.float64),
+        }
+        self._set_status(f"已导入 LUT：{cube['name']}（{cube['size']}³）")
+        self.lut_loaded.emit(str(cube["name"]), str(cube["sha256"]), int(cube["size"]))
+        self._schedule()
+        return cube
+
+    def _on_import_lut_clicked(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "导入 .cube", "", "Cube LUT (*.cube)"
+        )
+        if path:
+            try:
+                self.import_cube(path)
+            except ValueError as error:
+                self._set_status(f"LUT 导入失败：{error}")
 
     def _on_load_clicked(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
