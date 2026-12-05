@@ -1,0 +1,476 @@
+{
+  "schema": "yx-cwb.p7-isol-f04-authorized-probe.v1",
+  "generated_by": "tools/export_p7_isol_f04_result.py",
+  "release_sha": "45483cd661d1c63e18ff3864a6c1973e0df43194",
+  "run_summary": {
+    "schema": "yx-cwb.p7-isol-f04-run.v0",
+    "run_id": "f04a1",
+    "obs_version": "30.0.0",
+    "binding_id": "1a1a81c5-9314-42d4-98d0-bdb877dd0dfa",
+    "backup_sha256": "cf0370f8ad3c99d518c0fb4b000647f50a1fb69cdf0e9eac0d6822f746ddbe73",
+    "negative_codes": [
+      "device_mismatch",
+      "external_hash_mismatch",
+      "future_schema",
+      "integrity_mismatch",
+      "missing_required_resource",
+      "restore_point",
+      "streaming_or_recording"
+    ],
+    "phases": {
+      "seed_grade": {
+        "phase": "seed_grade",
+        "outcome": "accepted",
+        "grade_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250"
+      },
+      "create_backup": {
+        "phase": "create_backup",
+        "backup_sha256": "cf0370f8ad3c99d518c0fb4b000647f50a1fb69cdf0e9eac0d6822f746ddbe73",
+        "package_bytes": 1900
+      },
+      "verify_dual_hash": {
+        "phase": "verify_dual_hash",
+        "verify_ok": true,
+        "verify_reason": "ok",
+        "dual_hash_ok": true,
+        "sidecar_matches_package": true
+      },
+      "pre_restore_mutate": {
+        "phase": "pre_restore_mutate",
+        "notes": "Client-only drift before restore; OBS left at seed commit (single native write budget).",
+        "mutated_hash": "b9d359d6edfaf2e9c8793da9931a3c3673bcc7c087ab4bde244aa9b5e2da518b",
+        "obs_head_revision": 1,
+        "obs_head_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250"
+      },
+      "restore_begin": {
+        "phase": "restore_begin",
+        "allowed": true,
+        "reason": "restore_point_taken"
+      },
+      "restore_commit": {
+        "phase": "restore_commit",
+        "status": "committed",
+        "backup_grade_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250",
+        "apply_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250",
+        "obs_head_revision": 1,
+        "restore_point_taken": true
+      },
+      "restore_apply_obs": {
+        "phase": "restore_apply_obs",
+        "outcome": "skipped",
+        "reason": "restored_hash_matches_obs_seed",
+        "command_id": "runtime_set_1"
+      },
+      "restore_readback": {
+        "phase": "restore_readback",
+        "pipe_ok": true,
+        "scene_ok": true,
+        "scene_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250",
+        "scene_revision": 1,
+        "expected_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250",
+        "obs_seed_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250",
+        "notes": "scene readback deferred until OBS exits and persists collection"
+      },
+      "run_b01_b06_negatives": {
+        "phase": "run_b01_b06_negatives",
+        "negative_codes": [
+          "device_mismatch",
+          "external_hash_mismatch",
+          "future_schema",
+          "integrity_mismatch",
+          "missing_required_resource",
+          "restore_point",
+          "streaming_or_recording"
+        ],
+        "notes": "In-memory S5 verify/restore probes; B06 uses RestoreSession crash reopen."
+      }
+    },
+    "metrics": {
+      "backup_sha256": "cf0370f8ad3c99d518c0fb4b000647f50a1fb69cdf0e9eac0d6822f746ddbe73",
+      "restored_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250",
+      "pipe_readback_ok": true,
+      "negative_codes": [
+        "device_mismatch",
+        "external_hash_mismatch",
+        "future_schema",
+        "integrity_mismatch",
+        "missing_required_resource",
+        "restore_point",
+        "streaming_or_recording"
+      ]
+    },
+    "phase_checks": {
+      "seed_accepted": true,
+      "backup_created": true,
+      "verify_dual_hash": true,
+      "restore_begin_ok": true,
+      "restore_committed": true,
+      "obs_readback": true,
+      "b01_b06_negatives": true
+    },
+    "notes": "Product S5 backup verify + RestoreSession on case machine; OBS readback via pipe query + scene filter settings.",
+    "f04_result": "pass",
+    "isolation_pass": false,
+    "f05": "not_run",
+    "dll_sha256": "2d538574edf5aa20b67b417887aeb636ad43ebcbdeda709ff01591857d4a8f4b",
+    "obs_pid": 22484,
+    "obs_exit_code": 0
+  },
+  "f01_summary": {
+    "schema": "yx-cwb.p7-isol-f01-run.v0",
+    "run_id": "q41a1",
+    "obs_version": "30.0.0",
+    "binding_id": "6f56dd04-7a32-483f-967e-a08101b1d28c",
+    "grade_state_sha256": "ad7117b0518293e6e527e33692915ed2ea2385a4722e22592cffd8929b405ddc",
+    "commit": {
+      "command_id": "runtime_set_1",
+      "execution_status": "accepted",
+      "observed": null,
+      "operation": "submit",
+      "outcome": "accepted",
+      "persistence_scope": "none",
+      "persistence_status": "pending",
+      "reason": "awaiting_save_confirmation",
+      "request_hash": "37ed8ac49a0e5e5eef0afdffa7dfc4700c99c34be67d0ceb06e2255aa616dd00",
+      "request_id": "9f6466d5-1802-4e91-9998-f20bc8a27e8b",
+      "request_status": "handled",
+      "requested_binding": {
+        "filter_instance_id": "6f56dd04-7a32-483f-967e-a08101b1d28c",
+        "installation_id": "e830fddd-c3e7-4c4c-b419-e759ff508460",
+        "obs_context_id": "6347a258-04e3-46c3-b5c8-100637e8a4cc",
+        "obs_source_uuid": "a40ecdf3-d0d9-4334-9a19-0eefdef8f159"
+      },
+      "result": {
+        "revision": 1,
+        "state_hash": "ad7117b0518293e6e527e33692915ed2ea2385a4722e22592cffd8929b405ddc"
+      },
+      "schema": "yx-color-workbench.command-result.v0",
+      "write_gate": "blocked",
+      "native_capture_ok": false
+    },
+    "claims": {
+      "obs_connected_runtime": true,
+      "shared_texture_wired": false,
+      "shared_texture_gate_wired": true,
+      "shared_texture_local_dxgi": false,
+      "shared_texture_crossproc": false,
+      "shared_texture_obs_producer": false,
+      "preview_session_wired": true,
+      "isolation_pass": false,
+      "customer_install_authorized": false,
+      "obs_grade_commit_wired": true
+    },
+    "workbench_killed": true,
+    "readback": {
+      "pipe_ok": true,
+      "scene_ok": true,
+      "scene_hash": "ad7117b0518293e6e527e33692915ed2ea2385a4722e22592cffd8929b405ddc",
+      "scene_revision": 1,
+      "matches_commit": true
+    },
+    "f01_result": "pass",
+    "isolation_pass": false,
+    "f02_f05": "not_run",
+    "dll_sha256": "2f569aed0f681b5faa61007dfd63453f2d00cfe5b35e988547d5cac6e7af555a",
+    "obs_pid": 12708,
+    "obs_exit_code": 0
+  },
+  "f02_summary": {
+    "schema": "yx-cwb.p7-isol-f02-run.v0",
+    "run_id": "q43a1",
+    "obs_version": "30.0.0",
+    "binding_id": "ce2a17ce-5437-400a-b76e-7ce3a07699b9",
+    "phases": {
+      "baseline_commit": {
+        "phase": "baseline_commit",
+        "outcome": "accepted",
+        "reason": "awaiting_save_confirmation",
+        "write_gate": "blocked"
+      },
+      "disconnect_reject": {
+        "phase": "disconnect_reject",
+        "outcome": "rejected",
+        "reason": "disconnected",
+        "write_gate": "blocked"
+      },
+      "reconnect_without_confirm": {
+        "phase": "reconnect_without_confirm",
+        "outcome": "rejected",
+        "reason": "target_unconfirmed",
+        "write_gate": "blocked"
+      },
+      "reconnect_reconfirm": {
+        "phase": "reconnect_reconfirm",
+        "outcome": "accepted",
+        "reason": "awaiting_save_confirmation",
+        "write_gate": "blocked"
+      },
+      "target_unconfirmed": {
+        "phase": "target_unconfirmed",
+        "outcome": "rejected",
+        "reason": "target_unconfirmed",
+        "write_gate": "blocked"
+      }
+    },
+    "phase_checks": {
+      "baseline_accepted": true,
+      "disconnect_reject": true,
+      "reconnect_without_confirm": true,
+      "reconnect_reconfirm": true,
+      "target_unconfirmed": true
+    },
+    "f02_result": "pass",
+    "isolation_pass": false,
+    "f03_f05": "not_run",
+    "event_log_ref": "docs/engineering/evidence/p7-isol-f02-q43a1/events.json",
+    "dll_sha256": "c34e6f8339f18fb29c1f7370b90505396a9e23d50c41537c5cea405b79da9cd8",
+    "obs_pid": 30660,
+    "obs_exit_code": 0
+  },
+  "f03_summary": {
+    "schema": "yx-cwb.p7-isol-f03-run.v0",
+    "run_id": "q45a1",
+    "obs_version": "30.0.0",
+    "binding_id": "86a07bf2-df28-4ac0-995b-23341fb103ed",
+    "phases": {
+      "baseline_commit": {
+        "phase": "baseline_commit",
+        "outcome": "accepted",
+        "reason": "awaiting_save_confirmation"
+      },
+      "observe_no_frame_reason": {
+        "phase": "observe_no_frame_reason",
+        "status": "unavailable",
+        "reason": "no_frame",
+        "preview_mode": "graded",
+        "capture_id_or_reason": "no_frame",
+        "session_token": 4004661228609411636,
+        "notes": "open with_frame=False must surface unavailable/no_frame"
+      },
+      "observe_stale_frame_not_live": {
+        "phase": "observe_stale_frame_not_live",
+        "status": "unavailable",
+        "reason": "heartbeat_timeout",
+        "preview_mode": "graded",
+        "capture_id_or_reason": "heartbeat_timeout",
+        "session_token": 2552258888358241607,
+        "notes": "passive clock past heartbeat_timeout must not remain live",
+        "opened_session_token": 2552258888358241607
+      },
+      "reconnect_without_resetting_obs": {
+        "phase": "reconnect_without_resetting_obs",
+        "status": "live",
+        "reason": "ok",
+        "preview_mode": "graded",
+        "capture_id_or_reason": "ok",
+        "session_token": 2257838058542803305,
+        "notes": "reconnect must mint new session_token without resetting OBS grade",
+        "token_before": 2552258888358241607,
+        "token_after": 2257838058542803305,
+        "token_changed": true,
+        "grade_hash_after": "38579b7f006db86e4c972a24e4504e113a868b5d367d60644329aec66713f191",
+        "grade_hash_unchanged": true,
+        "obs_updates_after_reconnect": 1,
+        "obs_grade_hash_unchanged": true
+      },
+      "close_preview_without_filter_reset": {
+        "phase": "close_preview_without_filter_reset",
+        "status": "unavailable",
+        "reason": "unbound",
+        "preview_mode": "graded",
+        "capture_id_or_reason": "unbound",
+        "session_token": null,
+        "notes": "close preview must unbind without filter grade reset or native submit",
+        "grade_hash_after": "38579b7f006db86e4c972a24e4504e113a868b5d367d60644329aec66713f191",
+        "grade_hash_unchanged": true,
+        "obs_updates_before_close": 1,
+        "obs_updates_after_close": 1,
+        "obs_updates_delta": 0,
+        "obs_grade_hash_unchanged": true
+      }
+    },
+    "metrics": {
+      "grade_hash_anchor": "38579b7f006db86e4c972a24e4504e113a868b5d367d60644329aec66713f191",
+      "obs_grade_hash_anchor": "38579b7f006db86e4c972a24e4504e113a868b5d367d60644329aec66713f191",
+      "obs_updates_after_baseline": 1,
+      "obs_updates_after_close": 1
+    },
+    "phase_checks": {
+      "baseline_accepted": true,
+      "no_frame_reason": true,
+      "heartbeat_timeout": true,
+      "reconnect_new_token": true,
+      "reconnect_grade_unchanged": true,
+      "close_unbound": true,
+      "close_grade_unchanged": true,
+      "close_no_native_write": true
+    },
+    "f03_result": "pass",
+    "isolation_pass": false,
+    "f04_f05": "not_run",
+    "event_log_ref": "docs/engineering/evidence/p7-isol-f03-q45a1/events.json",
+    "dll_sha256": "2d538574edf5aa20b67b417887aeb636ad43ebcbdeda709ff01591857d4a8f4b",
+    "obs_pid": 17372,
+    "obs_exit_code": 0
+  },
+  "obs_version": "30.0.0",
+  "isolation_authorized": true,
+  "isolation_pass": false,
+  "customer_install_authorized": false,
+  "functional": {
+    "F01": {
+      "result": "pass",
+      "evidence": "Carried from prior F01 case-machine path; not re-run on this knife."
+    },
+    "F02": {
+      "result": "pass",
+      "evidence": "Carried from prior F02 case-machine path; not re-run on this knife. disconnect=disconnected"
+    },
+    "F03": {
+      "result": "pass",
+      "evidence": "Carried from prior F03 case-machine path; not re-run on this knife. no_frame=no_frame"
+    },
+    "F04": {
+      "result": "pass",
+      "evidence": "Product S5 backup verify + RestoreSession on case machine; OBS readback via pipe query + scene filter settings."
+    },
+    "F05": {
+      "result": "not_run",
+      "evidence": "P7-ISOL-F04-PATH records F01–F04 only; F05 remains out of scope."
+    }
+  },
+  "engineering": {
+    "E01": {
+      "result": "pass",
+      "evidence": "ok"
+    },
+    "E02": {
+      "result": "pass",
+      "evidence": "ok"
+    },
+    "E03": {
+      "result": "pass",
+      "evidence": "ok"
+    }
+  },
+  "runbook_results": {
+    "F01": {
+      "result": "pass",
+      "evidence": {
+        "notes": "Carried from prior F01 case-machine path; not re-run on this knife.",
+        "obs_version": "30.0.0",
+        "binding_id": "6f56dd04-7a32-483f-967e-a08101b1d28c"
+      },
+      "notes": "Carried from prior F01 case-machine path; not re-run on this knife."
+    },
+    "F02": {
+      "result": "pass",
+      "evidence": {
+        "notes": "Carried from prior F02 case-machine path; not re-run on this knife. disconnect=disconnected",
+        "obs_version": "30.0.0",
+        "event_log_ref": "docs/engineering/evidence/p7-isol-f02-q43a1/events.json"
+      },
+      "notes": "Carried from prior F02 case-machine path; not re-run on this knife. disconnect=disconnected"
+    },
+    "F03": {
+      "result": "pass",
+      "evidence": {
+        "notes": "Carried from prior F03 case-machine path; not re-run on this knife. no_frame=no_frame",
+        "preview_mode": "graded",
+        "capture_id_or_reason": "no_frame",
+        "obs_version": "30.0.0",
+        "event_log_ref": "docs/engineering/evidence/p7-isol-f03-q45a1/events.json"
+      },
+      "notes": "Carried from prior F03 case-machine path; not re-run on this knife. no_frame=no_frame"
+    },
+    "F04": {
+      "result": "pass",
+      "evidence": {
+        "notes": "Product S5 backup verify + RestoreSession on case machine; OBS readback via pipe query + scene filter settings.",
+        "backup_sha256": "cf0370f8ad3c99d518c0fb4b000647f50a1fb69cdf0e9eac0d6822f746ddbe73",
+        "negative_codes": [
+          "device_mismatch",
+          "external_hash_mismatch",
+          "future_schema",
+          "integrity_mismatch",
+          "missing_required_resource",
+          "restore_point",
+          "streaming_or_recording"
+        ]
+      },
+      "notes": "Product S5 backup verify + RestoreSession on case machine; OBS readback via pipe query + scene filter settings."
+    },
+    "F05": {
+      "result": "not_run",
+      "evidence": {
+        "notes": "P7-ISOL-F04-PATH records F01–F04 only; F05 remains out of scope."
+      },
+      "notes": "P7-ISOL-F04-PATH records F01–F04 only; F05 remains out of scope."
+    }
+  },
+  "engineering_report": {
+    "section": "2.2",
+    "items": {
+      "E01": {
+        "result": "pass",
+        "reason": "ok",
+        "portable_ci_ok": true,
+        "windows_ci_ok": true,
+        "release_sha": "45483cd661d1c63e18ff3864a6c1973e0df43194"
+      },
+      "E02": {
+        "result": "pass",
+        "reason": "ok",
+        "hits": []
+      },
+      "E03": {
+        "result": "pass",
+        "reason": "ok",
+        "inventory_count": 33,
+        "inventory": {
+          "product/yx_cwb_s1/__init__.py": "afe6c9f420711fff919d2d8c1ef037c3b6308bac5fe49bb28130a4b34ea3e456",
+          "product/yx_cwb_s1/binding.py": "d4721b28a516a88cb6baf8c02710ebd983c946c25b63ca6013387bbba1f7fc7c",
+          "product/yx_cwb_s1/command_schemas.py": "bb34b80ce76f3f04b78ed37ade0809ee0e767cb2d5723118266451af2bba68e6",
+          "product/yx_cwb_s1/isolated_dispatch.py": "7e889dcfb244b79aea23acc4463459575470731b7a97b4cf6c3621237ac4d72c",
+          "product/yx_cwb_s1/protocol.py": "939d43a599287fc520f8393cb6d31f1de21d198d6c4fc7acd7c66b8a247fd5ae",
+          "product/yx_cwb_s1/request_codec.py": "99cc2d501b7abb6283a9d2ad67cabb8fb0717cbf137cf8a3b43c5e015e695352",
+          "product/yx_cwb_s1/result_codec.py": "ccc696d28ad0c335116196a1418785160dc5a546aa499949c12e5c18bb82f360",
+          "product/yx_cwb_s1/write_gate.py": "1850c7a882c72c88f21324da3ed5a40ef773e6e7682fb41cbc11faba661d63c8",
+          "product/yx_cwb_s2/__init__.py": "d12e9ce9a9ea5e94d5552a0ea7369d7c278b50ee6f67cc5db2525f916e939780",
+          "product/yx_cwb_s2/apply.py": "62eda372d679f25fb13df1ff81046bbbaa2f8ffc2a5457d3fd97c1e733cfa0e5",
+          "product/yx_cwb_s2/grade_state.py": "810dc8cb5ecb4ecf17714f41d9ccfd41d43a40d48d4933824f7a71b446ddfdce",
+          "product/yx_cwb_s2/named_keys.py": "3bb655c04a5cdd87da62189766b5b56435237a992b19bc3ac6e3c751fff831bd",
+          "product/yx_cwb_s2/protocol.py": "5d0d7553754314fe2681f074e747de41150ab6ce55b5dcc3bb0f6923538aee01",
+          "product/yx_cwb_s3/__init__.py": "b72f4231be0d466beaa9b8913eadc867c219104d8453ee1446c59f7d97d292da",
+          "product/yx_cwb_s3/layout.py": "b568267b02b11796c36a5ef7e7c7555d0b57dadc70bffde8b6d796eef1e4fb4a",
+          "product/yx_cwb_s3/protocol.py": "776beb6bcd5000cb967358c1248f01a3a096948a9bd8160c743ec04407e5b745",
+          "product/yx_cwb_s3/shell.py": "2dad80cf6d2c8a66ff425188de0ff8e42c8f773f9b7f0e47f082f6156883f2ae",
+          "product/yx_cwb_s3/stages.py": "a397ea766831ea74647f1c3f3e7307cb049324fb6f3a0fac73c356fe8a507df4",
+          "product/yx_cwb_s4/__init__.py": "f4fe33154de73f91c8ddc6dea6d37322b6cc0b2ffdca69c78ba57d466e45f6b5",
+          "product/yx_cwb_s4/header.py": "02bc7c16923fb54459e8c5e28e7fbed26648876f01e23027af96c180626adac5",
+          "product/yx_cwb_s4/protocol.py": "fa4c14031b09daf567725be0bd413e52bde4c29f70a10cfde66eb7a9199d6e7a",
+          "product/yx_cwb_s4/session.py": "cf76b56fdb5255d3ae8b937aa4020a6f35c44ae83cec1ecdacfc5cee17ac2d89",
+          "product/yx_cwb_s5/__init__.py": "64c8a929e0a99375a85207d5dc6c56a6ee04d40c595e83309865f998f575d9c9",
+          "product/yx_cwb_s5/manifest.py": "31795d0af242558f7f04ed1810986d07d44e3dd2a947b9237edbeddb21b7dd3c",
+          "product/yx_cwb_s5/package.py": "0a75ee87a098c81a9e20c2a2808b5cf8f97825dedb81d4f6ef727b95c21cb3ca",
+          "product/yx_cwb_s5/protocol.py": "bb6c1cd9247fcc1abd00a885f840cdb9b53e1fc215016d08e838637bcaf7769c",
+          "product/yx_cwb_s5/restore.py": "e8001f1dbe6e3157ebacb80d529ba2ccd6677c22aa7f578d300f955e31f365a7",
+          "product/yx_cwb_s5/verify.py": "83c5e54689df8b4c99e202075b61f84d18f0c35c32a402e7b4460abe12c492a6",
+          "product/yx_cwb_s6/__init__.py": "1e63e61f44d46472901ec3f43bb9b6fcffc9d33e5b2d5ec3a70da65f11dfb355",
+          "product/yx_cwb_s6/artifacts.py": "d2fd9fb5ab9a669d641fdc5124dab637e1f010332e7a3eca62651cfa07ca9454",
+          "product/yx_cwb_s6/matrix.py": "3c4c42fc4e5d4a3c08873392f2fad347c86a25f8a82f19c9d17a125988485179",
+          "product/yx_cwb_s6/planner.py": "84e41e5108cd91fec7f36f77d623b13dd3788a85135715c85d504686c1eddacd",
+          "product/yx_cwb_s6/protocol.py": "6a628549cb1859fd8c0b15bdb5a4068da6831160c53a97a647ebfbc7dd26c658"
+        }
+      }
+    },
+    "all_pass": true
+  },
+  "verdict": {
+    "status": "engineering_ready",
+    "reason": "functional_not_run",
+    "isolation_authorized": true,
+    "isolation_pass": false,
+    "customer_install_authorized": false
+  }
+}

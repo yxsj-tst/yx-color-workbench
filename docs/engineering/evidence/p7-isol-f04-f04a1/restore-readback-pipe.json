@@ -1,0 +1,26 @@
+{
+  "request_id": "cc95913f-87a0-4391-8c15-1185b9e8a7e8",
+  "request_hash": "2367418d804f05cc62695afb0229e0abe347d37b7d343812282a6a047a3c86fc",
+  "observation_available": true,
+  "observed_revision": 1,
+  "observed_value": 0,
+  "receipt": {
+    "command_id": "runtime_set_1",
+    "request_hash": "2367418d804f05cc62695afb0229e0abe347d37b7d343812282a6a047a3c86fc",
+    "result_revision": 1,
+    "result_value": 0,
+    "execution_status": "native_update_applied",
+    "persistence_status": "unconfirmed",
+    "persistence_scope": "none",
+    "result_state_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250",
+    "gpu_verified": false
+  },
+  "reason": "known_receipt",
+  "server_incarnation": "216b6948-5fee-4f22-86af-ef889f6f4566",
+  "connection_session_id": "444ba595-4305-4330-b8a3-1b1972f22954",
+  "binding_generation": 2,
+  "updates": 1,
+  "request_index": 2,
+  "write_permit": false,
+  "capture_ok": false
+}
