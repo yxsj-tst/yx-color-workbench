@@ -1,13 +1,13 @@
 # P7-UI-S8-MERGED-DOCS 合并后任务卡状态
 
-状态：ready_for_review
+状态：ready_to_merge（独立 review reviewed；QA pass；合并未授权）
 
 - 用户/问题与可观察目标：把 `P7-UI-S8.md` / README 标为已合并并写上 PR #37 / `4244885`，不改产品代码。
 - 范围与非目标：仅任务卡与 README；不改 `product/`、`contracts/`、claims。
 - AC-01：状态 `merged`；含 PR #37 与 tip `4244885`；保留 `isolation_pass=false`。
 - AC-02：无产品代码 diff。
-- 分支/Issue/PR：`codex/p7-ui-s8-mark-merged`
-- 作者测试：docs-only。
-- 独立review：待办
-- QA：待办
-- 合并/发布授权：未授权
+- 分支/Issue/PR：`codex/p7-ui-s8-mark-merged` · https://github.com/yxsj-tst/yx-color-workbench/pull/38 · 审查对象 tip `dfd006a`
+- 作者测试：docs-only；`git diff --name-only origin/main...dfd006a` 仅 `README.md` 与 `docs/`。
+- 独立review：reviewed（P7-UI-S8-MERGED-DOCS-independent-review.md；evidence P7-UI-S8-MERGED-DOCS-review.json；cursor-review.p7-ui-s8-mark-merged.r38；open_findings=0）。
+- QA记录/版本/结论：QA pass（P7-UI-S8-MERGED-DOCS-qa.md；evidence P7-UI-S8-MERGED-DOCS-qa.json；cursor-qa.p7-ui-s8-mark-merged.q38；open_findings=0）。
+- 合并/发布授权：未授权；本记录不合并 PR #38，不发签收评论。
