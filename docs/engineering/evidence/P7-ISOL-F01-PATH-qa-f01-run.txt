@@ -1,0 +1,7 @@
+python tools/run_p7_isol_f01_grade_save_kill.py --run q41a1
+p7_isol_f01: f01=pass readback=True hash=ad7117b05182 isolation_pass=false
+exit=0
+
+python tools/export_p7_isol_f01_result.py --summary docs/engineering/evidence/p7-isol-f01-q41a1/summary.json --portable-ci-ok --windows-ci-ok
+wrote docs/engineering/evidence/P7-ISOL-F01-authorized-probe.json; f01=pass; isolation_pass=False
+exit=0

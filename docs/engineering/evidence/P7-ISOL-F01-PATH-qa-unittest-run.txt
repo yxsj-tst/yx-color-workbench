@@ -1,0 +1,9 @@
+QA command (as specified): python -B -m unittest discover -s product -q
+Ran 0 tests in 0.000s
+NO TESTS RAN
+exit=5
+
+AC-05 product suite: python -B -m unittest discover -s product/tests -p test_*.py -q
+Ran 178 tests in 1.112s
+OK
+exit=0

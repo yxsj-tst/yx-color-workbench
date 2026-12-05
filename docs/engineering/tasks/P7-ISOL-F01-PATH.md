@@ -21,6 +21,6 @@
   - 单测：`python -m unittest discover -s product/tests -p test_*.py` → 178 tests OK。
   - 限制：案例机 quarantine 其他 C02 GPU 探针 DLL；GPU `capture_ok` 未钉（`session_gpu_request_capture` FAIL 但 `executed`+读回通过）；未跑独立 review/QA/OBS33/F02–F05。
 - 独立review：`cursor-review.p7-isol-f01-path.r41`；tip `931db39`；`P7-ISOL-F01-PATH-independent-review.md` + `docs/engineering/evidence/P7-ISOL-F01-PATH-review.json`（decision=pass，open_findings=0）
-- QA记录/版本/结论：待办
+- QA记录/版本/结论：`cursor-qa.p7-isol-f01-path.q41`；tip `7f0afdfe`；`P7-ISOL-F01-PATH-qa.md` + `docs/engineering/evidence/P7-ISOL-F01-PATH-qa.json`（decision=pass，open_findings=0）；案例机复跑 `q41a1`（非仅 `f01a5`）
 - 合并/发布授权：未授权；本刀即使 F01 pass 也不构成 `isolation_pass`。
 - 未验证项与交接：F02–F05；OBS 33 F01；签名/F05 安装；P2 真机。
