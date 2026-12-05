@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-METHOD-B-HARD-SOFT-DELTA-01",
+  "role": "qa",
+  "implementation_context": "cursor-author.p2-ref-method-b-hard-soft-delta-01",
+  "context": "cursor-qa.p2-ref-method-b-hard-soft-delta-01.q69",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-HARD-SOFT-DELTA-01-qa.md; method_b_hard_soft_delta.py run_method_b_hard_soft_delta_v01 read-only hard/soft pipelines + optional pack_limited_rgb; appearance_gate false obs_encode platform_delivery false"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-HARD-SOFT-DELTA-01-qa.md; P2-REF-METHOD-B-HARD-SOFT-DELTA-01-qa-verify-run.txt; verify_method_b_hard_soft_delta.py 7/7 invalid_hlg_rejections=1 max_abs_error=0"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-HARD-SOFT-DELTA-01-qa.md; P2-REF-METHOD-B-HARD-SOFT-DELTA-01-qa-portable-ci-run.txt portable pass; P2-REF-METHOD-B-HARD-SOFT-DELTA-01-qa-unittest-run.txt 308 OK; P2-REF-METHOD-B-HARD-SOFT-DELTA-01-qa-stage-trace-verify-run.txt 24 stages 17 edges 18 paths; no contracts in origin/main..40b89b4 diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-HARD-SOFT-DELTA-01-qa.md; P2-REF-METHOD-B-HARD-SOFT-DELTA-01-qa-verify-run.txt stage_status=synthetic_cpu_method_b_hard_soft_delta_not_appearance_gate_not_obs_not_p2_gate"
+    }
+  ]
+}
