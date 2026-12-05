@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from .bridge import WorkbenchUiBridge
 from .grade_panel import GradeControlsPanel
+from .grade_preview import GradeImagePreview
 
 
 class WorkbenchMainWindow(QMainWindow):
@@ -169,6 +170,16 @@ class WorkbenchMainWindow(QMainWindow):
 
         outer.addLayout(mid, 1)
 
+        # C2 — local still-image grade preview (no OBS, no camera)
+        c2_title = QLabel("C2 · local grade preview (image file; no OBS)")
+        c2_title.setObjectName("regionC2Title")
+        self.grade_preview = GradeImagePreview()
+        self.grade_preview.mode_combo.currentTextChanged.connect(
+            self.preview_mode.setCurrentText
+        )
+        outer.addWidget(c2_title)
+        outer.addWidget(self.grade_preview, 2)
+
         # E — footer
         self.footer = QLabel()
         self.footer.setObjectName("regionEFooter")
@@ -238,6 +249,8 @@ class WorkbenchMainWindow(QMainWindow):
                     f"kind={vm['D_task']['kind']}\nno grade controls in this stage"
                 )
             self.grade_panel.apply_model(vm["D_task"]["grade"])
+            self.grade_preview.set_grade_state(vm["D_task"]["grade"]["state"])
+            self.grade_preview.set_mode(preview["mode"])
             self.footer.setText(vm["E_footer"]["summary"])
             claims = vm["claims"]
             self.claims.setText(

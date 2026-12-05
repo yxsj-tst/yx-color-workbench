@@ -1,0 +1,210 @@
+"""Vectorised local rendering of S2 grade_state.v0 for the image preview.
+
+The authoritative math is ``yx_cwb_s2.apply.apply_grade_state``.  This module is
+a NumPy fast path for interactive preview only; equivalence tests pin it to the
+reference implementation.  It never touches OBS, GPU shared textures or devices.
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QImage
+
+from yx_cwb_s2.apply import apply_grade_state
+from yx_cwb_s2.grade_state import validate_grade_state
+
+_LUMA = np.array([0.2126, 0.7152, 0.0722], dtype=np.float64)
+_WORK_LIMIT = 1_000_000.0
+
+
+def _pow_safe(values: np.ndarray, power: float) -> np.ndarray:
+    with np.errstate(over="ignore", invalid="ignore"):
+        result = np.where(
+            values < 0.0,
+            -np.power(np.abs(values), power),
+            np.power(values, power),
+        )
+    sign = np.where(values < 0.0, -_WORK_LIMIT, _WORK_LIMIT)
+    result = np.where(np.isfinite(result), result, sign)
+    return np.clip(result, -_WORK_LIMIT, _WORK_LIMIT)
+
+
+def _soft_toward_hi(values: np.ndarray, hi: float, soft: float) -> np.ndarray:
+    knee = hi - soft
+    t = values - knee
+    shaped = hi - soft * np.exp(-t / soft)
+    return np.where(values <= knee, values, shaped)
+
+
+def _soft_toward_lo(values: np.ndarray, lo: float, soft: float) -> np.ndarray:
+    knee = lo + soft
+    t = knee - values
+    shaped = lo + soft * np.exp(-t / soft)
+    return np.where(values >= knee, values, shaped)
+
+
+def apply_grade_array(rgb: np.ndarray, state: dict) -> np.ndarray:
+    """Apply a validated grade_state to an (h, w, 3) float array; returns a new array."""
+    pixels = np.asarray(rgb, dtype=np.float64)
+    if pixels.ndim != 3 or pixels.shape[2] != 3:
+        raise ValueError("rgb must have shape (h, w, 3)")
+    if not np.isfinite(pixels).all():
+        raise ValueError("rgb must be finite")
+    grade = validate_grade_state(state)
+    out = pixels.copy()
+
+    if grade["input"]["profile"] == "rec709_sdr":
+        black = grade["input"]["black"]
+        white = grade["input"]["white"]
+        gamma = grade["input"]["gamma"]
+        gain = grade["input"]["gain"]
+        span = white - black
+        out = np.maximum(0.0, (out - black) / span)
+        out = gain * _pow_safe(out, 1.0 / gamma)
+
+    primary = grade["primary"]
+    exposure = 2.0 ** primary["exposure_ev"]
+    wb = primary["wb_temp_offset"]
+    out[..., 0] = out[..., 0] * exposure * (1.0 + wb)
+    out[..., 1] = out[..., 1] * exposure
+    out[..., 2] = out[..., 2] * exposure * (1.0 - wb)
+    contrast = primary["contrast"]
+    out = 0.5 + contrast * (out - 0.5)
+    out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
+    y = out @ _LUMA
+    out = y[..., None] + primary["saturation"] * (out - y[..., None])
+    out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
+
+    cdl = grade["cdl"]
+    slope = np.array(cdl["slope"], dtype=np.float64)
+    offset = np.array(cdl["offset"], dtype=np.float64)
+    power = np.array(cdl["power"], dtype=np.float64)
+    shaped = out * slope + offset
+    result = np.empty_like(shaped)
+    for channel in range(3):
+        result[..., channel] = _pow_safe(shaped[..., channel], float(power[channel]))
+    out = np.clip(result, -_WORK_LIMIT, _WORK_LIMIT)
+    y = out @ _LUMA
+    out = y[..., None] + cdl["saturation"] * (out - y[..., None])
+    out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
+
+    lut = grade["lut"]
+    if lut["enabled"] and lut["intensity"] > 0.0:
+        t = float(lut["intensity"])
+        looked = 0.5 + 0.92 * (out - 0.5)
+        out = (1.0 - t) * out + t * looked
+        out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
+
+    output = grade["output"]
+    lo = output["black"]
+    hi = output["white"]
+    soft = output["softclip"]
+    if soft > 0.0:
+        out = _soft_toward_hi(out, hi, soft)
+        out = _soft_toward_lo(out, lo, soft)
+    out = np.clip(out, lo, hi)
+    return np.clip(out, 0.0, 1.0)
+
+
+def qimage_to_array(image: QImage) -> np.ndarray:
+    """Convert a QImage to an (h, w, 3) float64 array in 0..1 without alpha loss."""
+    if image.isNull():
+        raise ValueError("image is null")
+    converted = image.convertToFormat(QImage.Format.Format_RGB888)
+    width = converted.width()
+    height = converted.height()
+    stride = converted.bytesPerLine()
+    buffer = np.frombuffer(converted.constBits(), dtype=np.uint8, count=height * stride)
+    rows = buffer.reshape(height, stride)[:, : width * 3].reshape(height, width, 3)
+    return rows.astype(np.float64) / 255.0
+
+
+def array_to_qimage(rgb: np.ndarray) -> QImage:
+    values = np.asarray(rgb, dtype=np.float64)
+    if values.ndim != 3 or values.shape[2] != 3:
+        raise ValueError("rgb must have shape (h, w, 3)")
+    data = np.rint(np.clip(values, 0.0, 1.0) * 255.0).astype(np.uint8)
+    contiguous = np.ascontiguousarray(data)
+    height, width, _ = contiguous.shape
+    image = QImage(
+        contiguous.data,
+        width,
+        height,
+        3 * width,
+        QImage.Format.Format_RGB888,
+    )
+    return image.copy()
+
+
+def render_qimage(image: QImage, state: dict, mode: str = "graded") -> QImage:
+    """Return raw or graded pixels for one image."""
+    if mode == "raw":
+        return image.copy()
+    if mode != "graded":
+        raise ValueError("mode must be raw|graded")
+    return array_to_qimage(apply_grade_array(qimage_to_array(image), state))
+
+
+def preview_scale(image: QImage, max_edge: int = 900) -> QImage:
+    """Downscale for interactive rendering; keeps aspect ratio."""
+    if max_edge <= 0:
+        raise ValueError("max_edge must be positive")
+    if max(image.width(), image.height()) <= max_edge:
+        return image.copy()
+    return image.scaled(
+        max_edge,
+        max_edge,
+        Qt.AspectRatioMode.KeepAspectRatio,
+        Qt.TransformationMode.SmoothTransformation,
+    )
+
+
+def neutral_check(state: dict) -> bool:
+    """True when the render is expected to be pixel identical to the source."""
+    grade = validate_grade_state(state)
+    primary = grade["primary"]
+    cdl = grade["cdl"]
+    lut = grade["lut"]
+    output = grade["output"]
+    inp = grade["input"]
+    return (
+        inp["profile"] == "rec709_sdr"
+        and math.isclose(inp["black"], 0.0)
+        and math.isclose(inp["white"], 1.0)
+        and math.isclose(inp["gamma"], 1.0)
+        and math.isclose(inp["gain"], 1.0)
+        and math.isclose(primary["exposure_ev"], 0.0)
+        and math.isclose(primary["wb_temp_offset"], 0.0)
+        and math.isclose(primary["contrast"], 1.0)
+        and math.isclose(primary["saturation"], 1.0)
+        and all(math.isclose(v, 1.0) for v in cdl["slope"])
+        and all(math.isclose(v, 0.0) for v in cdl["offset"])
+        and all(math.isclose(v, 1.0) for v in cdl["power"])
+        and math.isclose(cdl["saturation"], 1.0)
+        and not lut["enabled"]
+        and math.isclose(output["black"], 0.0)
+        and math.isclose(output["white"], 1.0)
+        and math.isclose(output["softclip"], 0.0)
+    )
+
+
+def reference_apply(rgb: np.ndarray, state: dict) -> np.ndarray:
+    """Slow reference path used by tests and by very small images."""
+    height, width, _ = np.shape(rgb)
+    rows = rgb.reshape(-1, 3).tolist()
+    graded = apply_grade_state(rows, state)
+    return np.asarray(graded, dtype=np.float64).reshape(height, width, 3)
+
+
+__all__ = [
+    "apply_grade_array",
+    "array_to_qimage",
+    "neutral_check",
+    "preview_scale",
+    "qimage_to_array",
+    "reference_apply",
+    "render_qimage",
+]

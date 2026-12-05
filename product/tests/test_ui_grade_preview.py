@@ -1,0 +1,149 @@
+"""Local grade preview widget tests. Offscreen Qt; never starts OBS or camera."""
+
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "product"))
+
+os.environ["YX_CWB_UI_OFFSCREEN"] = "1"
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6.QtGui import QImage  # noqa: E402
+from yx_cwb_s2.grade_state import neutral_grade_state  # noqa: E402
+from yx_cwb_s3.stages import GRADE_STAGE_ID  # noqa: E402
+from yx_cwb_ui.app import create_app, create_main_window  # noqa: E402
+from yx_cwb_ui.bridge import WorkbenchUiBridge  # noqa: E402
+from yx_cwb_ui.grade_preview import GradeImagePreview  # noqa: E402
+from yx_cwb_ui.grade_render import (  # noqa: E402
+    array_to_qimage,
+    qimage_to_array,
+    render_qimage,
+)
+
+
+def _gradient_image(width: int = 64, height: int = 48) -> QImage:
+    x = np.linspace(0.0, 1.0, width)
+    y = np.linspace(0.0, 1.0, height)
+    r = np.tile(x, (height, 1))
+    g = np.tile(y[:, None], (1, width))
+    b = 0.5 * (r + g)
+    return array_to_qimage(np.stack([r, g, b], axis=-1))
+
+
+def _neutral() -> dict:
+    return neutral_grade_state()
+
+
+class GradePreviewWidgetTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = create_app(["test_ui_grade_preview"])
+
+    def test_raw_then_graded_changes_pixels(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "source.png"
+            _gradient_image().save(str(path))
+            widget = GradeImagePreview()
+            widget.load_image(path)
+            widget.set_mode("raw")
+            widget.render_now()
+            raw = qimage_to_array(widget.shown_image())
+
+            state = _neutral()
+            state["primary"]["exposure_ev"] = 1.0
+            widget.set_grade_state(state)
+            widget.set_mode("graded")
+            widget.render_now()
+            graded = qimage_to_array(widget.shown_image())
+            self.assertGreater(float(graded.mean()), float(raw.mean()) + 0.05)
+            self.assertEqual(widget.mode, "graded")
+
+    def test_neutral_grade_matches_raw(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "source.png"
+            _gradient_image().save(str(path))
+            widget = GradeImagePreview()
+            widget.load_image(path)
+            widget.set_grade_state(_neutral())
+            widget.set_mode("graded")
+            widget.render_now()
+            graded = qimage_to_array(widget.shown_image())
+            raw = qimage_to_array(_gradient_image())
+            self.assertLessEqual(float(np.abs(graded - raw).max()), 1.0 / 255.0 + 1e-9)
+
+    def test_export_graded_writes_full_resolution_png(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_path = Path(directory) / "source.png"
+            export_path = Path(directory) / "graded.png"
+            image = _gradient_image(320, 200)
+            image.save(str(source_path))
+            state = _neutral()
+            state["primary"]["contrast"] = 1.5
+            widget = GradeImagePreview()
+            widget.load_image(source_path)
+            widget.set_grade_state(state)
+            widget.export_graded(export_path)
+            self.assertTrue(export_path.exists())
+            exported = QImage(str(export_path))
+            self.assertEqual((exported.width(), exported.height()), (320, 200))
+            expected = render_qimage(image, state, "graded")
+            self.assertLessEqual(
+                float(np.abs(qimage_to_array(exported) - qimage_to_array(expected)).max()),
+                1.0 / 255.0 + 1e-9,
+            )
+
+    def test_invalid_image_rejected(self):
+        widget = GradeImagePreview()
+        with self.assertRaises(ValueError):
+            widget.load_image("does-not-exist.png")
+
+    def test_export_requires_image(self):
+        widget = GradeImagePreview()
+        with self.assertRaises(ValueError):
+            widget.export_graded("x.png")
+
+
+class GradePreviewWindowTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = create_app(["test_ui_grade_preview_window"])
+
+    def test_window_embeds_preview_and_syncs_mode(self):
+        window = create_main_window(WorkbenchUiBridge())
+        self.assertIsInstance(window.grade_preview, GradeImagePreview)
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "source.png"
+            _gradient_image().save(str(path))
+            window.grade_preview.load_image(path)
+            window.grade_preview.render_now()
+            self.assertIsNotNone(window.grade_preview.shown_image())
+        window.grade_preview.mode_combo.setCurrentText("graded")
+        self.assertEqual(window.preview_mode.currentText(), "graded")
+        self.assertEqual(window.grade_preview.mode, "graded")
+
+    def test_refresh_pushes_current_grade_state(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        window.grade_panel.exposure.setValue(0.25)
+        window.refresh()
+        self.assertIsNotNone(window.grade_preview.grade_state)
+        self.assertAlmostEqual(
+            float(window.grade_preview.grade_state["primary"]["exposure_ev"]),
+            0.25,
+            places=3,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

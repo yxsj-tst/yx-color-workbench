@@ -1,0 +1,21 @@
+# P7-UI-S9-GRADE-PREVIEW 本地图片调色预览
+
+状态：ready_to_try（作者实现与自测完成；独立 review/QA 待执行；未推送）
+
+- 用户/问题与可观察目标：工作台已有调色参数与 `grade_state.v0` CPU 调色链，但界面没有画面；本任务在 C2 区加载一张静态图片，按当前 grade_state 显示 raw / graded，并可导出全分辨率 graded PNG。不接 OBS、不采集设备、不启动相机。
+- 范围与非目标：QImage 加载与缩放、NumPy 向量化快路径（与 `yx_cwb_s2.apply.apply_grade_state` 等价）、debounce 渲染、raw/graded 与全局 `preview_mode` 同步、导出 PNG。非目标为 OBS 实时画面/GPU 纹理、LUT 文件导入、视频/相机采集、色彩语义确认、P2/P4/P7 Gate。
+- 风险G0/G1/G2及理由：G1。纯本地 CPU 预览，不改渲染管线、协议、持久化或 OBS；不采集、不写设备。
+- 授权依据：用户 2026-12-05 明确选择“本地图片实时预览”作为调色能力的第一层。
+- BA/交互/接口设计与异常、状态owner：C2 区“Load image… / Export graded PNG… / raw|graded”；滑杆变更后 60 ms debounce 渲染；没有图像或保存失败时状态栏显示错误，不崩溃；grade 状态仍由 bridge/S2 拥有，预览只读。
+- 冻结契约/兼容/数据/回退影响：不改 `contracts/`、不改 grade_state schema；新增 `numpy==2.2.6` 到 `requirements-ui.txt`（仅 UI/预览依赖）；删除 C2 控件与两个新模块即可回退。
+- AC-01：加载 PNG/JPEG 后 raw 显示原图；graded 与权威 `apply_grade_state` 等价（随机状态对比 `atol=1e-9`）。
+- AC-02：曝光、白平衡、对比、饱和、CDL 饱和、LUT 开关改动后，预览在 debounce 后更新；本机 720 px 预览单次 ≤100 ms。
+- AC-03：导出 graded PNG 为源图全分辨率；无图像或保存失败有明确错误。
+- AC-04：不接 OBS/不采集设备；全量 product tests 与 portable 通过；预览/导出不含敏感数据或外部上传。
+- 依赖与待拍板项：LUT 仍是现有占位 look，不是文件加载；真实 OBS GPU 输出与本地 CPU 参考可能有差异，需后续 GPU 任务对齐。
+- 分支/Issue/PR：`codex/p7-ui-s9-grade-preview`；Issue 待建（需授权）；PR 待建。
+- 作者测试与原始输出：定向 `test_grade_render.py` 7 OK、`test_ui_grade_preview.py` 7 OK；全量 `python -B -m unittest discover -s product/tests -p "test_*.py"` → 362 OK（2 项既有 DXGI skip）；`python -B tools/ci/run_checks.py --suite portable` → pass。性能：720 px 预览约 70 ms/次；3840×2160 导出约 2.2 s。
+- 独立review记录/版本/结论：pending。
+- QA记录/版本/结论：pending。
+- 合并/发布授权：pending；不构成 OBS 运行、P2 Gate 关闭、`isolation_pass` 或客户安装。
+- 未验证项与交接：视频、相机/OBS 实时画面、GPU 纹理、3D LUT 文件、外观评审、跨机器性能。
