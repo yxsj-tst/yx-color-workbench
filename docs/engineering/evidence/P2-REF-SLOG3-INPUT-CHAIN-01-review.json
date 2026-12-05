@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-SLOG3-INPUT-CHAIN-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-slog3-input-chain-01",
+  "context": "cursor-review.p2-ref-slog3-input-chain-01.r64",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG3-INPUT-CHAIN-01-independent-review.md; slog3_input_chain.py POLICY_ID slog3-input-chain/v0.1 run_slog3_input_chain_v01 normalize_slog3_v01 load_to_working_matrix apply_primary_matrix only; default S-Gamut3-D65 optional S-Gamut3.Cine-D65; product/tests/test_slog3_input_chain.py"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG3-INPUT-CHAIN-01-independent-review.md; slog3-input-chain-v0.1.json 6 vectors published anchors clip mixed sg3cine invalid_vectors negative; reviewer verify_slog3_input_chain.py 6/6 invalid_chain_input_rejections=1 max_abs_error=0 P2-REF-SLOG3-INPUT-CHAIN-01-independent-review-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG3-INPUT-CHAIN-01-independent-review.md; checks.json verify_slog3_input_chain.py portable; author four author-*-run.txt UTF-8 no FF FE; reviewer unittest 287 OK P2-REF-SLOG3-INPUT-CHAIN-01-independent-review-unittest-run.txt; reviewer portable CI pass ci_suite=portable passed clean worktree tip 4fe2af4 P2-REF-SLOG3-INPUT-CHAIN-01-independent-review-portable-ci-run.txt; README docs/04 docs/05 honest not P2 gate not isolation_pass not hardware not F05; no contracts diff origin/main..4fe2af4; stage-trace 19 stages 17 edges 13 paths P2-REF-SLOG3-INPUT-CHAIN-01-independent-review-stage-trace-verify-run.txt"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG3-INPUT-CHAIN-01-independent-review.md; JSON synthetic_cpu_slog3_input_chain_not_camera_hdmi_not_p2_gate honesty flags; verifier stage_status synthetic_cpu_slog3_input_chain_not_camera_hdmi_not_p2_gate; stage-trace slog3_input_chain stage slog3_input_chain_executable path"
+    }
+  ]
+}

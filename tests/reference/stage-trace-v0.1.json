@@ -73,6 +73,17 @@
       "note": "Orchestrates range_expand, bt709-oetf inverse, and BT.709-D65 to_working_matrix only; no new transfer math."
     },
     {
+      "id": "slog3_input_chain",
+      "policy": "slog3-input-chain/v0.1",
+      "role": "other",
+      "in_domain": "normalized_full_range_slog3_code",
+      "out_domain": "BT.2020-D65-scene-linear",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_slog3_input_chain.py",
+      "json": "tests/reference/slog3-input-chain-v0.1.json",
+      "note": "Orchestrates slog3-normalize and S-Gamut3/S-Gamut3.Cine to_working_matrix only; starts at normalized S-Log3 float codes (not range-expand); no new transfer math."
+    },
+    {
       "id": "out_of_range",
       "policy": "out-of-range/v0.1",
       "role": "other",
@@ -223,7 +234,13 @@
       "id": "slog3_scene_linear",
       "status": "active_synthetic",
       "stage_ids": ["range_expand", "slog3_normalize", "working_domain_primary"],
-      "note": "Optional S-Gamut matrix inside slog3 verifier only when requested."
+      "note": "Declarative optional range-expand before slog3; executable CPU chain slog3-input-chain/v0.1 starts at normalized float codes (tools/verify_slog3_input_chain.py)."
+    },
+    {
+      "id": "slog3_input_chain_executable",
+      "status": "active_synthetic",
+      "stage_ids": ["slog3_input_chain"],
+      "note": "Single orchestrator runs slog3-normalize → S-Gamut3/S-Gamut3.Cine to_working_matrix via existing stage APIs."
     },
     {
       "id": "scinetone_look_input",
