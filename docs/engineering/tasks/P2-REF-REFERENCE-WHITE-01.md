@@ -23,6 +23,6 @@
   - 证据：`docs/engineering/evidence/P2-REF-REFERENCE-WHITE-01-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU only；无 HDMI/OBS/相机真链；P2 Gate / isolation / F05 未动
 - 独立review：`cursor-review.p2-ref-reference-white-01.r59`；reviewed tip `f738f8f`；`P2-REF-REFERENCE-WHITE-01-independent-review.md`；evidence `P2-REF-REFERENCE-WHITE-01-review.json`；decision=pass，open_findings=0。
-- QA记录/版本/结论：pending
+- QA记录/版本/结论：独立 QA `cursor-qa.p2-ref-reference-white-01.q59`；tip `90df7ca`；`P2-REF-REFERENCE-WHITE-01-qa.md`；evidence `P2-REF-REFERENCE-WHITE-01-qa.json`；decision=pass，`open_findings=0`；审查 `P2-REF-REFERENCE-WHITE-01-review.json` 未改。
 - 合并/发布授权：pending
 - 未验证项与交接：相机→Magewell→OBS；P2 Gate 全项；`isolation_pass`；F05。

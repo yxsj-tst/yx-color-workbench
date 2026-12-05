@@ -1,0 +1,8 @@
+﻿reference_white_vectors: count=5, passed=5, failed=0
+invalid_reference_white_rejections=1
+max_abs_error=0
+method_b_profile=yx-method-b-anchor-profile-v0.1
+hlg_display_gamma=1.03
+hlg_reference_white_display_luma_cd_m2=74.092293121243131
+stage_status=synthetic_cpu_reference_white_anchors_not_itu_unique_not_hardware_not_p2_gate
+policy=reference-white/v0.1
