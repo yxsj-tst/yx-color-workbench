@@ -23,5 +23,5 @@
   - 证据：`docs/engineering/evidence/P2-REF-METHOD-B-SOFT-SDR-CHAIN-01-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU soft 输出链；无外观 Gate；无硬件；P2 Gate / isolation / F05 未动
 - 独立review：`cursor-review.p2-ref-method-b-soft-sdr-chain-01.r66`；reviewed tip `73774b6`；`P2-REF-METHOD-B-SOFT-SDR-CHAIN-01-independent-review.md`；evidence `P2-REF-METHOD-B-SOFT-SDR-CHAIN-01-review.json`；decision=pass，open_findings=0（作者四份 `author-*-run.txt` UTF-8；审查者 portable CI / unittest / verifier / stage-trace 绿；AC-01–04 pass）。
-- QA记录/版本/结论：pending
+- QA记录/版本/结论：独立 QA `cursor-qa.p2-ref-method-b-soft-sdr-chain-01.q66`；tip 见含本 QA 提交之分支 HEAD；`P2-REF-METHOD-B-SOFT-SDR-CHAIN-01-qa.md`；evidence `P2-REF-METHOD-B-SOFT-SDR-CHAIN-01-qa.json`；decision=pass，`open_findings=0`；审查 `P2-REF-METHOD-B-SOFT-SDR-CHAIN-01-review.json` 未改。
 - 合并/发布授权：pending
