@@ -1,0 +1,17 @@
+# P2-REF-METHOD-B-SDR-CHAIN-01 review
+
+- 对象commit或patch摘要/原始任务与设计：PR #63（https://github.com/yxsj-tst/yx-color-workbench/pull/63），分支 `codex/p2-ref-method-b-sdr-chain-01`。审查 tip `98fc4f9d4404934ad1e5a6268138f9def7cff50a`（短号 `98fc4f9`）。提交历史：`bee84f4`（编排/向量/单测/CI/stage-trace/文档/作者证据）、`98fc4f9`（任务卡 PR 链接）。`origin/main` = `a3ceb669b945c30043e0c08c57a0f342d9163ee5`。`git diff origin/main...98fc4f9`：16 路径（`tools/method_b_sdr_chain.py`、`tools/verify_method_b_sdr_chain.py`、`tests/reference/method-b-sdr-chain-v0.1.json`、`tests/reference/stage-trace-v0.1.json`、`tools/ci/checks.json`、`product/tests/test_method_b_sdr_chain.py`、README、`docs/04`/`docs/05`/`docs/08`、任务卡/审查包、四份作者 `author-*-run.txt`）。**无 `contracts/`。** `tests/reference/method-b-anchor-profile-v0.1.json` 与 Method B profile 常量**未**在本分支 diff 中改动；链只读动态加载 `verify_method_b_anchor_profile.pipeline`。
+- 执行者/上下文/独立性：**independent** · reviewer（非作者、非 QA）。
+  - `implementation_context` = `cursor-author.p2-ref-method-b-sdr-chain-01`（与 `P2-REF-METHOD-B-SDR-CHAIN-01-review-package.md` 一致）
+  - 本审查 `context` = `cursor-review.p2-ref-method-b-sdr-chain-01.r63`
+  - 证据：`docs/engineering/evidence/P2-REF-METHOD-B-SDR-CHAIN-01-review.json`
+- 检查范围（AC符合性/实现正确性）：
+  - **诚实边界**：本交付仅为合成 CPU 编排 **HLG 浮点 RGB → 只读 Method B anchor `pipeline` → `sdr-output-quant-limited/v0.1`**；可选 **并列** `pack_limited_ycbcr(sdr_signal)`（`parallel_output` / `parallel_output_not_serial_after_rgb_quant`），**非** RGB quant 之后串链。**不**关闭 P2 Gate、**不**声称 OBS 编码/平台交付/`isolation_pass`/硬件/F05；**不**修改 contracts。
+  - **AC-01**：`tools/method_b_sdr_chain.py` L34-67：`run_method_b_sdr_chain_v01` 经 `_load_method_b_pipeline()` 只读 `pipeline(hlg_rgb, profile)` → `pack_limited_rgb(sdr_signal)`；`include_parallel_ycbcr` 时从同一 `sdr_signal` 调 `pack_limited_ycbcr` 写入 `parallel_output`，未以 RGB 码为输入。
+  - **AC-02**：`tests/reference/method-b-sdr-chain-v0.1.json` 6 条向量（黑/中性/参考白 0.75/峰值 1.0/蓝红出域）含 `sdr_signal`、重算 `limited_rgb_codes` 与 `clipped_flag`；`invalid_hlg_vectors` 1 条负通道 → `invalid_hlg_signal`（`verify_invalid_vectors` 在 pipeline 入口断言）。`verify_chain_vector` 校验 `clipped_flag` 与 quant 输出一致（固定 JSON 中均为 `false`；`true` 传播由 `pack_limited_rgb` 直连赋值，quant 阶段另有 clip 向量覆盖）。
+  - **AC-03**：`tools/ci/checks.json` portable 含 `verify_method_b_sdr_chain.py`。审查者 `python -B tools/verify_method_b_sdr_chain.py` → 6/6、`invalid_hlg_rejections=1`、`parallel_ycbcr_vectors=6`、`max_abs_error=0`。`python -m unittest discover -s product/tests -p test_*.py` → **281** OK。`python -B tools/ci/run_checks.py --suite portable` → pass（`OBS_runtime_device_delivery=not_run`）。`python -B tools/verify_stage_trace.py` → 18 stages、17 edges、12 paths。`stage-trace-v0.1.json` 登记 `method_b_sdr_chain` 与 `method_b_sdr_chain_executable` path。README、`docs/04` L37、`docs/05`、`docs/08` L88-91 诚实声明合成 CPU、非 OBS/非平台、不关闭 P2 Gate。作者四份 `P2-REF-METHOD-B-SDR-CHAIN-01-author-*-run.txt` 首字节 **非** UTF-16 BOM（`FF FE`）；审查者读头：`6D 65` / `52 61` / `75 73` / `73 74`（UTF-8 文本）。
+  - **AC-04**：verifier 末行 `stage_status=synthetic_cpu_method_b_sdr_chain_not_obs_encode_not_platform_not_p2_gate`（`verify_method_b_sdr_chain.py` L120-122）；JSON `status` 同语义（L3）；`verify_honesty` 要求 `p2_gate`/`hardware_chain`/`obs_encode`/`platform_delivery` 均为 false（L83-92）。
+- 发现：无。open findings = 0。
+- 修复复核与版本：无待修复阻塞项。结论针对 tip `98fc4f9`。
+- 未检查/未测及原因：未跑 `windows` / native CI suite。未 OBS 实测 limited RGB/Y′CbCr 编码、未 GPU/设备链。固定链 JSON 无 `clipped_flag=true` 锚点（quant 子阶段已覆盖 clip 语义）。未执行 QA、未发 GitHub PR 评论、未授权合并/发布。
+- 结论：**reviewed**（assessment `decision=pass`）。不代替 QA，也不构成 P2 Gate 关闭、OBS/平台交付签收、`isolation_pass`、F05 或合并授权。

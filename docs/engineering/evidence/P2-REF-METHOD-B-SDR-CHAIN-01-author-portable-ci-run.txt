@@ -1,0 +1,2 @@
+usage: run_checks.py [-h] --suite {portable,windows}
+run_checks.py: error: the following arguments are required: --suite

@@ -127,6 +127,17 @@
       "note": "Embeds gamut-hard/v0 baseline; project-owned proxy, not normative ITU Method B."
     },
     {
+      "id": "method_b_sdr_chain",
+      "policy": "method-b-sdr-chain/v0.1",
+      "role": "other",
+      "in_domain": "BT.2100-HLG_normalized_float_rgb",
+      "out_domain": "studio_legal_8bit_rgb_codes",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_method_b_sdr_chain.py",
+      "json": "tests/reference/method-b-sdr-chain-v0.1.json",
+      "note": "Orchestrates read-only Method B anchor pipeline and sdr-output-quant-limited only; optional parallel Y′CbCr from same sdr_signal."
+    },
+    {
       "id": "gamut_soft_a5",
       "policy": "gamut-soft-a5/v0",
       "role": "gamut",
@@ -224,7 +235,13 @@
       "id": "hlg_method_b_anchor_sdr",
       "status": "active_synthetic",
       "stage_ids": ["hlg_display_eotf", "reference_white", "method_b_anchor"],
-      "note": "Produces sdr_signal; reference_white stage documents luminance anchors only; quantization stages are parallel siblings, not each other."
+      "note": "Produces sdr_signal; reference_white stage documents luminance anchors only; quantization stages are parallel siblings. Executable CPU chain to limited RGB: method-b-sdr-chain/v0.1 (tools/verify_method_b_sdr_chain.py)."
+    },
+    {
+      "id": "method_b_sdr_chain_executable",
+      "status": "active_synthetic",
+      "stage_ids": ["method_b_sdr_chain"],
+      "note": "Single orchestrator runs Method B anchor pipeline (read-only) then sdr-output-quant-limited; optional parallel Y′CbCr pack from same sdr_signal."
     },
     {
       "id": "hlg_gamut_soft_a5_sdr",

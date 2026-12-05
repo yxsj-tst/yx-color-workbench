@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-METHOD-B-SDR-CHAIN-01",
+  "role": "qa",
+  "implementation_context": "cursor-author.p2-ref-method-b-sdr-chain-01",
+  "context": "cursor-qa.p2-ref-method-b-sdr-chain-01.q63",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-SDR-CHAIN-01-qa.md; method_b_sdr_chain.py L34-67 read-only pipeline + pack_limited_rgb; optional pack_limited_ycbcr(sdr_signal) parallel_output role parallel_output_not_serial_after_rgb_quant; product/tests test_method_b_sdr_chain via 281 OK unittest"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-SDR-CHAIN-01-qa.md; method-b-sdr-chain-v0.1.json 6 anchor vectors + invalid_hlg_vectors negative_channel; QA verify_method_b_sdr_chain.py 6/6 invalid_hlg_rejections=1 parallel_ycbcr_vectors=6 max_abs_error=0 P2-REF-METHOD-B-SDR-CHAIN-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-SDR-CHAIN-01-qa.md; checks.json portable verify_method_b_sdr_chain.py; author four author-*-run.txt UTF-8 no FF FE; QA unittest 281 OK P2-REF-METHOD-B-SDR-CHAIN-01-qa-unittest-run.txt; QA portable CI pass ci_suite=portable passed P2-REF-METHOD-B-SDR-CHAIN-01-qa-portable-ci-run.txt; stage-trace method_b_sdr_chain + method_b_sdr_chain_executable 18 stages 17 edges 12 paths P2-REF-METHOD-B-SDR-CHAIN-01-qa-stage-trace-verify-run.txt; README docs/04 docs/05 docs/08 honest; no contracts diff origin/main..c94492d"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-SDR-CHAIN-01-qa.md; method-b-sdr-chain-v0.1.json status and honesty obs_encode platform_delivery false; QA verify terminal stage_status synthetic_cpu_method_b_sdr_chain_not_obs_encode_not_platform_not_p2_gate P2-REF-METHOD-B-SDR-CHAIN-01-qa-verify-run.txt"
+    }
+  ]
+}
