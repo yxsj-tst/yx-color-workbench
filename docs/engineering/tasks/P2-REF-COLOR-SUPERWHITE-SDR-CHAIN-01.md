@@ -23,5 +23,5 @@
   - 证据：`docs/engineering/evidence/P2-REF-COLOR-SUPERWHITE-SDR-CHAIN-01-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU colored-superwhite 输出链；无外观 Gate；无硬件；P2 Gate / isolation / F05 未动
 - 独立review：`cursor-review.p2-ref-color-superwhite-sdr-chain-01.r67`；reviewed tip `c73c751`；`P2-REF-COLOR-SUPERWHITE-SDR-CHAIN-01-independent-review.md`；evidence `P2-REF-COLOR-SUPERWHITE-SDR-CHAIN-01-review.json`；decision=pass，open_findings=0（作者四份 `author-*-run.txt` UTF-8 无 BOM；审查者 portable CI / unittest / verifier / stage-trace 绿；AC-01–04 pass）。
-- QA记录/版本/结论：pending
+- QA记录/版本/结论：`cursor-qa.p2-ref-color-superwhite-sdr-chain-01.q67`；QA tip `90b33b5`；`P2-REF-COLOR-SUPERWHITE-SDR-CHAIN-01-qa.md`；evidence `P2-REF-COLOR-SUPERWHITE-SDR-CHAIN-01-qa.json`；decision=pass，`open_findings=0`（四份 `qa-*-run.txt` UTF-8 无 BOM；QA 独立复跑 verifier / portable CI / unittest 301 / stage-trace 绿；AC-01–04 pass；`review.json` SHA256 未变）。
 - 合并/发布授权：pending
