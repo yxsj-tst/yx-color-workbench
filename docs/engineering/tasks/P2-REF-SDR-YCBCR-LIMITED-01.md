@@ -21,6 +21,6 @@
   - `python -B tools/ci/run_checks.py --suite portable` → pass（`OBS_runtime_device_delivery=not_run`）
   - 限制：合成 CPU only；无 OBS 编码/平台 delivery 实测；无抖动/GPU；P2 Gate / isolation / F05 未动
 - 独立review：`cursor-review.p2-ref-sdr-ycbcr-limited-01.r54`；reviewed tip `6d06234`；`P2-REF-SDR-YCBCR-LIMITED-01-independent-review.md`；evidence `P2-REF-SDR-YCBCR-LIMITED-01-review.json`；decision=pass，open_findings=0。
-- QA记录/版本/结论：pending
+- QA记录/版本/结论：独立 QA `cursor-qa.p2-ref-sdr-ycbcr-limited-01.q54`；tip `a0ab2eb`；`P2-REF-SDR-YCBCR-LIMITED-01-qa.md`；evidence `P2-REF-SDR-YCBCR-LIMITED-01-qa.json`；decision=pass，`open_findings=0`；审查 `P2-REF-SDR-YCBCR-LIMITED-01-review.json` 未改。
 - 合并/发布授权：pending
 - 未验证项与交接：P2 Gate 全项；OBS 编码实测；平台 delivery；抖动；GPU；HLG/采集真链；`isolation_pass`；F05。
