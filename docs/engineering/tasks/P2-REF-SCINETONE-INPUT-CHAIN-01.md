@@ -13,7 +13,7 @@
   - AC-02：固定 JSON 6 向量 + 1 非法码拒绝；传播 narrow 超白标志与 look clip。
   - AC-03：portable validator；`product/tests` 绿；docs/README 诚实；stage-trace 登记 executable path；无 `contracts/`。
   - AC-04：verifier 末行 `stage_status=synthetic_cpu_scinetone_input_chain_look_terminal_not_working_domain_not_p2_gate`。
-- 分支/Issue/PR：`codex/p2-ref-scinetone-input-chain-01` · PR pending
+- 分支/Issue/PR：`codex/p2-ref-scinetone-input-chain-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/72 · tip 562c0bb
 - 实施上下文：`cursor-author.p2-ref-scinetone-input-chain-01`
 - 作者测试：
   - `python -B tools/verify_scinetone_input_chain.py` → 6/6，`invalid_chain_input_rejections=1`，`max_abs_error=0`
