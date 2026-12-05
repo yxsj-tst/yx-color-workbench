@@ -20,5 +20,6 @@
 - 正常/异常/回归、兼容、恢复/隐私检查范围：本 QA **独立复跑** OBS 30 portable SDR 合成源中性写读路径（`run_id=q49a1`）。未改作者 `P2-CASE-SDR-NEUTRAL-01-author/summary.json`。未声称 `isolation_pass`、`p2_gate` 或 HLG/Log 硬件。
 - 未测及原因/缺陷关联：Sony→Magewell→OBS 真链；raw HLG/Log；`--suite windows` CI；OBS 33；P7 F05；量化 CPU 链；外观 Gate 授权文件。合成 GPU 源非相机/采集。
 - 失败：无。
+- Gate JSON：`docs/engineering/evidence/P2-CASE-SDR-NEUTRAL-01-qa.json` 仅含 `merge_policy.py` 规定的 assessment 键集合（无附加元数据）；OBS `q49a1` 证据见本页与 `P2-CASE-SDR-NEUTRAL-01-q49a1/`。
 - 当前结论与允许推进范围：**QA pass**（`open_findings=0`）。案例机 SDR 中性 OBS 写读在本机复现通过；**不**构成 P2 Gate 关闭、HLG/Log 硬件签收、`isolation_pass`、合并或发布授权。
 - 负责人验收/部署授权另行记录：未授权。

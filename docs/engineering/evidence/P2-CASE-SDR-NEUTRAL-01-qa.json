@@ -7,10 +7,6 @@
   "independence": "independent",
   "decision": "pass",
   "open_findings": 0,
-  "tip_sha": "2e284cca48348280b3ecd71e442b065a9543a1c0",
-  "obs_rerun": true,
-  "obs_run_id": "q49a1",
-  "qa_summary_sha256": "8c906aabf5451e2ec38c2e893fc778580fe758d3d1c8c03d2a943a0485e66160",
   "acceptance": [
     {
       "id": "AC-01",
