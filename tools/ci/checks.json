@@ -7,6 +7,7 @@
     "verify_method_b_gamut_soft_a5.py",
     "verify_sdr_output_quant_limited.py",
     "verify_color_superwhite.py",
+    "verify_slog3_normalize.py",
     "verify_neutral_start_contract.py",
     "verify_session_source_binding_contract.py",
     "verify_checkpoint_undo_recovery_contract.py",

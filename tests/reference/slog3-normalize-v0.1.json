@@ -1,0 +1,259 @@
+{
+  "schema": "yx-color-workbench.slog3-normalize.v0.1",
+  "status": "synthetic_cpu_reference_not_camera_hdmi_obs",
+  "policy": "slog3-normalize/v0.1",
+  "transfer": {
+    "source": "Sony Technical Summary S-Gamut3/S-Log3 V1.0 appendix (published formula)",
+    "input": "normalized_full_range_slog3_code_per_channel",
+    "input_domain": [
+      0.0,
+      1.0
+    ],
+    "not_legal_range_ycbcr": true,
+    "output": "scene_linear_reflection_per_channel_in_encoding_gamut",
+    "out_of_range_code": "clip_each_channel_to_1.0_before_decode_with_clipped_flag (project policy)",
+    "linear_superrange": "not_clamped_at_decode_stage",
+    "slog2": "not_in_scope_v0.1"
+  },
+  "tolerance_max_abs": 1e-11,
+  "published_anchor_checks": [
+    {
+      "id": "anchor_black",
+      "slog3_code": 0.09286412512218964,
+      "expected_reflection": 0.0
+    },
+    {
+      "id": "anchor_18pct",
+      "slog3_code": 0.41055718475073316,
+      "expected_reflection": 0.18
+    }
+  ],
+  "vectors": [
+    {
+      "id": "published_black_cv95",
+      "slog3_rgb": [
+        0.09286412512218964,
+        0.09286412512218964,
+        0.09286412512218964
+      ],
+      "scene_linear_rgb": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "clipped_flag": false,
+      "slog3_rgb_round_trip": [
+        0.09286412512218964,
+        0.09286412512218964,
+        0.09286412512218964
+      ]
+    },
+    {
+      "id": "published_grey18_cv420",
+      "slog3_rgb": [
+        0.41055718475073316,
+        0.41055718475073316,
+        0.41055718475073316
+      ],
+      "scene_linear_rgb": [
+        0.18,
+        0.18,
+        0.18
+      ],
+      "clipped_flag": false,
+      "slog3_rgb_round_trip": [
+        0.41055718475073316,
+        0.41055718475073316,
+        0.41055718475073316
+      ]
+    },
+    {
+      "id": "published_table_white_cv598",
+      "slog3_rgb": [
+        0.5845552297165201,
+        0.5845552297165201,
+        0.5845552297165201
+      ],
+      "scene_linear_rgb": [
+        0.9008396704090211,
+        0.9008396704090211,
+        0.9008396704090211
+      ],
+      "clipped_flag": false,
+      "slog3_rgb_round_trip": [
+        0.5845552297165201,
+        0.5845552297165201,
+        0.5845552297165201
+      ]
+    },
+    {
+      "id": "knee_log_segment",
+      "slog3_rgb": [
+        0.16736099187966763,
+        0.16736099187966763,
+        0.16736099187966763
+      ],
+      "scene_linear_rgb": [
+        0.01125,
+        0.01125,
+        0.01125
+      ],
+      "clipped_flag": false,
+      "slog3_rgb_round_trip": [
+        0.16736099187962913,
+        0.16736099187962913,
+        0.16736099187962913
+      ]
+    },
+    {
+      "id": "linear_toe",
+      "slog3_rgb": [
+        0.12597384368106876,
+        0.12597384368106876,
+        0.12597384368106876
+      ],
+      "scene_linear_rgb": [
+        0.005,
+        0.005,
+        0.005
+      ],
+      "clipped_flag": false,
+      "slog3_rgb_round_trip": [
+        0.12597384368106876,
+        0.12597384368106876,
+        0.12597384368106876
+      ]
+    },
+    {
+      "id": "superrange_reflection_200pct",
+      "slog3_rgb": [
+        0.6724259065164154,
+        0.6724259065164154,
+        0.6724259065164154
+      ],
+      "scene_linear_rgb": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "clipped_flag": false,
+      "slog3_rgb_round_trip": [
+        0.6724259065164154,
+        0.6724259065164154,
+        0.6724259065164154
+      ]
+    },
+    {
+      "id": "clip_superwhite_code",
+      "slog3_rgb": [
+        1.05,
+        0.5,
+        0.41
+      ],
+      "scene_linear_rgb": [
+        38.42093433720254,
+        0.4152633917647167,
+        0.17904877546881043
+      ],
+      "clipped_flag": true,
+      "slog3_rgb_used": [
+        1.0,
+        0.5,
+        0.41
+      ]
+    },
+    {
+      "id": "colored_in_gamut",
+      "slog3_rgb": [
+        0.4216679168365153,
+        0.5201715878792235,
+        0.5844528420750745
+      ],
+      "scene_linear_rgb": [
+        0.2,
+        0.5,
+        0.9
+      ],
+      "clipped_flag": false,
+      "slog3_rgb_round_trip": [
+        0.4216679168365153,
+        0.5201715878792235,
+        0.5844528420750745
+      ]
+    },
+    {
+      "id": "chain_sgamut3_neutral18",
+      "slog3_rgb": [
+        0.41055718475073316,
+        0.41055718475073316,
+        0.41055718475073316
+      ],
+      "scene_linear_rgb": [
+        0.18,
+        0.18,
+        0.18
+      ],
+      "clipped_flag": false,
+      "stage": "working_chain",
+      "primary_space": "S-Gamut3-D65",
+      "working_rgb": [
+        0.17999999999999994,
+        0.18000000000000002,
+        0.18
+      ]
+    },
+    {
+      "id": "chain_sgamut3_mixed",
+      "slog3_rgb": [
+        0.4216679168365153,
+        0.5201715878792235,
+        0.5844528420750745
+      ],
+      "scene_linear_rgb": [
+        0.2,
+        0.5,
+        0.9
+      ],
+      "clipped_flag": false,
+      "stage": "working_chain",
+      "primary_space": "S-Gamut3-D65",
+      "working_rgb": [
+        0.14073296155250528,
+        0.44888905698108633,
+        0.9165868271941118
+      ]
+    },
+    {
+      "id": "chain_sgamut3cine_mixed",
+      "slog3_rgb": [
+        0.4216679168365153,
+        0.5201715878792235,
+        0.5844528420750745
+      ],
+      "scene_linear_rgb": [
+        0.2,
+        0.5,
+        0.9
+      ],
+      "clipped_flag": false,
+      "stage": "working_chain",
+      "primary_space": "S-Gamut3.Cine-D65",
+      "working_rgb": [
+        0.180154367796528,
+        0.4308453367901277,
+        0.9439967419583711
+      ]
+    }
+  ],
+  "invalid_slog3_vectors": [
+    {
+      "id": "negative_channel",
+      "slog3_rgb": [
+        -0.01,
+        0.4,
+        0.4
+      ],
+      "expected_error": "invalid_slog3_signal"
+    }
+  ]
+}

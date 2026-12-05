@@ -40,7 +40,9 @@ python -B tools/verify_working_domain.py
 
 验证器独立从 chromaticity 计算 NPM 和转换矩阵，再对比文件内固定矩阵与 RGB vectors。它还检查 RGB 基向量、D65 中性轴、BT.2020 恒等变换和线性往返。Expected 矩阵先由单独的 JavaScript 双精度矩阵推导脚本计算并静态录入；Python verifier 不生成或改写 expected。
 
-这组数值验证不能证明相机到采集卡到 OBS 的信号标签、HLG OOTF、S-Log 输入归一化、色彩外观、肤色效果、4K60 性能或最终 SDR 输出。P2 仍未关闭。外部坐标来源只用于标准参数，不代表设备型号支持已认证。
+S-Log3 曲线解码见项目阶段 `slog3-normalize/v0.1`（`tools/slog3_normalize.py`、`tests/reference/slog3-normalize-v0.1.json`）：输入为 Sony 附录定义的 normalized full-range code，输出为逐通道 scene-linear reflection；与上文矩阵串联可把 S-Gamut3 / S-Gamut3.Cine 线性 RGB 转入 BT.2020 工作域。S-Log2 尚未纳入；HDMI/legal 标签与真机采集不在该 reference 范围。
+
+这组数值验证不能证明相机到采集卡到 OBS 的信号标签、HLG OOTF、S-Log 硬件链路的 range/元数据、色彩外观、肤色效果、4K60 性能或最终 SDR 输出。P2 仍未关闭。外部坐标来源只用于标准参数，不代表设备型号支持已认证。
 
 ## 一手来源
 
