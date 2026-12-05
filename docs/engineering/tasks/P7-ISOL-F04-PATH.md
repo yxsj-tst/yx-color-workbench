@@ -15,7 +15,7 @@
   - AC-05：B01–B06 负例探针写入 `negative_codes`（非空）；涵盖 required 诊断码集合。
   - AC-06：runbook 导出 F04 pass/fail + F01–F03 携带；F05 `not_run`；`isolation_pass=false`。
   - AC-07：无 `contracts/` 改动；portable CI + 产品单测绿。
-- 分支/Issue/PR：`codex/p7-isol-f04-backup-restore` · （PR 待开）· tip 以 PR head 为准；base `origin/main` @ `45483cd`
+- 分支/Issue/PR：`codex/p7-isol-f04-backup-restore` · https://github.com/yxsj-tst/yx-color-workbench/pull/47 · tip `af6cce1`；base `origin/main` @ `45483cd`
 - 合并/发布授权：**未授权** merge/attest/`isolation_pass`/客户安装。
 - 作者测试：
   - 案例机：`python tools/run_p7_isol_f04_backup_restore_b01_b06.py --run f04a1` → `f04=pass`；`backup_sha256` 与 `negative_codes`（7 项含 B01–B06 所需码）见 `docs/engineering/evidence/p7-isol-f04-f04a1/summary.json`；`isolation_pass=false`；二进制包留存 `review/runtime-private/p7-isol-f04-f04a1/backup.yxcb`（证据目录仅 UTF-8 sidecar）。

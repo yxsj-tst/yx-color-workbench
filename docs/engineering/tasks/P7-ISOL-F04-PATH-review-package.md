@@ -1,7 +1,7 @@
 # P7-ISOL-F04-PATH 审查包
 
 - 任务：`P7-ISOL-F04-PATH.md`
-- PR：（待作者开 PR）
+- PR：https://github.com/yxsj-tst/yx-color-workbench/pull/47
 - 分支：`codex/p7-isol-f04-backup-restore`
 - 实施上下文：`cursor-author.p7-isol-f04-path`
 - tip：以 PR head 为准
