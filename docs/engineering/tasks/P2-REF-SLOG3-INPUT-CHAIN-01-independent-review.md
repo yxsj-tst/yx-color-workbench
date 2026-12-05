@@ -1,0 +1,16 @@
+# P2-REF-SLOG3-INPUT-CHAIN-01 review
+
+- 对象 commit 或 patch 摘要/原始任务与设计：PR #64（https://github.com/yxsj-tst/yx-color-workbench/pull/64），分支 `codex/p2-ref-slog3-input-chain-01`。本回合审查 tip `4fe2af41e2dd5318759fda35174b29107bc0bd7e`（短号 `4fe2af4`）。`origin/main` = `7b17b2ea4c24421f171bde1d5e37f5ce19272ea6`。`git diff origin/main...4fe2af4`：14 路径（`slog3_input_chain`/`verify_slog3_input_chain`、fixture、stage-trace 增量、`checks.json`、`product/tests`、诚实文档、作者证据、任务卡）。**无 `contracts/`。**
+- 执行者/上下文/独立性：**independent** · reviewer（非作者、非 QA）。
+  - `implementation_context` = `cursor-author.p2-ref-slog3-input-chain-01`
+  - 本审查 `context` = `cursor-review.p2-ref-slog3-input-chain-01.r64`
+  - 证据：`docs/engineering/evidence/P2-REF-SLOG3-INPUT-CHAIN-01-review.json`
+- 检查范围（AC 符合性/实现正确性）：
+  - **AC-01**：`tools/slog3_input_chain.py` `POLICY_ID=slog3-input-chain/v0.1`；`run_slog3_input_chain_v01` 仅调用 `normalize_slog3_v01`、`load_to_working_matrix`（读 `working-domain-vectors.json`）与 `apply_primary_matrix`（自 `slog3_normalize` 复用 3×3 乘，无新 transfer）；默认 `S-Gamut3-D65`，向量/profile 可选 `S-Gamut3.Cine-D65`；传播 `substage_policies` 与 `clipped_flag`。
+  - **AC-02**：`tests/reference/slog3-input-chain-v0.1.json` **6** 向量（published 黑/18% 灰/白、clip>1 混合码、S-Gamut3.Cine 灰）+ **1** 条 `invalid_vectors`（负通道 → `invalid_slog3_signal`）；双精度录入 `slog3_rgb_used`/`scene_linear_rgb`/`working_rgb`；`tolerance_max_abs=1e-11`。审查者 `python -B tools/verify_slog3_input_chain.py` → 6/6、`invalid_chain_input_rejections=1`、`max_abs_error=0`（`P2-REF-SLOG3-INPUT-CHAIN-01-independent-review-verify-run.txt`）。非法路径在 verifier 内对 `normalize_slog3_v01` 拒绝，与链入口一致。
+  - **AC-03**：`tools/ci/checks.json` portable 含 `verify_slog3_input_chain.py`。四份 `P2-REF-SLOG3-INPUT-CHAIN-01-author-*-run.txt` 首字节无 `FF FE`（UTF-8 ASCII 起始）。审查者 `python -m unittest discover -s product/tests -p test_*.py` → **287** OK（`P2-REF-SLOG3-INPUT-CHAIN-01-independent-review-unittest-run.txt`）。审查者在 tip 干净 worktree 执行 `python -B tools/ci/run_checks.py --suite portable` → **pass**（`ci_suite=portable: passed`，`OBS_runtime_device_delivery=not_run`；`P2-REF-SLOG3-INPUT-CHAIN-01-independent-review-portable-ci-run.txt`；与作者证据一致）。README L142、`docs/04` L38、`docs/05` 追加段落：**不**声称 P2 Gate 关闭、`isolation_pass`、相机/HDMI/OBS 或 F05。`git diff origin/main...4fe2af4 -- contracts/` 空。审查者 `python -B tools/verify_stage_trace.py` → **19** stages、**17** edges、**13** paths（`P2-REF-SLOG3-INPUT-CHAIN-01-independent-review-stage-trace-verify-run.txt`）。
+  - **AC-04**：JSON `status=synthetic_cpu_slog3_input_chain_not_camera_hdmi_not_p2_gate`；`honesty.p2_gate` / `hardware_chain` / `isolation_pass` 均为 false。verifier 末行 `stage_status=synthetic_cpu_slog3_input_chain_not_camera_hdmi_not_p2_gate`。`stage-trace-v0.1.json` 登记 `slog3_input_chain` 阶段与 `slog3_input_chain_executable` path；`slog3_scene_linear` 声明 path 注明可执行链起点为归一化 S-Log3 浮点。
+- 发现：无。open findings = 0。
+- 修复复核与版本：首审；结论针对 tip `4fe2af4`。
+- 未检查/未测及原因：未跑 `windows` / native CI suite。未在 GitHub Actions 上单独核对 workflow（审查者本地干净 worktree portable 绿）。未 OBS/相机/HDMI 硬件实测。本机 worktree 外若存在其它任务未提交 UTF-16 证据会污染 hygiene 扫描；审查 portable 结论以 tip 干净检出的 worktree 为准（与作者 `author-portable-ci-run.txt` 一致）。未执行 QA、未发 GitHub PR 评论、未授权合并/发布。
+- 结论：**reviewed**（assessment `decision=pass`，`open_findings=0`）。不代替 QA，也不构成 P2 Gate 关闭、硬件链签收、`isolation_pass`、F05 或合并授权。
