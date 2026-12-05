@@ -1,0 +1,18 @@
+P7-UI-S8 author verification (2026-12-05)
+
+Commands:
+  python tools/run_s4p_obs_dual_e2e.py
+  python tools/run_s4p_crossproc_dxgi.py
+  python -m unittest discover -s product/tests -q
+
+Results:
+  - dual E2E: status=pass for OBS 30 and 33 (producer + UI live)
+  - claims: shared_texture_obs_producer/wired true; isolation_pass false on both
+  - stand-in crossproc: pass / marker_ok
+  - product tests: Ran 176 tests OK
+
+Evidence:
+  docs/engineering/evidence/P7-UI-S8-dual-e2e-summary.json
+
+Not claimed:
+  isolation_pass; F01-F05; customer install; signing

@@ -1,0 +1,9 @@
+# P7-UI-S8 review 包
+
+- 任务：`docs/engineering/tasks/P7-UI-S8.md`
+- 分支：`codex/p7-ui-s8-dual-obs-e2e`
+- 实现上下文：`cursor-author.p7-ui-s8-dual-obs-e2e`
+- 变更要点：`tools/run_s4p_obs_dual_e2e.py` 编排 OBS 30/33 的 producer + UI live；双端摘要；`isolation_pass` 仍 false。
+- 作者验证：`docs/engineering/evidence/P7-UI-S8-verification.txt`；`P7-UI-S8-dual-e2e-summary.json`
+- 独立 review：待办
+- QA：待办
