@@ -1,0 +1,47 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-ISOL-F02-PATH",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-isol-f02-path",
+  "context": "cursor-review.p7-isol-f02-path.r43",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-ISOL-F02-PATH-independent-review.md; tools/run_p7_isol_f02_disconnect_write_gate.py L33-48 L148-151 portable obs64 gate; summary.json obs_version 30.0.0 obs_exit_code 0"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-ISOL-F02-PATH-independent-review.md; bridge.py L332-340 gate_rejected_grade_submit; runtime_path.py L158-164; test_runtime_path_commit_skips_native_when_disconnected; phase-results disconnect_reject reason disconnected; events.json journal_save native_receipts=0"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-ISOL-F02-PATH-independent-review.md; run script L115-121; summary.json reconnect_without_confirm outcome rejected reason target_unconfirmed"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-ISOL-F02-PATH-independent-review.md; phase-results reconnect_reconfirm outcome accepted reason awaiting_save_confirmation"
+    },
+    {
+      "id": "AC-05",
+      "result": "pass",
+      "evidence": "P7-ISOL-F02-PATH-independent-review.md; run script L131-136; phase-results target_unconfirmed outcome rejected reason target_unconfirmed"
+    },
+    {
+      "id": "AC-06",
+      "result": "pass",
+      "evidence": "P7-ISOL-F02-PATH-independent-review.md; summary.json f02_result pass isolation_pass false f03_f05 not_run; P7-ISOL-F02-authorized-probe.json F01 pass F02 pass F03-F05 not_run event_log_ref events.json"
+    },
+    {
+      "id": "AC-07",
+      "result": "pass",
+      "evidence": "P7-ISOL-F02-PATH-independent-review.md; no contracts in origin/main..117a8d0 diff; reviewer unittest 180 OK; portable CI suite pass"
+    }
+  ]
+}

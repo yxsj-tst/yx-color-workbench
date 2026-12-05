@@ -23,6 +23,6 @@
   - 单测：`python -m unittest discover -s product/tests -p test_*.py` → **180** OK。
   - portable：`python -B tools/ci/run_checks.py --suite portable` → pass。
   - 限制：client/OBS revision 对齐仍依赖案例中 baseline 先 commit、重确认前不 bump；未签/未装；F03–F05/OBS33 未做。
-- 独立review：待办
+- 独立review：`cursor-review.p7-isol-f02-path.r43`；reviewed tip `117a8d0`；`P7-ISOL-F02-PATH-independent-review.md`；evidence `P7-ISOL-F02-PATH-review.json`；decision=pass，open_findings=0。
 - QA记录/版本/结论：待办
 - 未验证项与交接：F03–F05；OBS33；签名/F05；P2 真机

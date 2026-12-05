@@ -4,7 +4,7 @@
 - PR：https://github.com/yxsj-tst/yx-color-workbench/pull/43
 - 分支：`codex/p7-isol-f02-disconnect-write-gate`
 - 实施上下文：`cursor-author.p7-isol-f02-path`
-- tip：以 PR head 为准（约 `b237204`）
+- tip：以 PR head 为准（审查 tip `117a8d0`）
 
 ## 审查要点
 
