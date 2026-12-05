@@ -16,6 +16,7 @@ VALID_BEHAVIORS = frozenset(
     {
         "reject_non_finite",
         "reject_negative",
+        "reject_invalid_mode",
         "clip_gt1_flag",
         "preserve_superrange_linear",
         "preserve_narrow_excursion_flags",

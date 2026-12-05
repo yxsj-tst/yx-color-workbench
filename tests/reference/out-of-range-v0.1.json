@@ -302,6 +302,149 @@
           }
         }
       ]
+    },
+    {
+      "stage_id": "delivery_premultiply",
+      "policy": "delivery-premultiply/v0.1",
+      "behaviors": [
+        "reject_invalid_mode",
+        "reject_negative",
+        "clip_gt1_flag",
+        "passthrough_alpha"
+      ],
+      "probes": [
+        {
+          "id": "invalid_mode_reject",
+          "probe_kind": "delivery_prepare_reject",
+          "rgb": [0.2, 0.4, 0.6],
+          "alpha": 0.5,
+          "mode": "bogus",
+          "expect": {
+            "outcome": "reject",
+            "error_code": "invalid_delivery_alpha_mode"
+          }
+        },
+        {
+          "id": "negative_alpha_reject",
+          "probe_kind": "delivery_prepare_reject",
+          "rgb": [0.2, 0.4, 0.6],
+          "alpha": -0.1,
+          "mode": "straight",
+          "expect": {
+            "outcome": "reject",
+            "error_code": "invalid_alpha"
+          }
+        },
+        {
+          "id": "alpha_gt1_clip_straight",
+          "probe_kind": "delivery_prepare_v01",
+          "rgb": [0.2, 0.4, 0.6],
+          "alpha": 1.5,
+          "mode": "straight",
+          "expect": {
+            "outcome": "success",
+            "rgb": [0.2, 0.4, 0.6],
+            "alpha": 1.0,
+            "alpha_clipped_flag": true,
+            "limited_pack_carries_alpha": false
+          }
+        },
+        {
+          "id": "alpha_gt1_clip_premultiplied",
+          "probe_kind": "delivery_prepare_v01",
+          "rgb": [0.2, 0.4, 0.6],
+          "alpha": 1.5,
+          "mode": "premultiplied",
+          "expect": {
+            "outcome": "success",
+            "rgb": [0.2, 0.4, 0.6],
+            "alpha": 1.0,
+            "alpha_clipped_flag": true,
+            "limited_pack_carries_alpha": false
+          }
+        }
+      ]
+    },
+    {
+      "stage_id": "display_over",
+      "policy": "display-over/v0.1",
+      "behaviors": [
+        "reject_invalid_mode",
+        "reject_non_finite",
+        "reject_negative",
+        "clip_gt1_flag"
+      ],
+      "probes": [
+        {
+          "id": "invalid_src_mode_reject",
+          "probe_kind": "display_over_reject",
+          "src_rgb": [1.0, 0.0, 0.0],
+          "src_alpha": 0.5,
+          "dst_rgb": [0.0, 1.0, 0.0],
+          "dst_alpha": 1.0,
+          "src_mode": "xor",
+          "expect": {
+            "outcome": "reject",
+            "error_code": "invalid_display_over_src_mode"
+          }
+        },
+        {
+          "id": "invalid_src_rgb_reject",
+          "probe_kind": "display_over_reject",
+          "src_rgb": [1.0, 0.0],
+          "src_alpha": 0.5,
+          "dst_rgb": [0.0, 1.0, 0.0],
+          "dst_alpha": 1.0,
+          "src_mode": "straight",
+          "expect": {
+            "outcome": "reject",
+            "error_code": "invalid_src_rgb"
+          }
+        },
+        {
+          "id": "invalid_dst_rgb_reject",
+          "probe_kind": "display_over_reject",
+          "src_rgb": [1.0, 0.0, 0.0],
+          "src_alpha": 0.5,
+          "dst_rgb": ["nan", 1.0, 0.0],
+          "dst_alpha": 1.0,
+          "src_mode": "straight",
+          "expect": {
+            "outcome": "reject",
+            "error_code": "invalid_dst_rgb"
+          }
+        },
+        {
+          "id": "negative_alpha_reject",
+          "probe_kind": "display_over_reject",
+          "src_rgb": [1.0, 0.0, 0.0],
+          "src_alpha": -0.1,
+          "dst_rgb": [0.0, 1.0, 0.0],
+          "dst_alpha": 1.0,
+          "src_mode": "straight",
+          "expect": {
+            "outcome": "reject",
+            "error_code": "invalid_alpha"
+          }
+        },
+        {
+          "id": "src_alpha_gt1_clip",
+          "probe_kind": "display_over_v01",
+          "src_rgb": [1.0, 0.0, 0.0],
+          "src_alpha": 1.5,
+          "dst_rgb": [0.0, 1.0, 0.0],
+          "dst_alpha": 1.0,
+          "src_mode": "straight",
+          "expect": {
+            "outcome": "success",
+            "out_rgb": [1.0, 0.0, 0.0],
+            "out_alpha": 1.0,
+            "src_alpha": 1.0,
+            "src_alpha_clipped_flag": true,
+            "dst_alpha_clipped_flag": false
+          }
+        }
+      ]
     }
   ]
 }
