@@ -1,0 +1,1 @@
+﻿p7_isol_f04: f04=pass backup_sha256=cb7c6021e0cd negatives=7 isolation_pass=false

@@ -1,0 +1,10 @@
+﻿python : ----------------------------------------------------------------------
+At line:1 char:61
++ ... workbench"; python -B -m unittest discover -s product/tests -p test_* ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (---------------...---------------:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Ran 183 tests in 1.128s
+
+OK

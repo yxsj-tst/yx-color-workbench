@@ -1,13 +1,13 @@
 {
   "schema": "yx-cwb.p7-isol-f04-authorized-probe.v1",
   "generated_by": "tools/export_p7_isol_f04_result.py",
-  "release_sha": "45483cd661d1c63e18ff3864a6c1973e0df43194",
+  "release_sha": "e535a86bda16b94ced99f62d26120fc0750269d6",
   "run_summary": {
     "schema": "yx-cwb.p7-isol-f04-run.v0",
-    "run_id": "f04a1",
+    "run_id": "q47a1",
     "obs_version": "30.0.0",
-    "binding_id": "1a1a81c5-9314-42d4-98d0-bdb877dd0dfa",
-    "backup_sha256": "cf0370f8ad3c99d518c0fb4b000647f50a1fb69cdf0e9eac0d6822f746ddbe73",
+    "binding_id": "2aa8381a-17d5-4a2e-93c4-56ea0d930457",
+    "backup_sha256": "cb7c6021e0cdf8bb034a1341b6f35bc49149c69d8468d3cc1ada5e6afceb3968",
     "negative_codes": [
       "device_mismatch",
       "external_hash_mismatch",
@@ -25,8 +25,8 @@
       },
       "create_backup": {
         "phase": "create_backup",
-        "backup_sha256": "cf0370f8ad3c99d518c0fb4b000647f50a1fb69cdf0e9eac0d6822f746ddbe73",
-        "package_bytes": 1900
+        "backup_sha256": "cb7c6021e0cdf8bb034a1341b6f35bc49149c69d8468d3cc1ada5e6afceb3968",
+        "package_bytes": 1899
       },
       "verify_dual_hash": {
         "phase": "verify_dual_hash",
@@ -86,7 +86,7 @@
       }
     },
     "metrics": {
-      "backup_sha256": "cf0370f8ad3c99d518c0fb4b000647f50a1fb69cdf0e9eac0d6822f746ddbe73",
+      "backup_sha256": "cb7c6021e0cdf8bb034a1341b6f35bc49149c69d8468d3cc1ada5e6afceb3968",
       "restored_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250",
       "pipe_readback_ok": true,
       "negative_codes": [
@@ -113,7 +113,7 @@
     "isolation_pass": false,
     "f05": "not_run",
     "dll_sha256": "2d538574edf5aa20b67b417887aeb636ad43ebcbdeda709ff01591857d4a8f4b",
-    "obs_pid": 22484,
+    "obs_pid": 32808,
     "obs_exit_code": 0
   },
   "f01_summary": {
@@ -341,8 +341,8 @@
   },
   "engineering": {
     "E01": {
-      "result": "pass",
-      "evidence": "ok"
+      "result": "fail",
+      "evidence": "ci_not_green"
     },
     "E02": {
       "result": "pass",
@@ -387,7 +387,7 @@
       "result": "pass",
       "evidence": {
         "notes": "Product S5 backup verify + RestoreSession on case machine; OBS readback via pipe query + scene filter settings.",
-        "backup_sha256": "cf0370f8ad3c99d518c0fb4b000647f50a1fb69cdf0e9eac0d6822f746ddbe73",
+        "backup_sha256": "cb7c6021e0cdf8bb034a1341b6f35bc49149c69d8468d3cc1ada5e6afceb3968",
         "negative_codes": [
           "device_mismatch",
           "external_hash_mismatch",
@@ -412,11 +412,11 @@
     "section": "2.2",
     "items": {
       "E01": {
-        "result": "pass",
-        "reason": "ok",
+        "result": "fail",
+        "reason": "ci_not_green",
         "portable_ci_ok": true,
-        "windows_ci_ok": true,
-        "release_sha": "45483cd661d1c63e18ff3864a6c1973e0df43194"
+        "windows_ci_ok": false,
+        "release_sha": "e535a86bda16b94ced99f62d26120fc0750269d6"
       },
       "E02": {
         "result": "pass",
@@ -464,11 +464,15 @@
         }
       }
     },
-    "all_pass": true
+    "all_pass": false
   },
   "verdict": {
-    "status": "engineering_ready",
-    "reason": "functional_not_run",
+    "status": "fail",
+    "reason": "item_failed",
+    "failed_functional": [],
+    "failed_engineering": [
+      "E01"
+    ],
     "isolation_authorized": true,
     "isolation_pass": false,
     "customer_install_authorized": false

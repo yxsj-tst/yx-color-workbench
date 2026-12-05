@@ -24,5 +24,5 @@
   - portable：`python -B tools/ci/run_checks.py --suite portable` → pass。
   - 限制：案例机 OBS 原生 pipe 本次仅一次 grade commit；client 漂移在 RestoreSession 内存完成，恢复后与种子 hash 一致故 OBS apply 跳过；B06 负例为 S5 会话探针非杀进程；未签/未装/F05/OBS33 未做。
 - 独立review：`cursor-review.p7-isol-f04-path.r47`；reviewed tip `4a9b2ab`；`P7-ISOL-F04-PATH-independent-review.md`；evidence `P7-ISOL-F04-PATH-review.json`；decision=pass，open_findings=0。
-- QA记录/版本/结论：pending
+- QA记录/版本/结论：独立 QA `cursor-qa.p7-isol-f04-path.q47`；tip `e535a86`；`P7-ISOL-F04-PATH-qa.md`；evidence `P7-ISOL-F04-PATH-qa.json`；decision=pass，`open_findings=0`；案例机独立复跑 `q47a1`（非仅读作者 `f04a1`）；probe 重导出自 `q47a1` + F01–F03 summary（`release_sha=e535a86`）；审查 `P7-ISOL-F04-PATH-review.json` 未改。
 - 未验证项与交接：F05；OBS33；签名/客户安装；P2 真机
