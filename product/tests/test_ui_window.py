@@ -67,6 +67,21 @@ class WindowSmokeTests(unittest.TestCase):
         self.assertIn("tex=live/ok", window.preview_label.text())
         self.assertIn("src=mock", window.preview_label.text())
 
+    def test_undo_button_restores_previous_grade(self):
+        bridge = WorkbenchUiBridge()
+        window = create_main_window(bridge)
+        window.stage_list.setCurrentRow(GRADE_STAGE_ID)
+        window.refresh()
+        window.grade_panel.exposure.setValue(0.5)
+        window.btn_undo.click()
+        self.assertAlmostEqual(
+            float(bridge.grade_snapshot()["state"]["primary"]["exposure_ev"]), 0.0, places=6
+        )
+        window.btn_redo.click()
+        self.assertAlmostEqual(
+            float(bridge.grade_snapshot()["state"]["primary"]["exposure_ev"]), 0.5, places=6
+        )
+
     def test_grade_spin_updates_hash_via_bridge(self):
         bridge = WorkbenchUiBridge()
         window = create_main_window(bridge)

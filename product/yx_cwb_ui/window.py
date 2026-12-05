@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
+    QFileDialog,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -16,6 +21,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from yx_cwb_s2.grade_state import upgrade_grade_state
 
 from .bridge import WorkbenchUiBridge
 from .grade_panel import GradeControlsPanel
@@ -221,12 +228,33 @@ class WorkbenchMainWindow(QMainWindow):
         status_row = QHBoxLayout()
         self.status_hint = QLabel("就绪")
         self.status_hint.setObjectName("statusHint")
+        self.btn_undo = QPushButton("撤销")
+        self.btn_undo.setObjectName("btnUndo")
+        self.btn_undo.clicked.connect(self._on_undo)
+        self.btn_redo = QPushButton("重做")
+        self.btn_redo.setObjectName("btnRedo")
+        self.btn_redo.clicked.connect(self._on_redo)
+        self.btn_save_preset = QPushButton("保存预设…")
+        self.btn_save_preset.setObjectName("btnSavePreset")
+        self.btn_save_preset.clicked.connect(self._on_save_preset)
+        self.btn_load_preset = QPushButton("载入预设…")
+        self.btn_load_preset.setObjectName("btnLoadPreset")
+        self.btn_load_preset.clicked.connect(self._on_load_preset)
         reload_btn = QPushButton("刷新")
         reload_btn.setObjectName("btnRefresh")
         reload_btn.clicked.connect(self.refresh)
         status_row.addWidget(self.status_hint, 1)
-        status_row.addWidget(reload_btn)
+        for button in (
+            self.btn_undo,
+            self.btn_redo,
+            self.btn_save_preset,
+            self.btn_load_preset,
+            reload_btn,
+        ):
+            status_row.addWidget(button)
         outer.addLayout(status_row)
+        QShortcut(QKeySequence.StandardKey.Undo, self, activated=self._on_undo)
+        QShortcut(QKeySequence.StandardKey.Redo, self, activated=self._on_redo)
 
         self._syncing = False
 
@@ -304,6 +332,49 @@ class WorkbenchMainWindow(QMainWindow):
             )
         finally:
             self._syncing = False
+
+    def _on_undo(self) -> None:
+        try:
+            self._bridge.undo_grade()
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_redo(self) -> None:
+        try:
+            self._bridge.redo_grade()
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_save_preset(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(
+            self, "保存预设", "grade.json", "JSON (*.json)"
+        )
+        if not path:
+            return
+        try:
+            state = self._bridge.export_grade_state()
+            Path(path).write_text(
+                json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+            self.status_hint.setText(f"预设已保存：{path}")
+        except Exception as error:
+            self.status_hint.setText(f"保存失败：{error}")
+
+    def _on_load_preset(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "载入预设", "", "JSON (*.json)"
+        )
+        if not path:
+            return
+        try:
+            state = json.loads(Path(path).read_text(encoding="utf-8"))
+            self._bridge.load_grade_state(state)
+            self.status_hint.setText(f"预设已载入：{path}")
+        except Exception as error:
+            self.status_hint.setText(f"载入失败：{error}")
+        self.refresh()
 
     def _on_stage_row(self, row: int) -> None:
         if self._syncing or row < 0:

@@ -51,6 +51,42 @@ class GradeBridgeTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             bridge.update_input(serial_number=1)
 
+    def test_undo_redo_roundtrip(self):
+        bridge = WorkbenchUiBridge()
+        bridge.select_stage(GRADE_STAGE_ID)
+        bridge.update_primary(exposure_ev=0.5)
+        self.assertTrue(bridge.grade_snapshot()["can_undo"])
+        bridge.undo_grade()
+        self.assertAlmostEqual(
+            float(bridge.grade_snapshot()["state"]["primary"]["exposure_ev"]), 0.0, places=6
+        )
+        bridge.redo_grade()
+        self.assertAlmostEqual(
+            float(bridge.grade_snapshot()["state"]["primary"]["exposure_ev"]), 0.5, places=6
+        )
+        with self.assertRaises(ProtocolError):
+            bridge.redo_grade()
+
+    def test_export_load_state_roundtrip(self):
+        bridge = WorkbenchUiBridge()
+        bridge.select_stage(GRADE_STAGE_ID)
+        bridge.update_primary(exposure_ev=0.4)
+        bridge.update_curve("master", [[0.0, 0.0], [0.5, 0.3], [1.0, 1.0]])
+        exported = bridge.export_grade_state()
+        other = WorkbenchUiBridge()
+        other.select_stage(GRADE_STAGE_ID)
+        other.load_grade_state(exported)
+        self.assertEqual(
+            other.grade_snapshot()["content_hash"], bridge.grade_snapshot()["content_hash"]
+        )
+        self.assertEqual(other.grade_snapshot()["state"]["curve"]["master"], [[0.0, 0.0], [0.5, 0.3], [1.0, 1.0]])
+
+    def test_load_rejects_invalid_state(self):
+        bridge = WorkbenchUiBridge()
+        bridge.select_stage(GRADE_STAGE_ID)
+        with self.assertRaises(ProtocolError):
+            bridge.load_grade_state({"schema": "nope"})
+
     def test_reset_returns_neutral_with_bumped_revision(self):
         bridge = WorkbenchUiBridge()
         bridge.select_stage(GRADE_STAGE_ID)

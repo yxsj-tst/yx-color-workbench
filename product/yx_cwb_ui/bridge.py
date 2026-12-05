@@ -8,6 +8,7 @@ from yx_cwb_s1.write_gate import WriteGateInput
 from yx_cwb_s2.grade_state import (
     content_hash,
     neutral_grade_state_v1,
+    upgrade_grade_state,
     validate_grade_state,
 )
 from yx_cwb_s3.shell import WorkbenchShell
@@ -46,6 +47,8 @@ class WorkbenchUiBridge:
         )
         self._texture = texture_path if texture_path is not None else UiTexturePath()
         self._last_commit: dict | None = None
+        self._history: list[dict] = []
+        self._future: list[dict] = []
         self._preview_clock_ms: int = 0
 
     @property
@@ -297,13 +300,13 @@ class WorkbenchUiBridge:
             "obs_committed": committed,
             "obs_commit_reason": reason,
             "last_commit": last,
+            "can_undo": bool(self._history),
+            "can_redo": bool(self._future),
         }
 
     def reset_grade(self) -> dict:
         self._require_grade_editable()
-        nxt = neutral_grade_state_v1(revision=int(self._grade["revision"]) + 1)
-        self._grade = validate_grade_state(nxt)
-        return self.grade_snapshot()
+        return self._commit(neutral_grade_state_v1(revision=0))
 
     def update_primary(self, **fields: float) -> dict:
         self._require_grade_editable()
@@ -313,18 +316,14 @@ class WorkbenchUiBridge:
         for key, value in fields.items():
             require(isinstance(value, (int, float)) and type(value) is not bool, f"{key} must be number")
             draft["primary"][key] = float(value)
-        draft["revision"] = int(draft["revision"]) + 1
-        self._grade = validate_grade_state(draft)
-        return self.grade_snapshot()
+        return self._commit(draft)
 
     def update_cdl_saturation(self, value: float) -> dict:
         self._require_grade_editable()
         require(type(value) is float, "cdl.saturation must be float")
         draft = copy.deepcopy(self._grade)
         draft["cdl"]["saturation"] = value
-        draft["revision"] = int(draft["revision"]) + 1
-        self._grade = validate_grade_state(draft)
-        return self.grade_snapshot()
+        return self._commit(draft)
 
     def update_lut(self, *, enabled: bool, intensity: float) -> dict:
         self._require_grade_editable()
@@ -332,9 +331,7 @@ class WorkbenchUiBridge:
         draft = copy.deepcopy(self._grade)
         draft["lut"]["enabled"] = as_bool(enabled, label="lut.enabled")
         draft["lut"]["intensity"] = intensity
-        draft["revision"] = int(draft["revision"]) + 1
-        self._grade = validate_grade_state(draft)
-        return self.grade_snapshot()
+        return self._commit(draft)
 
     def update_input(self, **fields: float) -> dict:
         self._require_grade_editable()
@@ -347,9 +344,7 @@ class WorkbenchUiBridge:
                 f"{key} must be number",
             )
             draft["input"][key] = float(value)
-        draft["revision"] = int(draft["revision"]) + 1
-        self._grade = validate_grade_state(draft)
-        return self.grade_snapshot()
+        return self._commit(draft)
 
     def update_output(self, **fields: float) -> dict:
         self._require_grade_editable()
@@ -362,9 +357,7 @@ class WorkbenchUiBridge:
                 f"{key} must be number",
             )
             draft["output"][key] = float(value)
-        draft["revision"] = int(draft["revision"]) + 1
-        self._grade = validate_grade_state(draft)
-        return self.grade_snapshot()
+        return self._commit(draft)
 
     def update_cdl_vector(self, key: str, channel: int, value: float) -> dict:
         self._require_grade_editable()
@@ -373,18 +366,14 @@ class WorkbenchUiBridge:
         require(isinstance(value, (int, float)) and type(value) is not bool, "cdl value must be number")
         draft = copy.deepcopy(self._grade)
         draft["cdl"][key][channel] = float(value)
-        draft["revision"] = int(draft["revision"]) + 1
-        self._grade = validate_grade_state(draft)
-        return self.grade_snapshot()
+        return self._commit(draft)
     def update_curve(self, channel: str, points) -> dict:
         self._require_grade_editable()
         require(channel in ("master", "r", "g", "b"), "unknown curve channel")
         require(type(points) is list and 2 <= len(points) <= 17, "invalid curve points")
         draft = copy.deepcopy(self._grade)
         draft["curve"][channel] = points
-        draft["revision"] = int(draft["revision"]) + 1
-        self._grade = validate_grade_state(draft)
-        return self.grade_snapshot()
+        return self._commit(draft)
 
     def set_lut_reference(self, *, name: str, sha256: str, size: int) -> dict:
         self._require_grade_editable()
@@ -399,17 +388,58 @@ class WorkbenchUiBridge:
                 "size": int(size),
             }
         )
-        draft["revision"] = int(draft["revision"]) + 1
-        self._grade = validate_grade_state(draft)
-        return self.grade_snapshot()
+        return self._commit(draft)
 
     def clear_lut_reference(self) -> dict:
         self._require_grade_editable()
         draft = copy.deepcopy(self._grade)
         draft["lut"] = {"enabled": False, "intensity": 0.0, "name": "", "sha256": "", "size": 0}
-        draft["revision"] = int(draft["revision"]) + 1
-        self._grade = validate_grade_state(draft)
+        return self._commit(draft)
+
+    def _commit(self, draft: dict) -> dict:
+        draft = copy.deepcopy(draft)
+        draft["revision"] = int(self._grade["revision"]) + 1
+        new_state = validate_grade_state(draft)
+        self._history.append(copy.deepcopy(self._grade))
+        if len(self._history) > 200:
+            del self._history[0]
+        self._future.clear()
+        self._grade = new_state
         return self.grade_snapshot()
+
+    def undo_grade(self) -> dict:
+        self._require_grade_editable()
+        if not self._history:
+            raise ProtocolError("nothing to undo")
+        previous = self._history.pop()
+        self._future.append(copy.deepcopy(self._grade))
+        previous = copy.deepcopy(previous)
+        previous["revision"] = int(self._grade["revision"]) + 1
+        self._grade = validate_grade_state(previous)
+        return self.grade_snapshot()
+
+    def redo_grade(self) -> dict:
+        self._require_grade_editable()
+        if not self._future:
+            raise ProtocolError("nothing to redo")
+        nxt = self._future.pop()
+        self._history.append(copy.deepcopy(self._grade))
+        nxt = copy.deepcopy(nxt)
+        nxt["revision"] = int(self._grade["revision"]) + 1
+        self._grade = validate_grade_state(nxt)
+        return self.grade_snapshot()
+
+    def export_grade_state(self) -> dict:
+        return copy.deepcopy(validate_grade_state(self._grade))
+
+    def load_grade_state(self, state: dict) -> dict:
+        self._require_grade_editable()
+        try:
+            upgraded = upgrade_grade_state(state)
+        except Exception as error:
+            raise ProtocolError(str(error)) from error
+        self._last_commit = None
+        return self._commit(upgraded)
 
     def commit_grade_to_obs(self) -> dict:
         self._path.sync_gate(self._write_gate_input())
