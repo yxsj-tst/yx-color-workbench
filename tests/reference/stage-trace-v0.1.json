@@ -62,6 +62,17 @@
       "note": "Matrix convention and spaces cite working-domain-vectors; no clamp at this stage."
     },
     {
+      "id": "out_of_range",
+      "policy": "out-of-range/v0.1",
+      "role": "other",
+      "in_domain": "per_stage_out_of_range_policy_metadata",
+      "out_domain": "per_stage_out_of_range_policy_metadata",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_out_of_range.py",
+      "json": "tests/reference/out-of-range-v0.1.json",
+      "note": "Registry of reject vs clip+flag vs preserve-no-clamp per stage; probes live stage APIs only."
+    },
+    {
       "id": "alpha_policy",
       "policy": "alpha-policy/v0.1",
       "role": "other",
@@ -221,6 +232,12 @@
       "status": "active_synthetic",
       "stage_ids": ["alpha_policy"],
       "note": "Alpha policy is orthogonal to RGB color-math paths; not an edge in the color chain."
+    },
+    {
+      "id": "out_of_range_registry",
+      "status": "active_synthetic",
+      "stage_ids": ["out_of_range"],
+      "note": "Cross-stage out-of-range policy registry; metadata probes only; not a color-math edge."
     }
   ],
   "parallel_outputs": [
