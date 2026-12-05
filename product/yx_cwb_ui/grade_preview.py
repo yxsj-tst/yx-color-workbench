@@ -1,4 +1,4 @@
-"""Local still-image grade preview. Renders with S2 grade_state; no OBS/GPU."""
+"""本地静帧调色预览控件。只读 grade_state，不连接 OBS/相机。"""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from .grade_render import preview_scale, render_qimage
 
 
 class GradeImagePreview(QWidget):
-    """Load one image, show raw or graded pixels, export the graded frame."""
+    """加载一张图片，显示原图或调色结果，并导出调色 PNG。"""
 
     status_changed = Signal(str)
 
@@ -37,31 +37,39 @@ class GradeImagePreview(QWidget):
         self._last_render_ms = 0.0
 
         layout = QHBoxLayout(self)
-        self.image_label = QLabel("Load a still image to grade (no OBS, no camera).")
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.image_label = QLabel("加载一张图片开始调色\n（不连接 OBS / 相机）")
         self.image_label.setObjectName("gradePreviewImage")
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.image_label.setMinimumSize(480, 270)
+        self.image_label.setMinimumSize(480, 320)
         self.image_label.setScaledContents(False)
         layout.addWidget(self.image_label, 3)
 
         controls = QVBoxLayout()
+        controls.setSpacing(8)
+        mode_row = QHBoxLayout()
+        mode_row.addWidget(QLabel("显示"))
         self.mode_combo = QComboBox()
         self.mode_combo.setObjectName("gradePreviewMode")
-        self.mode_combo.addItems(["raw", "graded"])
-        self.mode_combo.currentTextChanged.connect(self.set_mode)
-        self.load_btn = QPushButton("Load image…")
+        self.mode_combo.addItem("原图", "raw")
+        self.mode_combo.addItem("调色", "graded")
+        self.mode_combo.currentIndexChanged.connect(self._on_mode_index)
+        mode_row.addWidget(self.mode_combo)
+        mode_row.addStretch(1)
+        controls.addLayout(mode_row)
+
+        self.load_btn = QPushButton("加载图片…")
         self.load_btn.setObjectName("btnGradePreviewLoad")
         self.load_btn.clicked.connect(self._on_load_clicked)
-        self.export_btn = QPushButton("Export graded PNG…")
+        self.export_btn = QPushButton("导出调色 PNG…")
         self.export_btn.setObjectName("btnGradePreviewExport")
         self.export_btn.clicked.connect(self._on_export_clicked)
-        self.status = QLabel("no image")
-        self.status.setObjectName("gradePreviewStatus")
-        self.status.setWordWrap(True)
-        controls.addWidget(QLabel("mode"))
-        controls.addWidget(self.mode_combo)
         controls.addWidget(self.load_btn)
         controls.addWidget(self.export_btn)
+
+        self.status = QLabel("尚无图片")
+        self.status.setObjectName("gradePreviewStatus")
+        self.status.setWordWrap(True)
         controls.addWidget(self.status)
         controls.addStretch(1)
         layout.addLayout(controls, 1)
@@ -89,7 +97,7 @@ class GradeImagePreview(QWidget):
     def load_image(self, path: str | Path) -> bool:
         image = QImage(str(path))
         if image.isNull():
-            raise ValueError(f"cannot load image: {path}")
+            raise ValueError(f"无法加载图片：{path}")
         self._source = image
         self._schedule()
         return True
@@ -98,16 +106,17 @@ class GradeImagePreview(QWidget):
         self._source = None
         self._shown = None
         self.image_label.setPixmap(QPixmap())
-        self.image_label.setText("Load a still image to grade (no OBS, no camera).")
-        self._set_status("no image")
+        self.image_label.setText("加载一张图片开始调色\n（不连接 OBS / 相机）")
+        self._set_status("尚无图片")
 
     def set_mode(self, mode: str) -> None:
         if mode not in ("raw", "graded") or mode == self._mode:
             return
         self._mode = mode
-        if self.mode_combo.currentText() != mode:
+        index = self.mode_combo.findData(mode)
+        if index >= 0 and index != self.mode_combo.currentIndex():
             self.mode_combo.blockSignals(True)
-            self.mode_combo.setCurrentText(mode)
+            self.mode_combo.setCurrentIndex(index)
             self.mode_combo.blockSignals(False)
         self._schedule()
 
@@ -116,6 +125,11 @@ class GradeImagePreview(QWidget):
             return
         self._state = state
         self._schedule()
+
+    def _on_mode_index(self, _index: int) -> None:
+        mode = self.mode_combo.currentData()
+        if mode in ("raw", "graded"):
+            self.set_mode(str(mode))
 
     def _schedule(self) -> None:
         if self._source is not None:
@@ -134,9 +148,10 @@ class GradeImagePreview(QWidget):
         self._last_render_ms = (time.perf_counter() - started) * 1000.0
         self._update_pixmap()
         source = self._source
+        mode_text = "调色" if self._mode == "graded" else "原图"
         self._set_status(
-            f"source {source.width()}x{source.height()} · preview "
-            f"{shown.width()}x{shown.height()} · mode {self._mode} · "
+            f"源图 {source.width()}×{source.height()} · 预览 "
+            f"{shown.width()}×{shown.height()} · {mode_text} · "
             f"{self._last_render_ms:.1f} ms"
         )
 
@@ -160,18 +175,18 @@ class GradeImagePreview(QWidget):
 
     def export_graded(self, path: str | Path) -> Path:
         if self._source is None:
-            raise ValueError("no image loaded")
+            raise ValueError("还没有加载图片")
         if self._state is None:
-            raise ValueError("no grade state")
+            raise ValueError("还没有调色参数")
         graded = render_qimage(self._source, self._state, "graded")
         target = Path(path)
         if not graded.save(str(target), "PNG"):
-            raise ValueError(f"cannot save image: {target}")
+            raise ValueError(f"无法保存图片：{target}")
         return target
 
     def _on_load_clicked(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
-            self, "Load image", "", "Images (*.png *.jpg *.jpeg *.bmp)"
+            self, "选择图片", "", "图片 (*.png *.jpg *.jpeg *.bmp)"
         )
         if path:
             try:
@@ -181,12 +196,12 @@ class GradeImagePreview(QWidget):
 
     def _on_export_clicked(self) -> None:
         path, _ = QFileDialog.getSaveFileName(
-            self, "Export graded PNG", "graded.png", "PNG (*.png)"
+            self, "导出调色 PNG", "grade.png", "PNG (*.png)"
         )
         if path:
             try:
                 self.export_graded(path)
-                self._set_status(f"exported {path}")
+                self._set_status(f"已导出：{path}")
             except ValueError as error:
                 self._set_status(str(error))
 

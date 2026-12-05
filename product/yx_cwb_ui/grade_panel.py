@@ -1,4 +1,4 @@
-"""Qt grade controls for docs/110 §5 MVP subset. Values owned by bridge/S2."""
+"""Qt grade controls for the local preview. Values owned by bridge/S2."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def _spin(minimum: float, maximum: float, step: float, decimals: int = 3) -> QDo
 
 
 class GradeControlsPanel(QWidget):
-    """Primary + CDL saturation + LUT intensity. Emits edits; no S2 math here."""
+    """一级校正 + CDL 饱和 + LUT 强度。只发编辑信号，不做 S2 数学。"""
 
     primary_changed = Signal(str, float)
     cdl_saturation_changed = Signal(float)
@@ -37,6 +37,7 @@ class GradeControlsPanel(QWidget):
         self._syncing = False
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
         self.status = QLabel()
         self.status.setObjectName("gradeStatus")
         self.hash_label = QLabel()
@@ -48,32 +49,39 @@ class GradeControlsPanel(QWidget):
         form = QFormLayout()
         self.exposure = _spin(-8.0, 8.0, 0.05)
         self.exposure.setObjectName("spinExposure")
+        self.exposure.setToolTip("primary.exposure_ev；0 为中性")
         self.wb = _spin(-1.0, 1.0, 0.01)
         self.wb.setObjectName("spinWb")
+        self.wb.setToolTip("primary.wb_temp_offset；0 为中性，正值偏暖")
         self.contrast = _spin(0.01, 8.0, 0.05)
         self.contrast.setObjectName("spinContrast")
+        self.contrast.setToolTip("primary.contrast；1 为中性")
         self.saturation = _spin(0.0, 8.0, 0.05)
         self.saturation.setObjectName("spinSaturation")
+        self.saturation.setToolTip("primary.saturation；1 为中性")
         self.cdl_sat = _spin(0.0, 8.0, 0.05)
         self.cdl_sat.setObjectName("spinCdlSat")
-        self.lut_enabled = QCheckBox("LUT enabled")
+        self.cdl_sat.setToolTip("cdl.saturation；1 为中性")
+        self.lut_enabled = QCheckBox("启用 LUT")
         self.lut_enabled.setObjectName("chkLutEnabled")
+        self.lut_enabled.setToolTip("lut.enabled；当前为占位 look，不是 LUT 文件")
         self.lut_intensity = _spin(0.0, 1.0, 0.05)
         self.lut_intensity.setObjectName("spinLutIntensity")
+        self.lut_intensity.setToolTip("lut.intensity；0 为不混合")
 
-        form.addRow("exposure_ev", self.exposure)
-        form.addRow("wb_temp_offset", self.wb)
-        form.addRow("contrast", self.contrast)
-        form.addRow("saturation", self.saturation)
-        form.addRow("cdl.saturation", self.cdl_sat)
+        form.addRow("曝光 (EV)", self.exposure)
+        form.addRow("白平衡偏移", self.wb)
+        form.addRow("对比度", self.contrast)
+        form.addRow("饱和度", self.saturation)
+        form.addRow("CDL 饱和", self.cdl_sat)
         form.addRow(self.lut_enabled)
-        form.addRow("lut.intensity", self.lut_intensity)
+        form.addRow("LUT 强度", self.lut_intensity)
         layout.addLayout(form)
 
-        self.reset_btn = QPushButton("Reset to neutral grade_state")
+        self.reset_btn = QPushButton("重置为中性")
         self.reset_btn.setObjectName("btnGradeReset")
         layout.addWidget(self.reset_btn)
-        self.commit_btn = QPushButton("Submit to S1 write path (no OBS runtime)")
+        self.commit_btn = QPushButton("提交到写入路径")
         self.commit_btn.setObjectName("btnGradeCommit")
         layout.addWidget(self.commit_btn)
 
@@ -136,16 +144,15 @@ class GradeControlsPanel(QWidget):
             ):
                 widget.setEnabled(editable)
             self.status.setText(
-                "grade controls: "
-                + ("editable (local draft)" if editable else "hidden/disabled outside OBS 调色")
+                "可调色（本地草稿）" if editable else "当前阶段不显示调色控件"
             )
             self.hash_label.setText(
-                f"revision={state['revision']} content_hash={grade_vm['content_hash']}"
+                f"版本 {state['revision']} · 内容哈希 {grade_vm['content_hash']}"
             )
             self.obs_note.setText(
-                "S1 submit path: "
-                f"write_gate={grade_vm['obs_commit_allowed']}; "
-                f"accepted={grade_vm['obs_committed']}; "
+                "写入路径："
+                f"write_gate={grade_vm['obs_commit_allowed']}；"
+                f"accepted={grade_vm['obs_committed']}；"
                 f"reason={grade_vm['obs_commit_reason']}"
             )
             self.setVisible(editable)

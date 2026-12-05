@@ -1,4 +1,4 @@
-"""Qt main window for docs/110 regions A–E. Logic stays in WorkbenchUiBridge."""
+"""Qt main window for the local grading preview. Logic stays in WorkbenchUiBridge."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
-    QComboBox,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -27,6 +27,8 @@ class WorkbenchMainWindow(QMainWindow):
         super().__init__()
         self._bridge = bridge if bridge is not None else WorkbenchUiBridge()
         self.setObjectName("workbenchMainWindow")
+        self.setWindowTitle("YX 调色工作台 — 本地预览")
+        self.resize(1360, 900)
         self._build()
         self.refresh()
 
@@ -39,17 +41,31 @@ class WorkbenchMainWindow(QMainWindow):
         root.setObjectName("workbenchRoot")
         self.setCentralWidget(root)
         outer = QVBoxLayout(root)
+        outer.setContentsMargins(16, 14, 16, 12)
+        outer.setSpacing(12)
 
-        # A — top bar
-        self.a_summary = QLabel()
-        self.a_summary.setObjectName("regionASummary")
-        self.chk_connected = QCheckBox("OBS connected (shell flag)")
+        # Header: product title + session flags + debug toggle
+        header = QHBoxLayout()
+        title_box = QVBoxLayout()
+        app_title = QLabel("YX 调色工作台")
+        app_title.setObjectName("appTitle")
+        subtitle = QLabel("本地图片调色预览 · 未连接 OBS")
+        subtitle.setObjectName("appSubtitle")
+        title_box.addWidget(app_title)
+        title_box.addWidget(subtitle)
+        header.addLayout(title_box)
+        header.addStretch(1)
+
+        session_box = QGroupBox("会话")
+        session_row = QHBoxLayout(session_box)
+        session_row.setContentsMargins(10, 8, 10, 8)
+        self.chk_connected = QCheckBox("OBS 已连接")
         self.chk_connected.setObjectName("chkConnected")
-        self.chk_target = QCheckBox("target confirmed")
+        self.chk_target = QCheckBox("目标已确认")
         self.chk_target.setObjectName("chkTarget")
-        self.chk_signal = QCheckBox("signal confirmed")
+        self.chk_signal = QCheckBox("信号已确认")
         self.chk_signal.setObjectName("chkSignal")
-        self.chk_ambiguous = QCheckBox("ambiguous target")
+        self.chk_ambiguous = QCheckBox("目标不明确")
         self.chk_ambiguous.setObjectName("chkAmbiguous")
         for box in (
             self.chk_connected,
@@ -58,98 +74,49 @@ class WorkbenchMainWindow(QMainWindow):
             self.chk_ambiguous,
         ):
             box.toggled.connect(self._on_a_toggled)
-        a_row = QHBoxLayout()
-        a_row.addWidget(self.chk_connected)
-        a_row.addWidget(self.chk_target)
-        a_row.addWidget(self.chk_signal)
-        a_row.addWidget(self.chk_ambiguous)
-        a_box = QVBoxLayout()
-        a_title = QLabel("A · session / target / signal")
-        a_title.setObjectName("regionATitle")
-        a_box.addWidget(a_title)
-        a_box.addWidget(self.a_summary)
-        a_box.addLayout(a_row)
-        outer.addLayout(a_box)
+            session_row.addWidget(box)
+        header.addWidget(session_box)
 
-        mid = QHBoxLayout()
+        self.chk_dev = QCheckBox("显示调试")
+        self.chk_dev.setObjectName("chkDev")
+        header.addWidget(self.chk_dev)
+        outer.addLayout(header)
 
-        # B — stages
-        b_box = QVBoxLayout()
-        b_title = QLabel("B · SOP stages")
-        b_title.setObjectName("regionBTitle")
+        self.a_summary = QLabel()
+        self.a_summary.setObjectName("regionASummary")
+        self.a_summary.setWordWrap(True)
+        outer.addWidget(self.a_summary)
+
+        main = QHBoxLayout()
+        main.setSpacing(12)
+
+        # Left: SOP stages
+        stages_box = QGroupBox("流程")
+        stages_layout = QVBoxLayout(stages_box)
         self.stage_list = QListWidget()
         self.stage_list.setObjectName("stageList")
         self.stage_list.currentRowChanged.connect(self._on_stage_row)
-        b_box.addWidget(b_title)
-        b_box.addWidget(self.stage_list)
-        mid.addLayout(b_box, 1)
+        stages_layout.addWidget(self.stage_list)
+        stages_box.setMinimumWidth(190)
+        stages_box.setMaximumWidth(230)
+        main.addWidget(stages_box)
 
-        # C — S4 preview session + S4T texture
-        c_box = QVBoxLayout()
-        c_title = QLabel("C · preview (S4 + S4T texture)")
-        c_title.setObjectName("regionCTitle")
-        self.preview_label = QLabel()
-        self.preview_label.setObjectName("previewLabel")
-        self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.preview_image = QLabel()
-        self.preview_image.setObjectName("previewImage")
-        self.preview_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.preview_image.setMinimumHeight(72)
-        self.preview_mode = QComboBox()
-        self.preview_mode.setObjectName("previewMode")
-        self.preview_mode.addItems(["raw", "graded"])
-        self.preview_mode.currentTextChanged.connect(self._on_preview_mode)
-        self.btn_open_session = QPushButton("Open S4 session")
-        self.btn_open_session.setObjectName("btnOpenPreviewSession")
-        self.btn_open_session.clicked.connect(self._on_open_session)
-        self.btn_reconnect_session = QPushButton("Reconnect")
-        self.btn_reconnect_session.setObjectName("btnReconnectPreviewSession")
-        self.btn_reconnect_session.clicked.connect(self._on_reconnect_session)
-        self.btn_tick_heartbeat = QPushButton("Heartbeat")
-        self.btn_tick_heartbeat.setObjectName("btnTickPreviewHeartbeat")
-        self.btn_tick_heartbeat.clicked.connect(self._on_tick_heartbeat)
-        self.btn_close_session = QPushButton("Close session")
-        self.btn_close_session.setObjectName("btnClosePreviewSession")
-        self.btn_close_session.clicked.connect(self._on_close_session)
-        self.btn_local_dxgi = QPushButton("Local DXGI probe")
-        self.btn_local_dxgi.setObjectName("btnLocalDxgiProbe")
-        self.btn_local_dxgi.clicked.connect(self._on_local_dxgi)
-        self.btn_crossproc = QPushButton("Crossproc DXGI")
-        self.btn_crossproc.setObjectName("btnCrossprocDxgi")
-        self.btn_crossproc.clicked.connect(self._on_crossproc)
-        self.btn_obs_map = QPushButton("Consume OBS mapping")
-        self.btn_obs_map.setObjectName("btnConsumeObsMapping")
-        self.btn_obs_map.clicked.connect(self._on_obs_mapping)
-        self.btn_mock_texture = QPushButton("Bind mock texture")
-        self.btn_mock_texture.setObjectName("btnBindMockTexture")
-        self.btn_mock_texture.clicked.connect(self._on_mock_texture)
-        # Legacy shell frame flag for write-gate demos that still poke has_frame.
-        self.chk_frame = QCheckBox("has frame (shell flag)")
-        self.chk_frame.setObjectName("chkFrame")
-        self.chk_frame.toggled.connect(self._on_frame_toggled)
-        c_actions = QHBoxLayout()
-        c_actions.addWidget(self.btn_open_session)
-        c_actions.addWidget(self.btn_reconnect_session)
-        c_actions.addWidget(self.btn_tick_heartbeat)
-        c_actions.addWidget(self.btn_close_session)
-        c_tex = QHBoxLayout()
-        c_tex.addWidget(self.btn_local_dxgi)
-        c_tex.addWidget(self.btn_crossproc)
-        c_tex.addWidget(self.btn_obs_map)
-        c_tex.addWidget(self.btn_mock_texture)
-        c_box.addWidget(c_title)
-        c_box.addWidget(self.preview_label, 1)
-        c_box.addWidget(self.preview_image)
-        c_box.addWidget(self.preview_mode)
-        c_box.addLayout(c_actions)
-        c_box.addLayout(c_tex)
-        c_box.addWidget(self.chk_frame)
-        mid.addLayout(c_box, 2)
+        # Center: still-image preview
+        preview_box = QGroupBox("画面预览")
+        preview_layout = QVBoxLayout(preview_box)
+        self.preview_hint = QLabel("本地 CPU 参考预览；不连接 OBS、不采集相机")
+        self.preview_hint.setObjectName("previewHint")
+        preview_layout.addWidget(self.preview_hint)
 
-        # D — task panel + grade controls
-        d_box = QVBoxLayout()
-        d_title = QLabel("D · task panel")
-        d_title.setObjectName("regionDTitle")
+        self.grade_preview = GradeImagePreview()
+        self.preview_mode = self.grade_preview.mode_combo
+        self.preview_mode.currentIndexChanged.connect(self._on_preview_mode_index)
+        preview_layout.addWidget(self.grade_preview, 1)
+        main.addWidget(preview_box, 3)
+
+        # Right: grade controls
+        grade_box = QGroupBox("调色")
+        grade_layout = QVBoxLayout(grade_box)
         self.task_title = QLabel()
         self.task_title.setObjectName("taskTitle")
         self.task_body = QLabel()
@@ -161,38 +128,99 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.lut_changed.connect(self._on_lut)
         self.grade_panel.reset_requested.connect(self._on_grade_reset)
         self.grade_panel.commit_requested.connect(self._on_grade_commit)
-        d_box.addWidget(d_title)
-        d_box.addWidget(self.task_title)
-        d_box.addWidget(self.task_body)
-        d_box.addWidget(self.grade_panel)
-        d_box.addStretch(1)
-        mid.addLayout(d_box, 1)
+        grade_layout.addWidget(self.task_title)
+        grade_layout.addWidget(self.task_body)
+        grade_layout.addWidget(self.grade_panel)
+        grade_layout.addStretch(1)
+        grade_box.setMinimumWidth(320)
+        grade_box.setMaximumWidth(420)
+        main.addWidget(grade_box)
 
-        outer.addLayout(mid, 1)
+        outer.addLayout(main, 1)
 
-        # C2 — local still-image grade preview (no OBS, no camera)
-        c2_title = QLabel("C2 · local grade preview (image file; no OBS)")
-        c2_title.setObjectName("regionC2Title")
-        self.grade_preview = GradeImagePreview()
-        self.grade_preview.mode_combo.currentTextChanged.connect(
-            self.preview_mode.setCurrentText
-        )
-        outer.addWidget(c2_title)
-        outer.addWidget(self.grade_preview, 2)
+        # Debug group: S4 session / texture diagnostics, hidden by default
+        self.debug_group = QGroupBox("调试 / 诊断")
+        self.debug_group.setObjectName("debugGroup")
+        debug_layout = QVBoxLayout(self.debug_group)
+        self.preview_label = QLabel()
+        self.preview_label.setObjectName("previewLabel")
+        self.preview_label.setWordWrap(True)
+        self.preview_image = QLabel()
+        self.preview_image.setObjectName("previewImage")
+        self.preview_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_image.setMinimumHeight(72)
+        self.btn_open_session = QPushButton("打开 S4 会话")
+        self.btn_open_session.setObjectName("btnOpenPreviewSession")
+        self.btn_open_session.clicked.connect(self._on_open_session)
+        self.btn_reconnect_session = QPushButton("重连")
+        self.btn_reconnect_session.setObjectName("btnReconnectPreviewSession")
+        self.btn_reconnect_session.clicked.connect(self._on_reconnect_session)
+        self.btn_tick_heartbeat = QPushButton("心跳")
+        self.btn_tick_heartbeat.setObjectName("btnTickPreviewHeartbeat")
+        self.btn_tick_heartbeat.clicked.connect(self._on_tick_heartbeat)
+        self.btn_close_session = QPushButton("关闭会话")
+        self.btn_close_session.setObjectName("btnClosePreviewSession")
+        self.btn_close_session.clicked.connect(self._on_close_session)
+        self.btn_local_dxgi = QPushButton("本机 DXGI 探针")
+        self.btn_local_dxgi.setObjectName("btnLocalDxgiProbe")
+        self.btn_local_dxgi.clicked.connect(self._on_local_dxgi)
+        self.btn_crossproc = QPushButton("跨进程 DXGI")
+        self.btn_crossproc.setObjectName("btnCrossprocDxgi")
+        self.btn_crossproc.clicked.connect(self._on_crossproc)
+        self.btn_obs_map = QPushButton("读取 OBS 映射")
+        self.btn_obs_map.setObjectName("btnConsumeObsMapping")
+        self.btn_obs_map.clicked.connect(self._on_obs_mapping)
+        self.btn_mock_texture = QPushButton("绑定模拟纹理")
+        self.btn_mock_texture.setObjectName("btnBindMockTexture")
+        self.btn_mock_texture.clicked.connect(self._on_mock_texture)
+        self.chk_frame = QCheckBox("有画面帧（壳标志）")
+        self.chk_frame.setObjectName("chkFrame")
+        self.chk_frame.toggled.connect(self._on_frame_toggled)
 
-        # E — footer
+        session_actions = QHBoxLayout()
+        for button in (
+            self.btn_open_session,
+            self.btn_reconnect_session,
+            self.btn_tick_heartbeat,
+            self.btn_close_session,
+        ):
+            session_actions.addWidget(button)
+        texture_actions = QHBoxLayout()
+        for button in (
+            self.btn_local_dxgi,
+            self.btn_crossproc,
+            self.btn_obs_map,
+            self.btn_mock_texture,
+        ):
+            texture_actions.addWidget(button)
+        debug_layout.addWidget(self.preview_label)
+        debug_layout.addWidget(self.preview_image)
+        debug_layout.addLayout(session_actions)
+        debug_layout.addLayout(texture_actions)
+        debug_layout.addWidget(self.chk_frame)
+
         self.footer = QLabel()
         self.footer.setObjectName("regionEFooter")
-        outer.addWidget(self.footer)
-
+        self.footer.setWordWrap(True)
         self.claims = QLabel()
         self.claims.setObjectName("claimsLabel")
-        outer.addWidget(self.claims)
+        self.claims.setWordWrap(True)
+        debug_layout.addWidget(self.footer)
+        debug_layout.addWidget(self.claims)
+        self.debug_group.setVisible(False)
+        self.chk_dev.toggled.connect(self.debug_group.setVisible)
+        outer.addWidget(self.debug_group)
 
-        reload_btn = QPushButton("Refresh from shell")
+        # Status bar
+        status_row = QHBoxLayout()
+        self.status_hint = QLabel("就绪")
+        self.status_hint.setObjectName("statusHint")
+        reload_btn = QPushButton("刷新")
         reload_btn.setObjectName("btnRefresh")
         reload_btn.clicked.connect(self.refresh)
-        outer.addWidget(reload_btn)
+        status_row.addWidget(self.status_hint, 1)
+        status_row.addWidget(reload_btn)
+        outer.addLayout(status_row)
 
         self._syncing = False
 
@@ -200,7 +228,7 @@ class WorkbenchMainWindow(QMainWindow):
         vm = self._bridge.view_model()
         self._syncing = True
         try:
-            self.setWindowTitle(vm["window_title"])
+            self.setWindowTitle("YX 调色工作台 — 本地预览")
             self.a_summary.setText(vm["A_top"]["summary"])
             self.chk_connected.setChecked(vm["A_top"]["connected"])
             self.chk_target.setChecked(vm["A_top"]["target_confirmed"])
@@ -234,7 +262,9 @@ class WorkbenchMainWindow(QMainWindow):
                 f"obs={tex.get('obs_producer')} pixels={tex['has_pixels']}"
             )
             self._apply_preview_pixels()
-            self.preview_mode.setCurrentText(preview["mode"])
+            index = self.preview_mode.findData(preview["mode"])
+            if index >= 0:
+                self.preview_mode.setCurrentIndex(index)
             self.chk_frame.setChecked(bool(preview["has_frame"]))
 
             self.task_title.setText(
@@ -242,20 +272,29 @@ class WorkbenchMainWindow(QMainWindow):
             )
             if vm["D_task"]["shows_grade_controls"]:
                 self.task_body.setText(
-                    f"kind={vm['D_task']['kind']} · S2 grade_state.v0 controls below"
+                    f"调色参数：S2 grade_state.v0（本地草稿，kind={vm['D_task']['kind']}）"
                 )
             else:
                 self.task_body.setText(
-                    f"kind={vm['D_task']['kind']}\nno grade controls in this stage"
+                    f"当前阶段不显示调色控件（kind={vm['D_task']['kind']}）"
                 )
             self.grade_panel.apply_model(vm["D_task"]["grade"])
             self.grade_preview.set_grade_state(vm["D_task"]["grade"]["state"])
             self.grade_preview.set_mode(preview["mode"])
+
             self.footer.setText(vm["E_footer"]["summary"])
-            claims = vm["claims"]
             self.claims.setText(
-                "claims: "
-                + ", ".join(f"{key}={value}" for key, value in claims.items())
+                "状态："
+                + ", ".join(f"{key}={value}" for key, value in vm["claims"].items())
+            )
+            mode_text = "调色" if preview["mode"] == "graded" else "原图"
+            image = self.grade_preview.source
+            image_text = (
+                f"{image.width()}×{image.height()}" if image is not None else "未加载图片"
+            )
+            self.status_hint.setText(
+                f"{vm['B_stages']['stages'][current_row]['name']} · 显示{mode_text} · "
+                f"{image_text} · 本地预览，未连接 OBS"
             )
         finally:
             self._syncing = False
@@ -290,10 +329,13 @@ class WorkbenchMainWindow(QMainWindow):
                 pass
         self.refresh()
 
-    def _on_preview_mode(self, mode: str) -> None:
-        if self._syncing or mode not in ("raw", "graded"):
+    def _on_preview_mode_index(self, _index: int) -> None:
+        if self._syncing:
             return
-        self._bridge.set_preview_mode(mode)
+        mode = self.preview_mode.currentData()
+        if mode not in ("raw", "graded"):
+            return
+        self._bridge.set_preview_mode(str(mode))
         self.refresh()
 
     def _on_frame_toggled(self, checked: bool) -> None:

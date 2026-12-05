@@ -16,7 +16,10 @@ def ensure_offscreen_if_requested() -> None:
 
 
 def create_app(argv: list[str] | None = None):
+    from PySide6.QtGui import QFont
     from PySide6.QtWidgets import QApplication
+
+    from .theme import FONT_FAMILIES, FONT_POINT_SIZE, STYLESHEET
 
     ensure_offscreen_if_requested()
     args = list(sys.argv if argv is None else argv)
@@ -26,6 +29,10 @@ def create_app(argv: list[str] | None = None):
     require(app is not None, "QApplication missing")
     app.setApplicationName("YX Color Workbench")
     app.setApplicationVersion(PYSIDE6_VERSION)
+    font = QFont(FONT_FAMILIES[0], FONT_POINT_SIZE)
+    font.setStyleHint(QFont.StyleHint.SansSerif)
+    app.setFont(font)
+    app.setStyleSheet(STYLESHEET)
     return app
 
 

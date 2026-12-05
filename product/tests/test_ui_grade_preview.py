@@ -127,9 +127,21 @@ class GradePreviewWindowTests(unittest.TestCase):
             window.grade_preview.load_image(path)
             window.grade_preview.render_now()
             self.assertIsNotNone(window.grade_preview.shown_image())
-        window.grade_preview.mode_combo.setCurrentText("graded")
-        self.assertEqual(window.preview_mode.currentText(), "graded")
+        combo = window.grade_preview.mode_combo
+        combo.setCurrentIndex(combo.findData("graded"))
+        self.assertEqual(window.preview_mode.currentData(), "graded")
         self.assertEqual(window.grade_preview.mode, "graded")
+
+    def test_window_is_chinese_and_debug_is_optional(self):
+        window = create_main_window(WorkbenchUiBridge())
+        self.assertEqual(window.windowTitle(), "YX 调色工作台 — 本地预览")
+        self.assertEqual(window.chk_connected.text(), "OBS 已连接")
+        self.assertEqual(window.grade_preview.load_btn.text(), "加载图片…")
+        self.assertTrue(window.debug_group.isHidden())
+        window.chk_dev.setChecked(True)
+        self.assertFalse(window.debug_group.isHidden())
+        window.chk_dev.setChecked(False)
+        self.assertTrue(window.debug_group.isHidden())
 
     def test_refresh_pushes_current_grade_state(self):
         window = create_main_window(WorkbenchUiBridge())
