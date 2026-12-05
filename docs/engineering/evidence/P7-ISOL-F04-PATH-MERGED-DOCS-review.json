@@ -1,0 +1,22 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-ISOL-F04-PATH-MERGED-DOCS",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-isol-f04-mark-merged",
+  "context": "cursor-review.p7-isol-f04-mark-merged.r48",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-MERGED-DOCS-independent-review.md; P7-ISOL-F04-PATH.md merged + PR #47 + 81135ee; README.md L5/L25 F01-F04 pass / isolation_pass false / F05 not_run; next priority P2 not F04"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-MERGED-DOCS-independent-review.md; git diff origin/main...870083c docs-only; no product/ or contracts/"
+    }
+  ]
+}
