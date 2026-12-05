@@ -1,0 +1,98 @@
+{
+  "schema": "yx-color-workbench.grade-state.v3",
+  "revision": 0,
+  "input": {
+    "profile": "rec709_sdr",
+    "black": 0.0,
+    "white": 1.0,
+    "gamma": 1.0,
+    "gain": 1.0
+  },
+  "primary": {
+    "exposure_ev": 0.35,
+    "wb_temp_offset": 0.0,
+    "contrast": 1.2,
+    "saturation": 0.65
+  },
+  "curve": {
+    "master": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.25,
+        0.18
+      ],
+      [
+        0.75,
+        0.82
+      ],
+      [
+        1.0,
+        1.0
+      ]
+    ],
+    "r": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0
+      ]
+    ],
+    "g": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0
+      ]
+    ],
+    "b": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        1.0
+      ]
+    ]
+  },
+  "cdl": {
+    "slope": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "power": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "saturation": 1.0
+  },
+  "lut": {
+    "enabled": false,
+    "intensity": 0.0,
+    "name": "",
+    "sha256": "",
+    "size": 0
+  },
+  "output": {
+    "black": 0.0,
+    "white": 1.0,
+    "softclip": 0.0
+  },
+  "secondaries": []
+}
