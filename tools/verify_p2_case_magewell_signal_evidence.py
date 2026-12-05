@@ -1,26 +1,102 @@
-"""Verify the sanitized P2 case-machine Magewell signal summary."""
+"""Verify the sanitized P2 case-machine Magewell signal summary.
+
+The verifier is an allowlist, not a denylist: any field outside the published
+schema fails, so an accidental serial number, PnP instance id, frame hash, or
+future experimental field cannot slip into a committed summary.
+"""
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 TASK_ID = "P2-CASE-MAGEWELL-SIGNAL-01"
 EXPECTED_SCHEMA = "yx-cwb.p2-case-magewell-signal.v0"
+EXPECTED_PRIVATE_PREFIX = "review/runtime-private/p2-case-magewell-signal-"
+
+ALLOWED_TOP = {
+    "schema",
+    "task_id",
+    "run_id",
+    "captured_at_utc",
+    "host_role",
+    "device",
+    "stream",
+    "private_raw_evidence_ref",
+    "obs_started",
+    "camera_model_confirmed",
+    "picture_profile_confirmed",
+    "hdmi_infoframe_confirmed",
+    "sony_magewell_obs_chain",
+    "p2_gate",
+    "isolation_pass",
+}
+ALLOWED_DEVICE = {
+    "status",
+    "class",
+    "friendly_name",
+    "usb_vid",
+    "usb_pid",
+    "driver_provider",
+    "driver_version",
+    "usb_parent_present",
+}
+ALLOWED_STREAM = {
+    "device_api",
+    "pixel_format",
+    "width",
+    "height",
+    "fps_requested_num",
+    "fps_requested_den",
+    "fps_reported",
+    "range",
+    "bit_depth",
+    "color_metadata_verbatim",
+    "color_interpretation_confirmed",
+    "frames_read",
+    "frame_bytes",
+    "ydif",
+    "udif",
+    "vdif",
+    "changing_frames",
+}
+
+
+def _require_mapping(value: object, where: str) -> dict:
+    if not isinstance(value, dict):
+        raise AssertionError(f"{where} must be an object")
+    return value
+
+
+def _reject_unknown_fields(mapping: dict, allowed: set[str], where: str) -> None:
+    unknown = sorted(set(mapping) - allowed)
+    if unknown:
+        raise AssertionError(f"unexpected fields in {where}: {unknown}")
 
 
 def verify_summary(summary: dict) -> None:
+    summary = _require_mapping(summary, "summary")
+    _reject_unknown_fields(summary, ALLOWED_TOP, "summary")
     assert summary["schema"] == EXPECTED_SCHEMA
     assert summary["task_id"] == TASK_ID
-    device = summary["device"]
+    assert summary["host_role"] == "case_machine"
+    assert re.fullmatch(r"[A-Za-z0-9]+", summary["run_id"])
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", summary["captured_at_utc"])
+    assert summary["private_raw_evidence_ref"] == EXPECTED_PRIVATE_PREFIX + summary["run_id"]
+
+    device = _require_mapping(summary["device"], "device")
+    _reject_unknown_fields(device, ALLOWED_DEVICE, "device")
     assert device["status"] == "OK"
     assert device["class"] == "Camera"
     assert device["friendly_name"] == "USB Capture HDMI 4K Pro"
     assert device["usb_vid"] == "2935" and device["usb_pid"] == "0015"
     assert device["usb_parent_present"] is True
-    stream = summary["stream"]
+
+    stream = _require_mapping(summary["stream"], "stream")
+    _reject_unknown_fields(stream, ALLOWED_STREAM, "stream")
     assert stream["device_api"] == "directshow"
     assert stream["pixel_format"] == "nv12"
     assert (stream["width"], stream["height"]) == (3840, 2160)
@@ -33,7 +109,9 @@ def verify_summary(summary: dict) -> None:
     assert stream["frames_read"] == 2
     assert stream["frame_bytes"] == 12_441_600
     assert stream["changing_frames"] is True
+    assert all(isinstance(stream[key], (int, float)) for key in ("ydif", "udif", "vdif"))
     assert any(stream[key] > 0 for key in ("ydif", "udif", "vdif"))
+
     assert summary["obs_started"] is False
     assert summary["camera_model_confirmed"] is False
     assert summary["picture_profile_confirmed"] is False
@@ -41,9 +119,6 @@ def verify_summary(summary: dict) -> None:
     assert summary["sony_magewell_obs_chain"] == "not_run"
     assert summary["p2_gate"] is False
     assert summary["isolation_pass"] is False
-    assert summary["private_raw_evidence_ref"].startswith(
-        "review/runtime-private/p2-case-magewell-signal-"
-    )
 
 
 def main() -> int:
