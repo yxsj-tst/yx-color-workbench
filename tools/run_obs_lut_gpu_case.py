@@ -226,7 +226,7 @@ def ws_request(ws, request_type: str, request_id: str, data: dict | None = None,
     raise TimeoutError(f"no response for {request_type}")
 
 
-def run_case(host: Path, *, keep: bool = False) -> dict:
+def run_case(host: Path, *, keep: bool = False, ui_push: bool = False) -> dict:
     obs_exe = host / "bin" / "64bit" / "obs64.exe"
     if not obs_exe.is_file():
         return {"status": "not_run", "reason": "obs_exe_missing", "obs_exe": str(obs_exe)}
@@ -312,12 +312,30 @@ def run_case(host: Path, *, keep: bool = False) -> dict:
             ws.recv()  # hello
             ws_identify(ws)
             try:
-                pushed = push_lut_to_obs(
-                    cube_path,
-                    source_name="YX LUT Source",
-                    filter_name="YX Grade LUT",
-                )
+                if ui_push:
+                    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+                    from yx_cwb_s2.grade_state import validate_grade_state
+                    from yx_cwb_ui.app import create_app
+                    from yx_cwb_ui.grade_preview import GradeImagePreview
+
+                    _app = create_app(["obs-lut-ui-push"])
+                    preview = GradeImagePreview()
+                    preview.load_image(image_path)
+                    preview.set_grade_state(validate_grade_state(state))
+                    pushed = preview.push_to_obs(
+                        host="127.0.0.1",
+                        port=4455,
+                        source="YX LUT Source",
+                        filter="YX Grade LUT",
+                    )
+                else:
+                    pushed = push_lut_to_obs(
+                        cube_path,
+                        source_name="YX LUT Source",
+                        filter_name="YX Grade LUT",
+                    )
                 summary["push"] = pushed
+                summary["push_mode"] = "ui" if ui_push else "client"
             except Exception as error:
                 summary.update({"status": "fail", "reason": f"push_failed: {error}"})
                 return summary
@@ -379,8 +397,9 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", type=Path, default=DEFAULT_HOST)
     parser.add_argument("--keep", action="store_true")
+    parser.add_argument("--ui-push", action="store_true")
     args = parser.parse_args()
-    summary = run_case(args.host, keep=args.keep)
+    summary = run_case(args.host, keep=args.keep, ui_push=args.ui_push)
     print(json.dumps(summary, indent=2))
     return 0 if summary["status"] == "pass" else (3 if summary["status"] == "not_run" else 1)
 
