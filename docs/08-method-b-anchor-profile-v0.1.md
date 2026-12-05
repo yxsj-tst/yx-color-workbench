@@ -64,7 +64,24 @@ v0.1 采用零黑位 BT.1886 inverse EOTF：
 E' = (L / 100)^(1/2.4)
 ```
 
-色彩体积压缩后通道已在 `[0,1]`。量化、legal/full range 打包、抖动和 Y′CbCr 输出不在 v0.1 中，后续单独定义，避免把浮点外观和传输码值混为一层。
+色彩体积压缩后通道已在 `[0,1]`。v0.1 主 profile 止于浮点 `sdr_signal`。
+
+### 后续独立阶段：8-bit limited RGB（v0.1）
+
+在 `sdr_signal` 之后，项目另建 **合成 CPU reference** `sdr-output-quant-limited/v0.1`，把 full-range normalized inverse-BT.1886 RGB 打成 studio/legal **8-bit RGB 码值**（不是 Y′CbCr，不是平台编码器）：
+
+```text
+code = round(16 + signal × 219)   # 逐通道，再夹到 [16,235]
+signal' = (code - 16) / 219       # 往返 unpack，用于对照
+```
+
+`signal` 超出 `[0,1]` 或舍入后越界时 **clip + `clipped_flag`**（与现有 full-range `quantize` 连续性一致，不 silently 丢弃）。固定向量与 Method B anchor 6 点串联见 `tests/reference/sdr-output-quant-limited-v0.1.json`；验证：
+
+```powershell
+python -B tools/verify_sdr_output_quant_limited.py
+```
+
+该阶段只证明码值打包自洽；**不**关闭 P2 Gate、**不**代表 OBS/采集卡 limited 链路已测、**不**含抖动或 Y′CbCr。
 
 ## 验证范围
 

@@ -21,7 +21,8 @@
 - BT.2446-1 Method B 的整体阶段顺序已核对，但报告未给该方法示例曲线的完整参数方程，因此项目候选必须继续明确标注原创 tone curve 与版本，不能声称是 ITU 唯一实现。
 - 已建立明确标为项目自有的 `yx-method-b-anchor-profile-v0.1`：以双段 Hermite 命中 knee/reference-white/peak 锚点，以 BT.709 linear neutral-axis boundary desaturation 作色域基线，接零黑位 inverse BT.1886；6/6 合成向量通过，曲线 10,001 点单调性、3 个锚点和 2 个一阶连续接缝通过。它是比较基线，不把缺失的 ITU 参数伪装成规范值。
 - 官方资料研究确认 BT.2446-1 未给出可唯一复建的 Method B forward 高光方程，BT.2407 也未指定唯一最佳 gamut mapping。当前已有 `gamut-hard/v0` 与保持 tone curve 不变的 Annex 5、`beta=0.2` `gamut-soft-a5/v0`；后者 13/13 固定向量、4 组 Bézier 接缝、12 个 effective-gamut 亮度平面和 2,000 个固定种子随机输入通过。详见 [Method B 亮度与色域研究](07-method-b-tone-and-gamut-research.md)及 [`gamut-soft-a5/v0` 对照](09-method-b-gamut-soft-a5-v0.md)。
-- 尚未完成 hard/soft 候选的授权素材外观审定，也未覆盖量化、GPU、连续帧稳定性或真实相机采集链。
+- **SDR limited 8-bit RGB 打包 reference（`P2-REF-SDR-QUANT-LIMITED-01`）**：在 Method B anchor 浮点 `sdr_signal` 之后，合成 CPU 阶段 `sdr-output-quant-limited/v0.1` 用 `code=round(16+signal×219)` 夹 `[16,235]`（studio/legal RGB，非 Y′CbCr）；超范围 clip+`clipped_flag`；unpack 往返码值误差 ≤1。14/14 固定向量 + 220 个边界码通过 `tools/verify_sdr_output_quant_limited.py`。这是传输码值 reference，**不**关闭 P2 Gate、**不**证明平台编码或 OBS limited 输出链路。
+- 尚未完成 hard/soft 候选的授权素材外观审定，也未覆盖 GPU、连续帧稳定性或真实相机采集链（量化 reference 已覆盖 CPU limited RGB 打包，不含抖动/Y′CbCr）。
 - 已生成 3 类、每类 A/B 两张的项目原创合成审定图，并建立盲测 key、评分表和 4 个原始输入素材槽位。用户自述为本人 OBS 录像的 SDR 人物/舞台参考已仅在 Git 忽略目录导入；合成图和已处理 SDR 参考均不能单独关闭 HLG hard/soft 外观 Gate。
 - 彩色 `HLG>1` 在 tone map 到 100 cd/m² 后可能仍带色度，而 `gamut-hard/v0` 的目标峰值 effective gamut 只剩白点。当前审定套件将彩色输入限制为 `[0,1]`、只保留中性 super-white；彩色 super-white 行为仍是独立待定契约。
 - 已盘点 7 段用户在 OBS 中录制的本机素材，其中四段可覆盖单人肤色/暗部、多人舞台、不同服装、LED 与强蓝光现场条件；但所有文件均是 8-bit limited BT.709 OBS 输出，只能作为 SDR 现场场景样本，不能重新解释为 HLG 输入或用于关闭 hard/soft HLG 映射 Gate。
