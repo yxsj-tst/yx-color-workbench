@@ -12,9 +12,9 @@
 - AC-02：OBS 33 producer + UI live 均 pass；同上 claims 约束。
 - AC-03：双端编排摘要诚实记录两版本结果；任一侧 fail 则总 status 不为 pass。
 - AC-04：无 `contracts/`；产品单测绿；stand-in crossproc 回归仍 pass。
-- 分支/Issue/PR：`codex/p7-ui-s8-dual-obs-e2e`
+- 分支/Issue/PR：`codex/p7-ui-s8-dual-obs-e2e` · https://github.com/yxsj-tst/yx-color-workbench/pull/37
 - 作者测试与原始输出：见 `P7-UI-S8-verification.txt`；双端摘要 `P7-UI-S8-dual-e2e-summary.json`（30/33 均 pass；isolation_pass=false）
-- 独立review：待办
+- 独立review：reviewed（P7-UI-S8-independent-review.md；evidence P7-UI-S8-review.json；cursor-review.p7-ui-s8-dual-obs-e2e.r37；open_findings=0；tip `e12be8b`）。
 - QA记录/版本/结论：待办
 - 合并/发布授权：未授权
 - 未验证项与交接：F01–F05；客户安装；签名。
