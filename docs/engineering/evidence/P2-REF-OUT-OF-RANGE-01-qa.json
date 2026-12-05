@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-OUT-OF-RANGE-01",
+  "role": "qa",
+  "implementation_context": "cursor-author.p2-ref-out-of-range-01",
+  "context": "cursor-qa.p2-ref-out-of-range-01.q61",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-OUT-OF-RANGE-01-qa.md; out_of_range.py POLICY_ID out-of-range/v0.1 load validate describe VALID_BEHAVIORS six enums REQUIRED_STAGE_KEYS behaviors probes; test_out_of_range.py included in QA unittest 271 OK P2-REF-OUT-OF-RANGE-01-qa-unittest-run.txt"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-OUT-OF-RANGE-01-qa.md; out-of-range-v0.1.json 8 stages 20 probes; verify_out_of_range.py run_probe delegates existing stage APIs only; QA verify 20/20 reject_probes=7 clip_expect_probes=8 max_abs_error=2.22e-15 P2-REF-OUT-OF-RANGE-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-OUT-OF-RANGE-01-qa.md; checks.json verify_out_of_range.py portable; QA evidence UTF-8 no UTF-16 BOM; QA unittest 271 OK P2-REF-OUT-OF-RANGE-01-qa-unittest-run.txt; QA portable CI pass ci_suite=portable passed P2-REF-OUT-OF-RANGE-01-qa-portable-ci-run.txt; README docs/04 docs/05 docs/08 honest not P2 gate not isolation_pass not hardware not F05; no contracts diff origin/main..8d7a92e"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-OUT-OF-RANGE-01-qa.md; JSON synthetic_cpu_out_of_range_registry_not_hardware_not_p2_gate honesty flags; verifier stage_status synthetic_cpu_out_of_range_registry_not_p2_gate_not_hardware P2-REF-OUT-OF-RANGE-01-qa-verify-run.txt; stage-trace out_of_range stage out_of_range_registry path no out_of_range in edges; QA verify_stage_trace.py 16 stages 17 edges 10 paths P2-REF-OUT-OF-RANGE-01-qa-stage-trace-verify-run.txt"
+    }
+  ]
+}
