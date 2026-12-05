@@ -1,0 +1,27 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-CASE-MAGEWELL-SIGNAL-01-MERGED-DOCS",
+  "role": "review",
+  "implementation_context": "dsh-author.p2-case-magewell-signal-01-merged-docs",
+  "context": "dsh-review.p2-case-magewell-signal-01-merged-docs.r1",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-CASE-MAGEWELL-SIGNAL-01-MERGED-DOCS-independent-review.md; HEAD 9e5a02dd; original task card status is merged and contains PR #73, merge commit 07230c3, and review/QA/merge-authorization comment IDs 7446345350/7446345809/7446346776; gh pr view 73 returns state MERGED, mergedAt 2026-12-05T22:07:24Z, mergeCommit 07230c3e96ed2aa9989b33a7b02cefcb491e6f8e; gh api confirms kind review decision pass, kind qa decision pass, kind authorization decision approve-merge, all on PR 73; main CI check-runs on the merge commit all succeeded; Issue #74 is CLOSED"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-CASE-MAGEWELL-SIGNAL-01-MERGED-DOCS-independent-review.md; docs/121 lines 1-42 are content-identical to origin/main (PREFIX_IDENTICAL=True, 42 -> 45 lines) and only a merge section was appended; legacy SHA-256 strings remain unchanged; the appended section still states p2_gate=false and isolation_pass=false; no evidence JSON was modified"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-CASE-MAGEWELL-SIGNAL-01-MERGED-DOCS-independent-review.md; git diff --name-status origin/main...HEAD lists only 4 docs files (docs/121, MERGED-DOCS task card, MERGED-DOCS review package, original task card); no product/contracts/tools/tests/evidence changes; git diff --check exit 0; python -B -m unittest discover -s product/tests -p \"test_*.py\" -> Ran 348 tests, OK, exit 0; python -B tools/ci/run_checks.py --suite portable -> passed, exit 0"
+    }
+  ]
+}
