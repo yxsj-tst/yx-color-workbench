@@ -139,7 +139,7 @@
 - [P7 实现批准包](docs/119-p7-implementation-approval-pack.md)
 - [ADR 0007 预览共享纹理传输（已接受）](docs/adr/0007-preview-shared-texture-transport.md)
 
-P2 当前已有 Y′CbCr→BT.2020 scene-linear RGB 的合成向量验证记录；新增原色转换矩阵与向量只证明矩阵数学和坐标录入，不证明真实输入链路、HLG OOTF 或最终 SDR 映射。验证命令：`python -B tools/verify_working_domain.py`。
+P2 当前已有 Y′CbCr→BT.2020 scene-linear RGB 的合成向量验证记录；新增原色转换矩阵与向量只证明矩阵数学和坐标录入，不证明真实输入链路、HLG OOTF 或最终 SDR 映射。验证命令：`python -B tools/verify_working_domain.py`。并列 **stage trace** 注册表 `stage-trace/v0.1`（`tests/reference/stage-trace-v0.1.json`）只登记已知合成 CPU 阶段与诚实串联/非串联边界，不执行颜色数学、不关闭 P2 Gate；验证：`python -B tools/verify_stage_trace.py`。
 
 ## 原创与证据原则
 
