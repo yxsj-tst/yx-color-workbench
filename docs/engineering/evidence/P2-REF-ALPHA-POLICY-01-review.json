@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-ALPHA-POLICY-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-alpha-policy-01",
+  "context": "cursor-review.p2-ref-alpha-policy-01.r60b",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-ALPHA-POLICY-01-independent-review.md; alpha_policy.py POLICY_ID alpha-policy/v0.1 validate_alpha clip invalid_alpha apply_color_stage_passthrough_alpha premultiply_rgb unpremultiply_rgb zero_alpha describe_alpha_policy; test_alpha_policy.py passthrough clip reject nan inf premultiply round trip fixed vectors"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-ALPHA-POLICY-01-independent-review.md; alpha-policy-v0.1.json 6 vectors 1 invalid_vectors; reviewer verify_alpha_policy.py 6/6 clip_vectors=2 zero_alpha_vectors=1 invalid_alpha_rejections=1 max_abs_error=1.11e-16 P2-REF-ALPHA-POLICY-01-independent-review-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-ALPHA-POLICY-01-independent-review.md; checks.json verify_alpha_policy.py portable; reviewer unittest 265 OK P2-REF-ALPHA-POLICY-01-independent-review-unittest-run.txt; README docs/04 docs/05 docs/08 honest not P2 gate not isolation_pass not OBS premul delivery; no contracts diff origin/main..9245f61; author-portable-ci-run.txt UTF-8 no FF FE; reviewer portable CI pass ci_suite=portable passed P2-REF-ALPHA-POLICY-01-independent-review-portable-ci-run.txt"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-ALPHA-POLICY-01-independent-review.md; JSON synthetic_cpu_alpha_policy_not_display_compositing_not_hardware honesty display_compositing false; verifier stage_status synthetic_cpu_alpha_policy_passthrough_not_compositing_not_p2_gate_not_hardware; stage-trace alpha_policy stage alpha_orthogonal path merge tip reference_white edges; reviewer verify_stage_trace.py 15 stages 17 edges P2-REF-ALPHA-POLICY-01-independent-review-stage-trace-verify-run.txt"
+    }
+  ]
+}

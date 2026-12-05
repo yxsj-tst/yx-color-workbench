@@ -1,0 +1,81 @@
+{
+  "schema": "yx-color-workbench.alpha-policy.v0.1",
+  "policy": "alpha-policy/v0.1",
+  "status": "synthetic_cpu_alpha_policy_not_display_compositing_not_hardware",
+  "default_mode": "straight",
+  "color_stage_alpha_behavior": "orthogonal_passthrough_unless_stage_documents_otherwise",
+  "honesty": {
+    "p2_gate": false,
+    "isolation_pass": false,
+    "hardware_chain": false,
+    "display_compositing": false,
+    "method_b_profile_alpha": "out_of_scope_see_docs_08",
+    "note": "Project-owned alpha rules for CPU reference RGB stages; does not define OBS preview compositing or premultiplied delivery."
+  },
+  "rules": {
+    "color_math": "RGB channels only; alpha orthogonal pass-through after each RGB-only stage unless a stage policy documents otherwise",
+    "valid_alpha": "finite float in [0,1]; reject NaN/Inf and <0 as invalid_alpha; >1 clip with clipped_flag (project INFERENCE)",
+    "modes": {
+      "straight": "default unassociated alpha for CPU reference",
+      "premultiplied": "rgb_premul = rgb * alpha componentwise",
+      "unpremultiply": "if alpha==0 keep rgb 0 with zero_alpha flag; if alpha>0 divide rgb_premul by alpha"
+    },
+    "not_in_scope": "display compositing, over blending, or platform premultiplied texture delivery"
+  },
+  "tolerance_max_abs": 1e-12,
+  "vectors": [
+    {
+      "id": "straight_passthrough_identity",
+      "kind": "color_stage_passthrough",
+      "rgb_out": [0.18, 0.42, 0.75],
+      "alpha_in": 0.5,
+      "alpha_out": 0.5,
+      "alpha_clipped_flag": false
+    },
+    {
+      "id": "clip_alpha_gt1",
+      "kind": "validate_alpha",
+      "alpha_in": 1.25,
+      "alpha_out": 1.0,
+      "clipped_flag": true
+    },
+    {
+      "id": "clip_passthrough_gt1",
+      "kind": "color_stage_passthrough",
+      "rgb_out": [1.0, 0.5, 0.25],
+      "alpha_in": 1.25,
+      "alpha_out": 1.0,
+      "alpha_clipped_flag": true
+    },
+    {
+      "id": "premultiply_mid_gray_half",
+      "kind": "premultiply",
+      "rgb_in": [0.5, 0.5, 0.5],
+      "alpha_in": 0.5,
+      "rgb_premul": [0.25, 0.25, 0.25],
+      "alpha_clipped_flag": false
+    },
+    {
+      "id": "unpremultiply_round_trip",
+      "kind": "round_trip_premultiply",
+      "rgb_in": [0.4, 0.6, 0.8],
+      "alpha_in": 0.75
+    },
+    {
+      "id": "unpremultiply_zero_alpha",
+      "kind": "unpremultiply",
+      "rgb_premul_in": [0.1, 0.2, 0.3],
+      "alpha_in": 0.0,
+      "rgb": [0.0, 0.0, 0.0],
+      "zero_alpha": true
+    }
+  ],
+  "invalid_vectors": [
+    {
+      "id": "reject_negative_alpha",
+      "kind": "validate_alpha",
+      "alpha": -0.01,
+      "expected_error": "invalid_alpha"
+    }
+  ]
+}

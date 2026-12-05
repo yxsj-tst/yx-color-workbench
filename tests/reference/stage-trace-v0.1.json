@@ -62,6 +62,17 @@
       "note": "Matrix convention and spaces cite working-domain-vectors; no clamp at this stage."
     },
     {
+      "id": "alpha_policy",
+      "policy": "alpha-policy/v0.1",
+      "role": "other",
+      "in_domain": "normalized_alpha_float_straight_or_premultiplied_helpers",
+      "out_domain": "normalized_alpha_float_passthrough_or_mode_converted_rgb",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_alpha_policy.py",
+      "json": "tests/reference/alpha-policy-v0.1.json",
+      "note": "Orthogonal alpha channel; RGB color stages pass alpha through unless explicitly documented otherwise; not display compositing."
+    },
+    {
       "id": "hlg_display_eotf",
       "policy": "hlg-display-eotf/v1",
       "role": "transfer",
@@ -204,6 +215,12 @@
       "status": "blocked_no_hardware",
       "stage_ids": ["camera_hdmi_obs_chain"],
       "note": "Requires field evidence; not closed by synthetic CPU references."
+    },
+    {
+      "id": "alpha_orthogonal",
+      "status": "active_synthetic",
+      "stage_ids": ["alpha_policy"],
+      "note": "Alpha policy is orthogonal to RGB color-math paths; not an edge in the color chain."
     }
   ],
   "parallel_outputs": [

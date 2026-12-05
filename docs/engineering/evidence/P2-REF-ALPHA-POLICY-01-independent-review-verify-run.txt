@@ -1,0 +1,8 @@
+alpha_policy_vectors: count=6, passed=6, failed=0
+clip_vectors=2
+zero_alpha_vectors=1
+invalid_alpha_rejections=1
+max_abs_error=1.1102230246251565e-16
+stage_status=synthetic_cpu_alpha_policy_passthrough_not_compositing_not_p2_gate_not_hardware
+policy=alpha-policy/v0.1
+default_mode=straight

@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-ALPHA-POLICY-01",
+  "role": "qa",
+  "implementation_context": "cursor-author.p2-ref-alpha-policy-01",
+  "context": "cursor-qa.p2-ref-alpha-policy-01.q60",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-ALPHA-POLICY-01-qa.md; alpha_policy.py POLICY_ID alpha-policy/v0.1 validate_alpha clip invalid_alpha apply_color_stage_passthrough_alpha premultiply_rgb unpremultiply_rgb zero_alpha describe_alpha_policy display_compositing false; test_alpha_policy.py via 265 OK unittest"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-ALPHA-POLICY-01-qa.md; alpha-policy-v0.1.json 6 vectors 1 invalid_vectors; QA verify_alpha_policy.py 6/6 clip_vectors=2 zero_alpha_vectors=1 invalid_alpha_rejections=1 max_abs_error=1.11e-16 P2-REF-ALPHA-POLICY-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-ALPHA-POLICY-01-qa.md; checks.json verify_alpha_policy.py portable; QA unittest 265 OK P2-REF-ALPHA-POLICY-01-qa-unittest-run.txt; portable CI pass P2-REF-ALPHA-POLICY-01-qa-portable-ci-run.txt ci_suite=portable passed OBS_runtime_device_delivery=not_run UTF-8 no FF FE; README docs/04 docs/05 docs/08 honest not P2 gate not isolation_pass not OBS premul delivery; no contracts in origin/main..b9e18e0 diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-ALPHA-POLICY-01-qa.md; JSON synthetic_cpu_alpha_policy_not_display_compositing_not_hardware honesty display_compositing false; QA verifier stage_status synthetic_cpu_alpha_policy_passthrough_not_compositing_not_p2_gate_not_hardware P2-REF-ALPHA-POLICY-01-qa-verify-run.txt; stage-trace alpha_policy stage alpha_orthogonal path; QA verify_stage_trace.py 15 stages 17 edges P2-REF-ALPHA-POLICY-01-qa-stage-trace-verify-run.txt"
+    }
+  ]
+}
