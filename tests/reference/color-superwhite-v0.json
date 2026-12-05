@@ -1,0 +1,260 @@
+{
+  "schema": "yx-color-workbench.color-superwhite.v0",
+  "status": "project_owned_not_normative_itu_not_appearance_gate",
+  "inherits_method_b_anchor": "method-b-anchor-profile-v0.1",
+  "policy": "color-superwhite/v0",
+  "hlg_display": {
+    "peak_cd_m2": 291.0,
+    "black_lift_beta": 0.0,
+    "gamma": 1.03
+  },
+  "sdr_display": {
+    "primaries": "BT.709-D65",
+    "peak_cd_m2": 100.0,
+    "black_cd_m2": 0.0,
+    "eotf": "BT.1886_gamma_2.4_zero_black"
+  },
+  "tone_curve": {
+    "type": "two_segment_cubic_hermite_anchor_proxy",
+    "knee": [
+      55.0,
+      55.0
+    ],
+    "reference_white": [
+      74.09229312124313,
+      69.62998201252866
+    ],
+    "nominal_peak": [
+      291.00000807316985,
+      100.0
+    ],
+    "slopes": {
+      "knee": 1.0,
+      "reference_white": 0.23676547429416755,
+      "nominal_peak": 0.0
+    }
+  },
+  "gamut_map": {
+    "type": "BT.709_linear_neutral_axis_boundary_desaturation",
+    "numeric_boundary_epsilon": 1e-12
+  },
+  "tolerance_max_abs": 1e-10,
+  "luminance_preserve_max_abs": 1e-05,
+  "invalid_hlg_vectors": [
+    {
+      "id": "negative_channel",
+      "hlg_rgb": [
+        -0.1,
+        0.5,
+        0.5
+      ],
+      "expected_error": "invalid_hlg_signal"
+    }
+  ],
+  "vectors": [
+    {
+      "id": "neutral_superwhite_110",
+      "hlg_rgb": [
+        1.1,
+        1.1,
+        1.1
+      ],
+      "chroma_reduced": false,
+      "policy_path": "neutral_or_in_range_gamut_hard_v0",
+      "display_rgb_cd_m2": [
+        512.2235524252704,
+        512.2235524252704,
+        512.2235524252704
+      ],
+      "display_luma_cd_m2": 512.2235524252704,
+      "mapped_luma_cd_m2": 100.0,
+      "mapped_y_linear": 1.0,
+      "raw_bt709_linear": [
+        1.000000000000001,
+        0.9999999999999996,
+        1.0000000000000002
+      ],
+      "gamut_scale": 1.0,
+      "mapped_bt709_linear": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "sdr_signal": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "saturated_red_superwhite",
+      "hlg_rgb": [
+        1.1,
+        0.0,
+        0.0
+      ],
+      "chroma_reduced": true,
+      "policy_path": "colored_superwhite_mapped_y_desaturation",
+      "display_rgb_cd_m2": [
+        492.08864750015556,
+        0.0,
+        0.0
+      ],
+      "display_luma_cd_m2": 129.27179202662853,
+      "mapped_luma_cd_m2": 81.78924307759775,
+      "mapped_y_linear": 0.8178924307759775,
+      "raw_bt709_linear": [
+        5.169782740555455,
+        -0.38777620155249937,
+        -0.05651069653551051
+      ],
+      "gamut_scale": 0.041845624834521714,
+      "mapped_bt709_linear": [
+        1.0,
+        0.7674404735128092,
+        0.7813024855563685
+      ],
+      "sdr_signal": [
+        1.0,
+        0.8955749924911222,
+        0.902280010246191
+      ]
+    },
+    {
+      "id": "saturated_blue_superwhite",
+      "hlg_rgb": [
+        1.1,
+        0.0,
+        1.0
+      ],
+      "chroma_reduced": true,
+      "policy_path": "colored_superwhite_mapped_y_desaturation",
+      "display_rgb_cd_m2": [
+        493.90107845046055,
+        0.0,
+        285.25013280742786
+      ],
+      "display_luma_cd_m2": 146.663740520266,
+      "mapped_luma_cd_m2": 85.16218763007771,
+      "mapped_y_linear": 0.8516218763007771,
+      "raw_bt709_linear": [
+        4.641458132100315,
+        -0.37102782022822056,
+        1.8009438902986425
+      ],
+      "gamut_scale": 0.039151592228334864,
+      "mapped_bt709_linear": [
+        1.0,
+        0.8037531939441764,
+        0.8887893446862032
+      ],
+      "sdr_signal": [
+        1.0,
+        0.9129937332252742,
+        0.9520640863949315
+      ]
+    },
+    {
+      "id": "in_range_color_unchanged",
+      "hlg_rgb": [
+        0.5,
+        0.75,
+        1.0
+      ],
+      "chroma_reduced": true,
+      "policy_path": "neutral_or_in_range_gamut_hard_v0",
+      "display_rgb_cd_m2": [
+        23.291785562019875,
+        74.05741367147803,
+        279.5014342725556
+      ],
+      "display_luma_cd_m2": 72.90445546435183,
+      "mapped_luma_cd_m2": 69.2891117833935,
+      "mapped_y_linear": 0.692891117833935,
+      "raw_bt709_linear": [
+        -0.2395510265211986,
+        0.7476394987376118,
+        2.896993349182582
+      ],
+      "gamut_scale": 0.13931364890917555,
+      "mapped_bt709_linear": [
+        0.5630365580551543,
+        0.7005656722975248,
+        1.0
+      ],
+      "sdr_signal": [
+        0.7871489390142213,
+        0.862191404271559,
+        1.0
+      ]
+    },
+    {
+      "id": "black",
+      "hlg_rgb": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "chroma_reduced": false,
+      "policy_path": "neutral_or_in_range_gamut_hard_v0",
+      "display_rgb_cd_m2": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "display_luma_cd_m2": 0.0,
+      "mapped_luma_cd_m2": 0.0,
+      "mapped_y_linear": 0.0,
+      "raw_bt709_linear": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gamut_scale": 1.0,
+      "mapped_bt709_linear": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sdr_signal": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "nominal_peak_white",
+      "hlg_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "chroma_reduced": false,
+      "policy_path": "neutral_or_in_range_gamut_hard_v0",
+      "display_rgb_cd_m2": [
+        291.00000807316985,
+        291.00000807316985,
+        291.00000807316985
+      ],
+      "display_luma_cd_m2": 291.0000080731698,
+      "mapped_luma_cd_m2": 100.0,
+      "mapped_y_linear": 1.0,
+      "raw_bt709_linear": [
+        1.0000000000000013,
+        0.9999999999999993,
+        1.0000000000000007
+      ],
+      "gamut_scale": 1.0,
+      "mapped_bt709_linear": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "sdr_signal": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  ]
+}
