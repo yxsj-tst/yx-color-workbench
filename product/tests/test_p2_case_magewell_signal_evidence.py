@@ -2,8 +2,10 @@
 
 These tests pin the fail-closed contract that the first independent review and
 QA rejected: non-zero command exits are failures, the statistics parser accepts
-exactly one sample per muxed frame, the generation step runs the verifier before
-publishing, and the verifier rejects any field outside the published schema.
+exactly one sample per muxed frame, the six-frame window tolerates the repeated
+source frames the alpha 6400 produces at 59.94, the generation step runs the
+verifier before publishing, and the verifier rejects any field outside the
+published schema.
 """
 from __future__ import annotations
 
@@ -75,14 +77,22 @@ def _frame_line(index: int, size: int = 12_441_600) -> str:
     return f"0,          0,          0,        1, {size}, privatehash{index}\n"
 
 
-def _raw_probe(ydif: float = 3.2) -> str:
+def _duplicate_pairs(ydif: float = 3.2) -> tuple[tuple[float, float, float], ...]:
+    # Observed cadence: live source frame, exact repeat, live, repeat, live.
     return (
-        _stream_line()
-        + _stats_block()
-        + _stats_block(ydif, 0.72, 0.71)
-        + _frame_line(0)
-        + _frame_line(1)
+        (ydif, 0.72, 0.71),
+        (0.0, 0.0, 0.0),
+        (ydif, 0.72, 0.71),
+        (0.0, 0.0, 0.0),
+        (ydif, 0.72, 0.71),
     )
+
+
+def _raw_probe(ydif: float = 3.2, diffs=None) -> str:
+    deltas = _duplicate_pairs(ydif) if diffs is None else diffs
+    blocks = [_stats_block()] + [_stats_block(*delta) for delta in deltas]
+    frames = "".join(_frame_line(index) for index in range(len(deltas) + 1))
+    return _stream_line() + "".join(blocks) + frames
 
 
 def _summary() -> dict:
@@ -98,9 +108,18 @@ class P2CaseMagewellSignalEvidenceTests(unittest.TestCase):
     def test_parser_extracts_active_limited_4k_signal(self):
         stream = parse_ffmpeg_probe(_raw_probe())
         self.assertTrue(stream["changing_frames"])
+        self.assertEqual(stream["frames_read"], 6)
+        self.assertEqual(stream["identical_consecutive_pairs"], 2)
         self.assertEqual(stream["frame_bytes"], 12_441_600)
         self.assertEqual(stream["range"], "tv_limited")
         self.assertEqual(stream["ydif"], 3.2)
+
+    def test_parser_marks_static_window(self):
+        stream = parse_ffmpeg_probe(
+            _raw_probe(diffs=((0.0, 0.0, 0.0),) * 5)
+        )
+        self.assertFalse(stream["changing_frames"])
+        self.assertEqual(stream["identical_consecutive_pairs"], 5)
 
     def test_parser_rejects_extra_filter_sample(self):
         # An extra sample can belong to a frame the muxer never wrote; using it
@@ -109,8 +128,8 @@ class P2CaseMagewellSignalEvidenceTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             parse_ffmpeg_probe(raw)
 
-    def test_parser_rejects_missing_sample(self):
-        raw = _stream_line() + _stats_block() + _frame_line(0) + _frame_line(1)
+    def test_parser_rejects_missing_frame(self):
+        raw = _raw_probe(diffs=_duplicate_pairs()[:4])
         with self.assertRaises(RuntimeError):
             parse_ffmpeg_probe(raw)
 
@@ -118,9 +137,8 @@ class P2CaseMagewellSignalEvidenceTests(unittest.TestCase):
         raw = (
             _stream_line()
             + _stats_block(1.0)
-            + _stats_block(1.0)
-            + _frame_line(0)
-            + _frame_line(1)
+            + "".join(_stats_block(*delta) for delta in _duplicate_pairs())
+            + "".join(_frame_line(index) for index in range(6))
         )
         with self.assertRaises(RuntimeError):
             parse_ffmpeg_probe(raw)
@@ -129,15 +147,32 @@ class P2CaseMagewellSignalEvidenceTests(unittest.TestCase):
         raw = (
             _stream_line()
             + _stats_block()
-            + _stats_block(3.2, 0.72, 0.71)
-            + _frame_line(0, 12_441_600)
-            + _frame_line(1, 12_441_601)
+            + "".join(_stats_block(*delta) for delta in _duplicate_pairs())
+            + "".join(
+                _frame_line(index, 12_441_600 if index == 0 else 12_441_601)
+                for index in range(6)
+            )
         )
         with self.assertRaises(RuntimeError):
             parse_ffmpeg_probe(raw)
 
     def test_verifier_accepts_honest_summary(self):
         verify_summary(_summary())
+
+    def test_verifier_accepts_legacy_v0_shape(self):
+        summary = _summary()
+        summary["schema"] = "yx-cwb.p2-case-magewell-signal.v0"
+        summary["stream"]["frames_read"] = 2
+        del summary["stream"]["identical_consecutive_pairs"]
+        self.assertEqual(
+            verify_summary(summary), "yx-cwb.p2-case-magewell-signal.v0"
+        )
+
+    def test_verifier_rejects_wrong_schema(self):
+        summary = _summary()
+        summary["schema"] = "yx-cwb.p2-case-magewell-signal.v9"
+        with self.assertRaises(AssertionError):
+            verify_summary(summary)
 
     def test_verifier_rejects_claimed_camera_profile(self):
         summary = _summary()
@@ -151,6 +186,13 @@ class P2CaseMagewellSignalEvidenceTests(unittest.TestCase):
         summary["stream"]["udif"] = 0.0
         summary["stream"]["vdif"] = 0.0
         summary["stream"]["changing_frames"] = False
+        summary["stream"]["identical_consecutive_pairs"] = 5
+        with self.assertRaises(AssertionError):
+            verify_summary(summary)
+
+    def test_verifier_rejects_inconsistent_duplicate_count(self):
+        summary = _summary()
+        summary["stream"]["identical_consecutive_pairs"] = 5
         with self.assertRaises(AssertionError):
             verify_summary(summary)
 

@@ -1,4 +1,13 @@
-"""Verify the sanitized P2 case-machine Magewell signal summary.
+"""Verify the sanitized P2 case-machine Magewell signal summaries.
+
+Schema history:
+- v0: legacy two-frame summary (2026-12-05 first run).  Kept for provenance
+  only; the reported delta came from a frame the muxer never wrote, so it is
+  superseded by v1 and is not accepted as liveness evidence.
+- v1: six-frame window.  The alpha 6400 outputs 4K at 30p while DirectShow can
+  negotiate 59.94, so source frames repeat in pairs and a two-frame test can
+  randomly call a live signal frozen.  v1 requires six frames, one statistics
+  sample per frame, and at least one differing consecutive pair.
 
 The verifier is an allowlist, not a denylist: any field outside the published
 schema fails, so an accidental serial number, PnP instance id, frame hash, or
@@ -14,7 +23,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 TASK_ID = "P2-CASE-MAGEWELL-SIGNAL-01"
-EXPECTED_SCHEMA = "yx-cwb.p2-case-magewell-signal.v0"
+SCHEMA_V0 = "yx-cwb.p2-case-magewell-signal.v0"
+SCHEMA_V1 = "yx-cwb.p2-case-magewell-signal.v1"
 EXPECTED_PRIVATE_PREFIX = "review/runtime-private/p2-case-magewell-signal-"
 
 ALLOWED_TOP = {
@@ -44,7 +54,7 @@ ALLOWED_DEVICE = {
     "driver_version",
     "usb_parent_present",
 }
-ALLOWED_STREAM = {
+STREAM_COMMON = {
     "device_api",
     "pixel_format",
     "width",
@@ -63,6 +73,8 @@ ALLOWED_STREAM = {
     "vdif",
     "changing_frames",
 }
+ALLOWED_STREAM_V0 = STREAM_COMMON
+ALLOWED_STREAM_V1 = STREAM_COMMON | {"identical_consecutive_pairs"}
 
 
 def _require_mapping(value: object, where: str) -> dict:
@@ -77,10 +89,9 @@ def _reject_unknown_fields(mapping: dict, allowed: set[str], where: str) -> None
         raise AssertionError(f"unexpected fields in {where}: {unknown}")
 
 
-def verify_summary(summary: dict) -> None:
+def _verify_common(summary: dict) -> tuple[dict, dict]:
     summary = _require_mapping(summary, "summary")
     _reject_unknown_fields(summary, ALLOWED_TOP, "summary")
-    assert summary["schema"] == EXPECTED_SCHEMA
     assert summary["task_id"] == TASK_ID
     assert summary["host_role"] == "case_machine"
     assert re.fullmatch(r"[A-Za-z0-9]+", summary["run_id"])
@@ -96,7 +107,6 @@ def verify_summary(summary: dict) -> None:
     assert device["usb_parent_present"] is True
 
     stream = _require_mapping(summary["stream"], "stream")
-    _reject_unknown_fields(stream, ALLOWED_STREAM, "stream")
     assert stream["device_api"] == "directshow"
     assert stream["pixel_format"] == "nv12"
     assert (stream["width"], stream["height"]) == (3840, 2160)
@@ -106,7 +116,6 @@ def verify_summary(summary: dict) -> None:
     assert stream["bit_depth"] == 8
     assert stream["color_metadata_verbatim"] == "tv, bt470bg/bt709/unknown"
     assert stream["color_interpretation_confirmed"] is False
-    assert stream["frames_read"] == 2
     assert stream["frame_bytes"] == 12_441_600
     assert stream["changing_frames"] is True
     assert all(isinstance(stream[key], (int, float)) for key in ("ydif", "udif", "vdif"))
@@ -119,30 +128,61 @@ def verify_summary(summary: dict) -> None:
     assert summary["sony_magewell_obs_chain"] == "not_run"
     assert summary["p2_gate"] is False
     assert summary["isolation_pass"] is False
+    return device, stream
+
+
+def verify_summary(summary: dict) -> str:
+    """Validate one summary and return its schema id."""
+    summary = _require_mapping(summary, "summary")
+    schema = summary.get("schema")
+    if schema == SCHEMA_V0:
+        _, stream = _verify_common(summary)
+        _reject_unknown_fields(stream, ALLOWED_STREAM_V0, "stream")
+        # Legacy evidence: two frames, delta attributed to an unwritten frame.
+        assert stream["frames_read"] == 2
+        return SCHEMA_V0
+    if schema == SCHEMA_V1:
+        _, stream = _verify_common(summary)
+        _reject_unknown_fields(stream, ALLOWED_STREAM_V1, "stream")
+        assert stream["frames_read"] == 6
+        assert type(stream["identical_consecutive_pairs"]) is int
+        assert 0 <= stream["identical_consecutive_pairs"] <= stream["frames_read"] - 1
+        assert stream["identical_consecutive_pairs"] < stream["frames_read"] - 1
+        return SCHEMA_V1
+    raise AssertionError(f"unexpected schema: {schema!r}")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "summary",
-        nargs="?",
-        default=str(
-            REPO
-            / "docs/engineering/evidence/P2-CASE-MAGEWELL-SIGNAL-01-author-summary.json"
-        ),
+        "summaries",
+        nargs="*",
+        help="summary JSON paths; defaults to every committed summary for the task",
     )
     args = parser.parse_args()
-    path = Path(args.summary)
-    summary = json.loads(path.read_text(encoding="utf-8"))
-    verify_summary(summary)
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    print(f"p2_case_magewell_signal_evidence: verified summary={path.name}")
-    print(
-        f"stream=3840x2160@{summary['stream']['fps_reported']} nv12 8-bit tv_limited "
-        "color_interpretation_confirmed=false"
-    )
-    print("obs_started=false p2_gate=false isolation_pass=false")
-    print(f"summary_sha256={digest}")
+    if args.summaries:
+        paths = [Path(item) for item in args.summaries]
+    else:
+        paths = sorted(
+            (REPO / "docs/engineering/evidence").glob(
+                f"{TASK_ID}-*-summary.json"
+            )
+        )
+    if not paths:
+        raise SystemExit("no summaries found")
+    for path in paths:
+        summary = json.loads(path.read_text(encoding="utf-8"))
+        schema = verify_summary(summary)
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        print(f"p2_case_magewell_signal_evidence: verified summary={path.name}")
+        print(
+            f"stream=3840x2160@{summary['stream']['fps_reported']} nv12 8-bit "
+            f"tv_limited color_interpretation_confirmed=false schema={schema}"
+        )
+        print("obs_started=false p2_gate=false isolation_pass=false")
+        print(f"summary_sha256={digest}")
+        if schema == SCHEMA_V0:
+            print("legacy_two_frame_summary=true superseded_by=v1")
     return 0
 
 

@@ -29,6 +29,11 @@ EXPECTED_WIDTH = 3840
 EXPECTED_HEIGHT = 2160
 EXPECTED_FPS_NUM = 60000
 EXPECTED_FPS_DEN = 1001
+# The alpha 6400 outputs 4K at 30p while DirectShow can negotiate 59.94; the
+# capture path then repeats source frames in pairs.  A two-frame liveness test
+# would randomly call a live signal frozen, so the probe reads a short window
+# and requires at least one differing consecutive pair.
+FRAMES_READ = 6
 
 
 def _run(command: list[str]) -> str:
@@ -98,8 +103,10 @@ def parse_ffmpeg_probe(raw: str) -> dict:
     frame_sizes = [
         int(value) for value in re.findall(r"^0,\s*\d+,\s*\d+,\s*\d+,\s*(\d+),", raw, re.M)
     ]
-    if len(frame_sizes) != 2:
-        raise RuntimeError(f"expected two output frames, got {len(frame_sizes)}")
+    if len(frame_sizes) != FRAMES_READ:
+        raise RuntimeError(
+            f"expected {FRAMES_READ} output frames, got {len(frame_sizes)}"
+        )
     if len(set(frame_sizes)) != 1:
         raise RuntimeError("output frames differ in byte size")
     stats: dict[str, list[float]] = {}
@@ -107,17 +114,27 @@ def parse_ffmpeg_probe(raw: str) -> dict:
         stats.setdefault(key, []).append(float(value))
     # One signalstats sample per muxed output frame.  Extra samples mean the
     # filter graph consumed frames the muxer never wrote (for example at EOF
-    # flush), so a delta taken from them would not describe the two frames that
-    # were actually read.  Refuse the run instead of picking the largest value.
+    # flush), so a delta taken from them would not describe the frames that were
+    # actually read.  Refuse the run instead of picking the largest value.
     for key in ("YDIF", "UDIF", "VDIF", "YBITDEPTH"):
         samples = stats.get(key, [])
-        if len(samples) != 2:
+        if len(samples) != FRAMES_READ:
             raise RuntimeError(
-                f"expected exactly two {key} samples, got {len(samples)}"
+                f"expected exactly {FRAMES_READ} {key} samples, got {len(samples)}"
             )
     for key in ("YDIF", "UDIF", "VDIF"):
         if stats[key][0] != 0:
             raise RuntimeError(f"first-frame {key} must be zero, got {stats[key][0]}")
+    if len(set(stats["YBITDEPTH"])) != 1:
+        raise RuntimeError("frame bit depth changed inside the captured window")
+    pairs = {
+        key: stats[key][1:] for key in ("YDIF", "UDIF", "VDIF")
+    }
+    identical_pairs = sum(
+        1
+        for index in range(len(pairs["YDIF"]))
+        if all(pairs[key][index] == 0 for key in pairs)
+    )
     color_metadata = stream.group(1)
     return {
         "device_api": "directshow",
@@ -128,17 +145,16 @@ def parse_ffmpeg_probe(raw: str) -> dict:
         "fps_requested_den": EXPECTED_FPS_DEN,
         "fps_reported": float(stream.group(4)),
         "range": "tv_limited" if color_metadata.startswith("tv,") else "unknown",
-        "bit_depth": int(stats["YBITDEPTH"][1]),
+        "bit_depth": int(stats["YBITDEPTH"][-1]),
         "color_metadata_verbatim": color_metadata,
         "color_interpretation_confirmed": False,
         "frames_read": len(frame_sizes),
+        "identical_consecutive_pairs": identical_pairs,
         "frame_bytes": frame_sizes[0],
-        "ydif": stats["YDIF"][1],
-        "udif": stats["UDIF"][1],
-        "vdif": stats["VDIF"][1],
-        "changing_frames": any(
-            stats[key][1] > 0 for key in ("YDIF", "UDIF", "VDIF")
-        ),
+        "ydif": max(pairs["YDIF"]),
+        "udif": max(pairs["UDIF"]),
+        "vdif": max(pairs["VDIF"]),
+        "changing_frames": identical_pairs < len(pairs["YDIF"]),
     }
 
 
@@ -164,13 +180,13 @@ def collect_ffmpeg() -> tuple[dict, str]:
         f"{EXPECTED_FPS_NUM}/{EXPECTED_FPS_DEN}",
         "-i",
         f"video={DEVICE_NAME}",
-        # select bounds the filter graph to the two frames the muxer writes, so
+        # select bounds the filter graph to the frames the muxer writes, so
         # signalstats emits exactly one sample per frame.  Without it ffmpeg can
         # flush an extra frame through the filters that never reaches framemd5.
         "-vf",
-        "select='lte(n,1)',signalstats,metadata=print",
+        f"select='lte(n,{FRAMES_READ - 1})',signalstats,metadata=print",
         "-frames:v",
-        "2",
+        str(FRAMES_READ),
         "-f",
         "framemd5",
         "-",
@@ -181,7 +197,7 @@ def collect_ffmpeg() -> tuple[dict, str]:
 
 def build_summary(run_id: str, device: dict, stream: dict, private_ref: str) -> dict:
     return {
-        "schema": "yx-cwb.p2-case-magewell-signal.v0",
+        "schema": "yx-cwb.p2-case-magewell-signal.v1",
         "task_id": TASK_ID,
         "run_id": run_id,
         "captured_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -235,6 +251,7 @@ def main() -> int:
     )
     print(
         f"changing_frames={str(stream['changing_frames']).lower()} "
+        f"identical_consecutive_pairs={stream['identical_consecutive_pairs']} "
         f"ydif={stream['ydif']} udif={stream['udif']} vdif={stream['vdif']}"
     )
     print("obs_started=false p2_gate=false isolation_pass=false")
