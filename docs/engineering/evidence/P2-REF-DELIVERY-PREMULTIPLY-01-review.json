@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-DELIVERY-PREMULTIPLY-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-delivery-premultiply-01",
+  "context": "cursor-review.p2-ref-delivery-premultiply-01.r68",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-DELIVERY-PREMULTIPLY-01-independent-review.md; delivery_premultiply.py prepare_delivery_rgba_v01 restore_straight_rgba_v01 only alpha-policy helpers; limited_pack_carries_alpha false display_over false; no inline alpha math"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-DELIVERY-PREMULTIPLY-01-independent-review.md; delivery-premultiply-v0.1.json 6 vectors straight premul clip zero-alpha; invalid_vectors bad_mode negative_alpha; reviewer verify_delivery_premultiply.py 6/6 invalid_delivery_rejections=2 max_abs_error=0"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-DELIVERY-PREMULTIPLY-01-independent-review.md; checks.json verify_delivery_premultiply.py portable; author author-*-run.txt UTF-8 no FF FE; reviewer unittest 305 OK portable CI pass stage-trace 23 stages 17 edges 17 paths; README docs/04 docs/05 honest; no contracts in origin/main..0ac72d6 diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-DELIVERY-PREMULTIPLY-01-independent-review.md; JSON status and verifier stage_status synthetic_cpu_delivery_premultiply_not_display_over_not_obs_not_p2_gate; honesty p2_gate display_over obs_texture_delivery false"
+    }
+  ]
+}
