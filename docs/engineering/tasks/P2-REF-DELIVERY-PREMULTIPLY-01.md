@@ -23,5 +23,5 @@
   - 证据：`docs/engineering/evidence/P2-REF-DELIVERY-PREMULTIPLY-01-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU 交付预乘约定；无显示 over；无 OBS；P2 Gate / isolation / F05 未动
 - 独立review：`cursor-review.p2-ref-delivery-premultiply-01.r68`；reviewed tip `0ac72d6`；`P2-REF-DELIVERY-PREMULTIPLY-01-independent-review.md`；evidence `P2-REF-DELIVERY-PREMULTIPLY-01-review.json`；decision=pass，open_findings=0（作者四份 `author-*-run.txt` UTF-8 无 BOM；审查者 portable CI / unittest / verifier / stage-trace 绿；AC-01–04 pass）。
-- QA记录/版本/结论：pending
+- QA记录/版本/结论：独立 QA `cursor-qa.p2-ref-delivery-premultiply-01.q68`；tip `a3a481b`；`P2-REF-DELIVERY-PREMULTIPLY-01-qa.md`；evidence `P2-REF-DELIVERY-PREMULTIPLY-01-qa.json`；decision=pass，`open_findings=0`（四份 `qa-*-run.txt` UTF-8 无 BOM；QA 独立复跑 verifier / portable CI / unittest 305 / stage-trace 绿；AC-01–04 pass；`review.json` SHA256 未变）。
 - 合并/发布授权：pending

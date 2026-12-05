@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-DELIVERY-PREMULTIPLY-01",
+  "role": "qa",
+  "implementation_context": "cursor-author.p2-ref-delivery-premultiply-01",
+  "context": "cursor-qa.p2-ref-delivery-premultiply-01.q68",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-DELIVERY-PREMULTIPLY-01-qa.md; delivery_premultiply.py prepare_delivery_rgba_v01 restore_straight_rgba_v01 only alpha-policy helpers; limited_pack_carries_alpha false display_over false; no inline alpha math; test_delivery_premultiply.py via 305 OK unittest"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-DELIVERY-PREMULTIPLY-01-qa.md; delivery-premultiply-v0.1.json 6 vectors straight premul clip zero-alpha; invalid_vectors bad_mode negative_alpha; QA verify_delivery_premultiply.py 6/6 invalid_delivery_rejections=2 max_abs_error=0 P2-REF-DELIVERY-PREMULTIPLY-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-DELIVERY-PREMULTIPLY-01-qa.md; checks.json verify_delivery_premultiply.py portable; QA unittest 305 OK P2-REF-DELIVERY-PREMULTIPLY-01-qa-unittest-run.txt; portable CI pass P2-REF-DELIVERY-PREMULTIPLY-01-qa-portable-ci-run.txt ci_suite=portable passed OBS_runtime_device_delivery=not_run UTF-8 no FF FE; README docs/04 docs/05 honest not P2 gate not display_over not OBS; no contracts in origin/main..a3a481b diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-DELIVERY-PREMULTIPLY-01-qa.md; JSON status synthetic_cpu_delivery_premultiply_not_display_over_not_obs_not_p2_gate honesty p2_gate display_over obs_texture_delivery false; QA verifier stage_status synthetic_cpu_delivery_premultiply_not_display_over_not_obs_not_p2_gate P2-REF-DELIVERY-PREMULTIPLY-01-qa-verify-run.txt; stage-trace delivery_premultiply stage delivery_premultiply_executable path; QA verify_stage_trace.py 23 stages 17 edges 17 paths P2-REF-DELIVERY-PREMULTIPLY-01-qa-stage-trace-verify-run.txt"
+    }
+  ]
+}
