@@ -1,0 +1,180 @@
+{
+  "schema": "yx-color-workbench.slog3-input-chain.v0.1",
+  "status": "synthetic_cpu_slog3_input_chain_not_camera_hdmi_not_p2_gate",
+  "policy": "slog3-input-chain/v0.1",
+  "honesty": {
+    "p2_gate": false,
+    "isolation_pass": false,
+    "hardware_chain": false,
+    "note": "Executable orchestrator over slog3-normalize and S-Gamut3/S-Gamut3.Cine to_working_matrix; no new transfer math; starts at normalized full-range S-Log3 float codes (not range-expand)."
+  },
+  "chain_order": [
+    "slog3-normalize/v0.1",
+    "linear-primary-conversion/v1"
+  ],
+  "primary_space_default": "S-Gamut3-D65",
+  "tolerance_max_abs": 1e-11,
+  "vectors": [
+    {
+      "id": "published_black_cv95_sg3",
+      "primary_space": "S-Gamut3-D65",
+      "slog3_rgb": [
+        0.09286412512218964,
+        0.09286412512218964,
+        0.09286412512218964
+      ],
+      "slog3_rgb_used": [
+        0.09286412512218964,
+        0.09286412512218964,
+        0.09286412512218964
+      ],
+      "scene_linear_rgb": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "clipped_flag": false,
+      "working_rgb": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "published_grey18_cv420_sg3",
+      "primary_space": "S-Gamut3-D65",
+      "slog3_rgb": [
+        0.41055718475073316,
+        0.41055718475073316,
+        0.41055718475073316
+      ],
+      "slog3_rgb_used": [
+        0.41055718475073316,
+        0.41055718475073316,
+        0.41055718475073316
+      ],
+      "scene_linear_rgb": [
+        0.18,
+        0.18,
+        0.18
+      ],
+      "clipped_flag": false,
+      "working_rgb": [
+        0.17999999999999994,
+        0.18000000000000002,
+        0.18
+      ]
+    },
+    {
+      "id": "published_white_cv598_sg3",
+      "primary_space": "S-Gamut3-D65",
+      "slog3_rgb": [
+        0.5845552297165201,
+        0.5845552297165201,
+        0.5845552297165201
+      ],
+      "slog3_rgb_used": [
+        0.5845552297165201,
+        0.5845552297165201,
+        0.5845552297165201
+      ],
+      "scene_linear_rgb": [
+        0.9008396704090211,
+        0.9008396704090211,
+        0.9008396704090211
+      ],
+      "clipped_flag": false,
+      "working_rgb": [
+        0.9008396704090208,
+        0.9008396704090215,
+        0.900839670409021
+      ]
+    },
+    {
+      "id": "clip_gt1_channel_sg3",
+      "primary_space": "S-Gamut3-D65",
+      "slog3_rgb": [
+        1.05,
+        0.41,
+        0.41
+      ],
+      "slog3_rgb_used": [
+        1.0,
+        0.41,
+        0.41
+      ],
+      "scene_linear_rgb": [
+        38.42093433720254,
+        0.17904877546881043,
+        0.17904877546881043
+      ],
+      "clipped_flag": true,
+      "working_rgb": [
+        42.96624541320485,
+        -1.0875233116154688,
+        -0.1362647757320217
+      ]
+    },
+    {
+      "id": "mixed_codes_sg3",
+      "primary_space": "S-Gamut3-D65",
+      "slog3_rgb": [
+        0.5,
+        0.35,
+        0.25
+      ],
+      "slog3_rgb_used": [
+        0.5,
+        0.35,
+        0.25
+      ],
+      "scene_linear_rgb": [
+        0.4152633917647167,
+        0.10011617448806046,
+        0.03473490571895879
+      ],
+      "clipped_flag": false,
+      "working_rgb": [
+        0.45657993107834455,
+        0.09965680929816445,
+        0.02982958476380927
+      ]
+    },
+    {
+      "id": "published_grey18_sg3cine",
+      "primary_space": "S-Gamut3.Cine-D65",
+      "slog3_rgb": [
+        0.41055718475073316,
+        0.41055718475073316,
+        0.41055718475073316
+      ],
+      "slog3_rgb_used": [
+        0.41055718475073316,
+        0.41055718475073316,
+        0.41055718475073316
+      ],
+      "scene_linear_rgb": [
+        0.18,
+        0.18,
+        0.18
+      ],
+      "clipped_flag": false,
+      "working_rgb": [
+        0.17999999999999983,
+        0.18000000000000008,
+        0.17999999999999994
+      ]
+    }
+  ],
+  "invalid_vectors": [
+    {
+      "id": "negative_channel",
+      "slog3_rgb": [
+        -0.01,
+        0.41,
+        0.41
+      ],
+      "expected_error": "invalid_slog3_signal"
+    }
+  ]
+}
