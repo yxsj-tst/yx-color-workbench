@@ -117,6 +117,7 @@ class WorkbenchMainWindow(QMainWindow):
 
         self.grade_preview = GradeImagePreview()
         self.grade_preview.lut_loaded.connect(self._on_lut_loaded)
+        self.grade_preview.picked_hsl.connect(self._on_picked_hsl)
         self.preview_mode = self.grade_preview.mode_combo
         self.preview_mode.currentIndexChanged.connect(self._on_preview_mode_index)
         preview_layout.addWidget(self.grade_preview, 1)
@@ -136,6 +137,9 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.cdl_vector_changed.connect(self._on_cdl_vector)
         self.grade_panel.wheel_changed.connect(self._on_wheel)
         self.grade_panel.curve_changed.connect(self._on_curve)
+        self.grade_panel.secondary_changed.connect(self._on_secondary)
+        self.grade_panel.eyedropper_toggled.connect(self.grade_preview.set_pick_mode)
+        self.grade_panel.mask_toggled.connect(self.grade_preview.set_mask_view)
         self.grade_panel.input_changed.connect(self._on_input)
         self.grade_panel.input_profile_changed.connect(self._on_input_profile)
         self.grade_panel.output_changed.connect(self._on_output)
@@ -540,6 +544,31 @@ class WorkbenchMainWindow(QMainWindow):
         try:
             for channel, value in enumerate(values):
                 self._bridge.update_cdl_vector(str(key), int(channel), float(value))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_secondary(self, layer) -> None:
+        try:
+            self._bridge.update_secondary(dict(layer))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_picked_hsl(self, hue: float, saturation: float, value: float) -> None:
+        layer = self.grade_panel.secondaries.layer()
+        layer["qualifier"]["hue_center"] = float(hue)
+        layer["qualifier"]["sat_range"] = [
+            max(0.0, float(saturation) - 0.15),
+            min(1.0, float(saturation) + 0.15),
+        ]
+        layer["qualifier"]["luma_range"] = [
+            max(0.0, float(value) - 0.10),
+            min(1.0, float(value) + 0.10),
+        ]
+        try:
+            self._bridge.update_secondary(layer)
+            self.grade_panel.secondaries.set_layer(layer, True)
         except Exception:
             pass
         self.refresh()

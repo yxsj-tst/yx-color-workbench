@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 
 from .color_wheel import WheelPanel
 from .curve_editor import CurvePanel
+from .secondary_panel import SecondaryPanel, default_layer
 
 
 def _spin(minimum: float, maximum: float, step: float, decimals: int = 3) -> QDoubleSpinBox:
@@ -58,6 +59,9 @@ class GradeControlsPanel(QWidget):
     output_changed = Signal(str, float)
     wheel_changed = Signal(str, object)
     curve_changed = Signal(str, object)
+    secondary_changed = Signal(object)
+    eyedropper_toggled = Signal(bool)
+    mask_toggled = Signal(bool)
     reset_requested = Signal()
     commit_requested = Signal()
 
@@ -80,6 +84,10 @@ class GradeControlsPanel(QWidget):
         self.wheels.wheels_changed.connect(self._emit_wheel)
         self.curves = CurvePanel()
         self.curves.curve_changed.connect(self._emit_curve)
+        self.secondaries = SecondaryPanel()
+        self.secondaries.layer_changed.connect(self._emit_secondary)
+        self.secondaries.eyedropper_toggled.connect(self.eyedropper_toggled.emit)
+        self.secondaries.mask_toggled.connect(self.mask_toggled.emit)
         self.tabs = QTabWidget()
         self.tabs.setObjectName("gradeTabs")
         self.tabs.addTab(self.wheels, "色轮")
@@ -178,6 +186,7 @@ class GradeControlsPanel(QWidget):
         self.lut_intensity.setToolTip("lut.intensity；0 为不混合")
         lut_form.addRow(self.lut_enabled)
         lut_form.addRow("LUT 强度", self.lut_intensity)
+        self.tabs.addTab(self.secondaries, "二级")
         self.tabs.addTab(_page(lut_form), "LUT")
 
         self.reset_btn = QPushButton("全部重置为中性")
@@ -239,6 +248,11 @@ class GradeControlsPanel(QWidget):
             return
         self.cdl_vector_changed.emit(key, int(channel), float(value))
 
+    def _emit_secondary(self, layer) -> None:
+        if self._syncing:
+            return
+        self.secondary_changed.emit(dict(layer))
+
     def _emit_wheel(self, key: str, values) -> None:
         if self._syncing:
             return
@@ -288,6 +302,8 @@ class GradeControlsPanel(QWidget):
             for key in ("offset", "power", "slope"):
                 self.wheels.set_value(key, state["cdl"][key])
             self.curves.set_curves(state["curve"], editable)
+            layer = state["secondaries"][0] if state.get("secondaries") else default_layer()
+            self.secondaries.set_layer(layer, editable)
             for channel in range(3):
                 self.cdl_slope[channel].setValue(float(state["cdl"]["slope"][channel]))
                 self.cdl_offset[channel].setValue(float(state["cdl"]["offset"][channel]))
@@ -308,6 +324,7 @@ class GradeControlsPanel(QWidget):
             widgets = [
                 self.wheels,
                 self.curves,
+                self.secondaries,
                 self.exposure,
                 self.wb,
                 self.contrast,

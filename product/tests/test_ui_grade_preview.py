@@ -186,10 +186,10 @@ class GradePreviewWindowTests(unittest.TestCase):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)
         window.refresh()
-        self.assertEqual(window.grade_panel.tabs.count(), 7)
+        self.assertEqual(window.grade_panel.tabs.count(), 8)
         self.assertEqual(
-            [window.grade_panel.tabs.tabText(i) for i in range(7)],
-            ["色轮", "曲线", "一级", "CDL", "输入", "输出", "LUT"],
+            [window.grade_panel.tabs.tabText(i) for i in range(8)],
+            ["色轮", "曲线", "一级", "CDL", "输入", "输出", "二级", "LUT"],
         )
         window.grade_panel.cdl_slope[0].setValue(1.2)
         self.assertAlmostEqual(
@@ -209,6 +209,49 @@ class GradePreviewWindowTests(unittest.TestCase):
             0.1,
             places=3,
         )
+
+    def test_secondary_panel_updates_bridge(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        panel = window.grade_panel.secondaries
+        panel.enabled.setChecked(True)
+        panel.hue_center.setValue(120.0)
+        panel.exposure.setValue(0.5)
+        layer = window.bridge.grade_snapshot()["state"]["secondaries"][0]
+        self.assertTrue(layer["enabled"])
+        self.assertAlmostEqual(layer["qualifier"]["hue_center"], 120.0, places=2)
+        self.assertAlmostEqual(layer["adjust"]["exposure_ev"], 0.5, places=2)
+
+    def test_eyedropper_pick_updates_qualifier(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        window.grade_preview.picked_hsl.emit(200.0, 0.6, 0.4)
+        layer = window.bridge.grade_snapshot()["state"]["secondaries"][0]
+        self.assertAlmostEqual(layer["qualifier"]["hue_center"], 200.0, places=2)
+        self.assertAlmostEqual(layer["qualifier"]["sat_range"][0], 0.45, places=2)
+        self.assertAlmostEqual(layer["qualifier"]["luma_range"][1], 0.5, places=2)
+
+    def test_mask_view_renders_with_secondary(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        panel = window.grade_panel.secondaries
+        panel.enabled.setChecked(True)
+        panel.exposure.setValue(0.5)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "source.png"
+            _gradient_image(64, 48).save(str(path))
+            window.grade_preview.load_image(path)
+        window.grade_preview.set_grade_state(window.bridge.grade_snapshot()["state"])
+        window.grade_preview.set_mode("graded")
+        window.grade_preview.render_now()
+        plain = qimage_to_array(window.grade_preview.shown_image()).copy()
+        window.grade_preview.set_mask_view(True)
+        window.grade_preview.render_now()
+        masked = qimage_to_array(window.grade_preview.shown_image())
+        self.assertGreater(float(np.abs(masked - plain).mean()), 0.001)
 
     def test_input_profile_combo_updates_bridge(self):
         window = create_main_window(WorkbenchUiBridge())

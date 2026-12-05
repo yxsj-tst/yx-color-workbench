@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import colorsys
 import time
 from pathlib import Path
 
@@ -28,6 +29,7 @@ from .grade_render import (
     qimage_to_array,
     render_qimage,
 )
+from .grade_render import secondary_mask
 from .scopes import vectorscope_image, waveform_image
 
 
@@ -76,6 +78,7 @@ class GradeImagePreview(QWidget):
 
     status_changed = Signal(str)
     lut_loaded = Signal(str, str, int)
+    picked_hsl = Signal(float, float, float)
 
     MAX_PREVIEW_EDGE = 720
 
@@ -89,6 +92,8 @@ class GradeImagePreview(QWidget):
         self._shown_array = None
         self._last_render_ms = 0.0
         self._lut_data = None
+        self._pick_mode = False
+        self._mask_view = False
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -241,6 +246,17 @@ class GradeImagePreview(QWidget):
         if self._source is not None:
             self._timer.start()
 
+    def set_pick_mode(self, enabled: bool) -> None:
+        self._pick_mode = bool(enabled)
+        self.setCursor(
+            Qt.CursorShape.CrossCursor if self._pick_mode else Qt.CursorShape.ArrowCursor
+        )
+        self._set_status("吸管：在画面上点一下取样" if self._pick_mode else "吸管关闭")
+
+    def set_mask_view(self, enabled: bool) -> None:
+        self._mask_view = bool(enabled)
+        self._schedule()
+
     def render_now(self) -> None:
         if self._source is None:
             return
@@ -265,6 +281,18 @@ class GradeImagePreview(QWidget):
             shown = preview
         self._shown = shown
         self._shown_array = qimage_to_array(shown)
+        if (
+            self._mask_view
+            and self._state is not None
+            and self._state.get("secondaries")
+            and self._state["secondaries"][0].get("enabled")
+        ):
+            mask = secondary_mask(self._state["secondaries"][0], self._shown_array)
+            overlay = np.array([1.0, 0.25, 0.25])
+            display = self._shown_array * (1.0 - 0.45 * mask[..., None]) + overlay * (
+                0.45 * mask[..., None]
+            )
+            self._shown = array_to_qimage(display)
         self._last_render_ms = (time.perf_counter() - started) * 1000.0
         self._update_scope()
         self._update_pixmap()
@@ -282,6 +310,33 @@ class GradeImagePreview(QWidget):
             raise ValueError("还没有调色参数")
         lut = bake_grade_lut(self._state, size)
         return write_cube(lut, path, title="YX Color Workbench grade")
+
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802 - Qt override
+        if not self._pick_mode or self._shown is None:
+            return
+        if event.button() != Qt.MouseButton.LeftButton:
+            return
+        pixmap = self.image_label.pixmap()
+        if pixmap is None or pixmap.isNull():
+            return
+        local = self.image_label.mapFrom(self, event.position().toPoint())
+        offset_x = (self.image_label.width() - pixmap.width()) // 2
+        offset_y = (self.image_label.height() - pixmap.height()) // 2
+        px = local.x() - offset_x
+        py = local.y() - offset_y
+        if not (0 <= px < pixmap.width() and 0 <= py < pixmap.height()):
+            return
+        sx = int(px * self._shown.width() / pixmap.width())
+        sy = int(py * self._shown.height() / pixmap.height())
+        values = qimage_to_array(self._shown)[sy, sx]
+        hue, saturation, value = colorsys.rgb_to_hsv(
+            float(values[0]), float(values[1]), float(values[2])
+        )
+        self.picked_hsl.emit(hue * 360.0, saturation, value)
+        self._set_status(
+            f"取样：H={hue * 360.0:.1f}° S={saturation:.3f} V={value:.3f}"
+        )
 
     def _update_scope(self, _index: int | None = None) -> None:
         mode = self.scope_mode.currentData()

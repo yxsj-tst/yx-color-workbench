@@ -164,6 +164,30 @@ def _window_mask_array(layer: dict, height: int, width: int):
     return np.where(inside, np.clip(distance / feather, 0.0, 1.0), 0.0)
 
 
+def secondary_mask(layer: dict, rgb: np.ndarray) -> np.ndarray:
+    """Qualifier + window mask for one secondary layer, shape (h, w)."""
+    base = np.clip(np.asarray(rgb, dtype=np.float64), 0.0, 1.0)
+    if base.ndim != 3 or base.shape[2] != 3:
+        raise ValueError("rgb must have shape (h, w, 3)")
+    height, width = base.shape[0], base.shape[1]
+    hue, saturation, _value = _rgb_to_hsv_array(base)
+    luma = base @ _LUMA
+    qualifier = layer["qualifier"]
+    mask = _hue_mask_array(
+        hue, qualifier["hue_center"], qualifier["hue_width"], qualifier["softness"]
+    )
+    mask = mask * _range_mask_array(
+        saturation, qualifier["sat_range"][0], qualifier["sat_range"][1], qualifier["softness"]
+    )
+    mask = mask * _range_mask_array(
+        luma, qualifier["luma_range"][0], qualifier["luma_range"][1], qualifier["softness"]
+    )
+    window = _window_mask_array(layer, height, width)
+    if window is not None:
+        mask = mask * window
+    return mask
+
+
 def _apply_secondaries_array(out: np.ndarray, layers: list[dict]) -> np.ndarray:
     active = [layer for layer in layers if layer["enabled"]]
     if not active:
@@ -174,21 +198,7 @@ def _apply_secondaries_array(out: np.ndarray, layers: list[dict]) -> np.ndarray:
         if adjust["exposure_ev"] == 0.0 and adjust["saturation"] == 1.0:
             continue
         base = np.clip(out, 0.0, 1.0)
-        hue, saturation, _value = _rgb_to_hsv_array(base)
-        luma = base @ _LUMA
-        qualifier = layer["qualifier"]
-        mask = _hue_mask_array(
-            hue, qualifier["hue_center"], qualifier["hue_width"], qualifier["softness"]
-        )
-        mask = mask * _range_mask_array(
-            saturation, qualifier["sat_range"][0], qualifier["sat_range"][1], qualifier["softness"]
-        )
-        mask = mask * _range_mask_array(
-            luma, qualifier["luma_range"][0], qualifier["luma_range"][1], qualifier["softness"]
-        )
-        window = _window_mask_array(layer, height, width)
-        if window is not None:
-            mask = mask * window
+        mask = secondary_mask(layer, base)
         exposure = 2.0 ** adjust["exposure_ev"]
         exposed = np.clip(base * exposure, 0.0, 1.0)
         y = exposed @ _LUMA
