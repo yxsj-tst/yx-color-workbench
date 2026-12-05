@@ -1,4 +1,4 @@
-"""本地静帧调色预览控件：原图/调色、分屏对比、直方图/波形/矢量示波器。"""
+"""本地静帧调色预览：原图/调色、分屏、示波器、LUT、吸管与窗口框选。"""
 
 from __future__ import annotations
 
@@ -28,8 +28,8 @@ from .grade_render import (
     preview_scale,
     qimage_to_array,
     render_qimage,
+    secondary_mask,
 )
-from .grade_render import secondary_mask
 from .scopes import vectorscope_image, waveform_image
 
 
@@ -74,11 +74,12 @@ class HistogramView(QWidget):
 
 
 class GradeImagePreview(QWidget):
-    """加载一张图片，显示原图或调色结果，并导出调色 PNG。"""
+    """加载一张图片，显示原图或调色结果，并导出调色 PNG/.cube。"""
 
     status_changed = Signal(str)
     lut_loaded = Signal(str, str, int)
     picked_hsl = Signal(float, float, float)
+    window_dragged = Signal(float, float, float, float)
 
     MAX_PREVIEW_EDGE = 720
 
@@ -94,6 +95,9 @@ class GradeImagePreview(QWidget):
         self._lut_data = None
         self._pick_mode = False
         self._mask_view = False
+        self._window_edit = False
+        self._drag_start = None
+        self._drag_current = None
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -118,7 +122,7 @@ class GradeImagePreview(QWidget):
         self.split_compare = QCheckBox("分屏对比")
         self.split_compare.setObjectName("chkSplitCompare")
         self.split_compare.setToolTip("左半边原图、右半边调色")
-        self.split_compare.toggled.connect(self._on_split_toggled)
+        self.split_compare.toggled.connect(self._schedule)
         scope_row.addWidget(self.scope_mode)
         scope_row.addWidget(self.split_compare)
         scope_row.addStretch(1)
@@ -162,16 +166,19 @@ class GradeImagePreview(QWidget):
         self.export_btn.clicked.connect(self._on_export_clicked)
         self.import_lut_btn = QPushButton("导入 .cube…")
         self.import_lut_btn.setObjectName("btnGradePreviewImportLut")
-        self.import_lut_btn.setToolTip("载入 3D .cube，并写入 grade_state v1 的 LUT 引用")
+        self.import_lut_btn.setToolTip("载入 3D .cube，并写入 grade_state 的 LUT 引用")
         self.import_lut_btn.clicked.connect(self._on_import_lut_clicked)
         self.export_lut_btn = QPushButton("导出 .cube…")
         self.export_lut_btn.setObjectName("btnGradePreviewExportLut")
         self.export_lut_btn.setToolTip("把当前调色烘焙为 33³ .cube，供 OBS/其他工具使用")
         self.export_lut_btn.clicked.connect(self._on_export_lut_clicked)
-        controls.addWidget(self.load_btn)
-        controls.addWidget(self.export_btn)
-        controls.addWidget(self.import_lut_btn)
-        controls.addWidget(self.export_lut_btn)
+        for button in (
+            self.load_btn,
+            self.export_btn,
+            self.import_lut_btn,
+            self.export_lut_btn,
+        ):
+            controls.addWidget(button)
 
         self.status = QLabel("尚无图片")
         self.status.setObjectName("gradePreviewStatus")
@@ -199,6 +206,10 @@ class GradeImagePreview(QWidget):
 
     def shown_image(self) -> QImage | None:
         return self._shown
+
+    @property
+    def window_edit(self) -> bool:
+        return self._window_edit
 
     def load_image(self, path: str | Path) -> bool:
         image = QImage(str(path))
@@ -234,28 +245,109 @@ class GradeImagePreview(QWidget):
         self._state = state
         self._schedule()
 
-    def _on_mode_index(self, _index: int) -> None:
-        mode = self.mode_combo.currentData()
-        if mode in ("raw", "graded"):
-            self.set_mode(str(mode))
-
-    def _on_split_toggled(self, _checked: bool) -> None:
-        self._schedule()
-
-    def _schedule(self) -> None:
-        if self._source is not None:
-            self._timer.start()
-
     def set_pick_mode(self, enabled: bool) -> None:
         self._pick_mode = bool(enabled)
-        self.setCursor(
-            Qt.CursorShape.CrossCursor if self._pick_mode else Qt.CursorShape.ArrowCursor
-        )
+        self._apply_cursor()
         self._set_status("吸管：在画面上点一下取样" if self._pick_mode else "吸管关闭")
 
     def set_mask_view(self, enabled: bool) -> None:
         self._mask_view = bool(enabled)
         self._schedule()
+
+    def set_window_edit(self, enabled: bool) -> None:
+        self._window_edit = bool(enabled)
+        self._drag_start = None
+        self._drag_current = None
+        self._apply_cursor()
+        self._set_status(
+            "框选窗口：在画面上拖出矩形" if self._window_edit else "窗口框选关闭"
+        )
+        self._update_pixmap()
+
+    def _apply_cursor(self) -> None:
+        cross = self._pick_mode or self._window_edit
+        self.setCursor(
+            Qt.CursorShape.CrossCursor if cross else Qt.CursorShape.ArrowCursor
+        )
+
+    def _on_mode_index(self, _index: int) -> None:
+        mode = self.mode_combo.currentData()
+        if mode in ("raw", "graded"):
+            self.set_mode(str(mode))
+
+    def _schedule(self) -> None:
+        if self._source is not None:
+            self._timer.start()
+
+    def _label_to_image(self, position) -> tuple[float, float] | None:
+        if self._shown is None:
+            return None
+        pixmap = self.image_label.pixmap()
+        if pixmap is None or pixmap.isNull():
+            return None
+        local = self.image_label.mapFrom(self, position.toPoint())
+        offset_x = (self.image_label.width() - pixmap.width()) // 2
+        offset_y = (self.image_label.height() - pixmap.height()) // 2
+        px = local.x() - offset_x
+        py = local.y() - offset_y
+        if not (0 <= px < pixmap.width() and 0 <= py < pixmap.height()):
+            return None
+        return (
+            px / max(1, pixmap.width() - 1),
+            py / max(1, pixmap.height() - 1),
+        )
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802 - Qt override
+        if event.button() != Qt.MouseButton.LeftButton or self._shown is None:
+            return
+        point = self._label_to_image(event.position())
+        if point is None:
+            return
+        if self._window_edit:
+            self._drag_start = point
+            self._drag_current = point
+            self._update_pixmap()
+            return
+        if not self._pick_mode:
+            return
+        sx = int(round(point[0] * (self._shown.width() - 1)))
+        sy = int(round(point[1] * (self._shown.height() - 1)))
+        values = qimage_to_array(self._shown)[sy, sx]
+        hue, saturation, value = colorsys.rgb_to_hsv(
+            float(values[0]), float(values[1]), float(values[2])
+        )
+        self.picked_hsl.emit(hue * 360.0, saturation, value)
+        self._set_status(
+            f"取样：H={hue * 360.0:.1f}° S={saturation:.3f} V={value:.3f}"
+        )
+
+    def mouseMoveEvent(self, event) -> None:  # noqa: N802 - Qt override
+        if not self._window_edit or self._drag_start is None:
+            return
+        point = self._label_to_image(event.position())
+        if point is not None:
+            self._drag_current = point
+            self._update_pixmap()
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802 - Qt override
+        if not self._window_edit or self._drag_start is None:
+            return
+        end = self._label_to_image(event.position()) or self._drag_current
+        start = self._drag_start
+        self._drag_start = None
+        self._drag_current = None
+        self._update_pixmap()
+        if end is None:
+            return
+        left, right = sorted((start[0], end[0]))
+        top, bottom = sorted((start[1], end[1]))
+        if right - left <= 0.02 or bottom - top <= 0.02:
+            self._set_status("窗口太小，已忽略")
+            return
+        self.window_dragged.emit(float(left), float(top), float(right), float(bottom))
+        self._set_status(
+            f"窗口：L={left:.3f} T={top:.3f} R={right:.3f} B={bottom:.3f}"
+        )
 
     def render_now(self) -> None:
         if self._source is None:
@@ -305,39 +397,6 @@ class GradeImagePreview(QWidget):
             f"{self._last_render_ms:.1f} ms"
         )
 
-    def export_grade_cube(self, path: str | Path, size: int = DEFAULT_GRID) -> Path:
-        if self._state is None:
-            raise ValueError("还没有调色参数")
-        lut = bake_grade_lut(self._state, size)
-        return write_cube(lut, path, title="YX Color Workbench grade")
-
-
-    def mousePressEvent(self, event) -> None:  # noqa: N802 - Qt override
-        if not self._pick_mode or self._shown is None:
-            return
-        if event.button() != Qt.MouseButton.LeftButton:
-            return
-        pixmap = self.image_label.pixmap()
-        if pixmap is None or pixmap.isNull():
-            return
-        local = self.image_label.mapFrom(self, event.position().toPoint())
-        offset_x = (self.image_label.width() - pixmap.width()) // 2
-        offset_y = (self.image_label.height() - pixmap.height()) // 2
-        px = local.x() - offset_x
-        py = local.y() - offset_y
-        if not (0 <= px < pixmap.width() and 0 <= py < pixmap.height()):
-            return
-        sx = int(px * self._shown.width() / pixmap.width())
-        sy = int(py * self._shown.height() / pixmap.height())
-        values = qimage_to_array(self._shown)[sy, sx]
-        hue, saturation, value = colorsys.rgb_to_hsv(
-            float(values[0]), float(values[1]), float(values[2])
-        )
-        self.picked_hsl.emit(hue * 360.0, saturation, value)
-        self._set_status(
-            f"取样：H={hue * 360.0:.1f}° S={saturation:.3f} V={value:.3f}"
-        )
-
     def _update_scope(self, _index: int | None = None) -> None:
         mode = self.scope_mode.currentData()
         self.scope_stack.setCurrentIndex({"histogram": 0, "waveform": 1, "vectorscope": 2}[mode])
@@ -375,6 +434,18 @@ class GradeImagePreview(QWidget):
             Qt.AspectRatioMode.KeepAspectRatio,
             Qt.TransformationMode.FastTransformation,
         )
+        if self._drag_start is not None and self._drag_current is not None:
+            painter = QPainter(pixmap)
+            painter.setPen(QColor("#ffd43b"))
+            left, right = sorted((self._drag_start[0], self._drag_current[0]))
+            top, bottom = sorted((self._drag_start[1], self._drag_current[1]))
+            painter.drawRect(
+                int(left * pixmap.width()),
+                int(top * pixmap.height()),
+                int((right - left) * pixmap.width()),
+                int((bottom - top) * pixmap.height()),
+            )
+            painter.end()
         self.image_label.setPixmap(pixmap)
         self.image_label.setText("")
 
@@ -393,6 +464,12 @@ class GradeImagePreview(QWidget):
             raise ValueError(f"无法保存图片：{target}")
         return target
 
+    def export_grade_cube(self, path: str | Path, size: int = DEFAULT_GRID) -> Path:
+        if self._state is None:
+            raise ValueError("还没有调色参数")
+        lut = bake_grade_lut(self._state, size)
+        return write_cube(lut, path, title="YX Color Workbench grade")
+
     def import_cube(self, path: str | Path) -> dict:
         cube = read_cube(path)
         self._lut_data = {
@@ -404,16 +481,6 @@ class GradeImagePreview(QWidget):
         self._schedule()
         return cube
 
-    def _on_import_lut_clicked(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(
-            self, "导入 .cube", "", "Cube LUT (*.cube)"
-        )
-        if path:
-            try:
-                self.import_cube(path)
-            except ValueError as error:
-                self._set_status(f"LUT 导入失败：{error}")
-
     def _on_load_clicked(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
             self, "选择图片", "", "图片 (*.png *.jpg *.jpeg *.bmp)"
@@ -421,17 +488,6 @@ class GradeImagePreview(QWidget):
         if path:
             try:
                 self.load_image(path)
-            except ValueError as error:
-                self._set_status(str(error))
-
-    def _on_export_lut_clicked(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(
-            self, "导出 .cube", "grade.cube", "Cube LUT (*.cube)"
-        )
-        if path:
-            try:
-                self.export_grade_cube(path)
-                self._set_status(f"已导出 LUT：{path}")
             except ValueError as error:
                 self._set_status(str(error))
 
@@ -443,6 +499,27 @@ class GradeImagePreview(QWidget):
             try:
                 self.export_graded(path)
                 self._set_status(f"已导出：{path}")
+            except ValueError as error:
+                self._set_status(str(error))
+
+    def _on_import_lut_clicked(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "导入 .cube", "", "Cube LUT (*.cube)"
+        )
+        if path:
+            try:
+                self.import_cube(path)
+            except ValueError as error:
+                self._set_status(f"LUT 导入失败：{error}")
+
+    def _on_export_lut_clicked(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(
+            self, "导出 .cube", "grade.cube", "Cube LUT (*.cube)"
+        )
+        if path:
+            try:
+                self.export_grade_cube(path)
+                self._set_status(f"已导出 LUT：{path}")
             except ValueError as error:
                 self._set_status(str(error))
 

@@ -62,6 +62,7 @@ class GradeControlsPanel(QWidget):
     secondary_changed = Signal(object)
     eyedropper_toggled = Signal(bool)
     mask_toggled = Signal(bool)
+    window_edit_toggled = Signal(bool)
     reset_requested = Signal()
     commit_requested = Signal()
 
@@ -88,6 +89,7 @@ class GradeControlsPanel(QWidget):
         self.secondaries.layer_changed.connect(self._emit_secondary)
         self.secondaries.eyedropper_toggled.connect(self.eyedropper_toggled.emit)
         self.secondaries.mask_toggled.connect(self.mask_toggled.emit)
+        self.secondaries.window_edit_toggled.connect(self.window_edit_toggled.emit)
         self.tabs = QTabWidget()
         self.tabs.setObjectName("gradeTabs")
         self.tabs.addTab(self.wheels, "色轮")

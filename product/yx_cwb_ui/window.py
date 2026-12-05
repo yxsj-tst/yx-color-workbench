@@ -118,6 +118,7 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_preview = GradeImagePreview()
         self.grade_preview.lut_loaded.connect(self._on_lut_loaded)
         self.grade_preview.picked_hsl.connect(self._on_picked_hsl)
+        self.grade_preview.window_dragged.connect(self._on_window_dragged)
         self.preview_mode = self.grade_preview.mode_combo
         self.preview_mode.currentIndexChanged.connect(self._on_preview_mode_index)
         preview_layout.addWidget(self.grade_preview, 1)
@@ -140,6 +141,7 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.secondary_changed.connect(self._on_secondary)
         self.grade_panel.eyedropper_toggled.connect(self.grade_preview.set_pick_mode)
         self.grade_panel.mask_toggled.connect(self.grade_preview.set_mask_view)
+        self.grade_panel.window_edit_toggled.connect(self.grade_preview.set_window_edit)
         self.grade_panel.input_changed.connect(self._on_input)
         self.grade_panel.input_profile_changed.connect(self._on_input_profile)
         self.grade_panel.output_changed.connect(self._on_output)
@@ -544,6 +546,24 @@ class WorkbenchMainWindow(QMainWindow):
         try:
             for channel, value in enumerate(values):
                 self._bridge.update_cdl_vector(str(key), int(channel), float(value))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_window_dragged(self, left: float, top: float, right: float, bottom: float) -> None:
+        layer = self.grade_panel.secondaries.layer()
+        layer["window"].update(
+            {
+                "enabled": True,
+                "left": float(left),
+                "right": float(right),
+                "top": float(top),
+                "bottom": float(bottom),
+            }
+        )
+        self.grade_panel.secondaries.set_layer(layer, True)
+        try:
+            self._bridge.update_secondary(layer)
         except Exception:
             pass
         self.refresh()

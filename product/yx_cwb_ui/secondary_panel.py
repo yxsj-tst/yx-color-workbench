@@ -50,6 +50,7 @@ class SecondaryPanel(QWidget):
     layer_changed = Signal(object)
     eyedropper_toggled = Signal(bool)
     mask_toggled = Signal(bool)
+    window_edit_toggled = Signal(bool)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -106,7 +107,12 @@ class SecondaryPanel(QWidget):
         window_row = QHBoxLayout()
         self.window_enabled = QCheckBox("Power Window")
         self.window_enabled.setObjectName("chkSecondaryWindow")
+        self.window_pick_btn = QPushButton("框选窗口")
+        self.window_pick_btn.setObjectName("btnWindowPick")
+        self.window_pick_btn.setCheckable(True)
+        self.window_pick_btn.setToolTip("打开后在预览画面拖出矩形")
         window_row.addWidget(self.window_enabled)
+        window_row.addWidget(self.window_pick_btn)
         window_row.addStretch(1)
         layout.addLayout(window_row)
 
@@ -151,6 +157,7 @@ class SecondaryPanel(QWidget):
         ):
             box.valueChanged.connect(self._emit)
         self.pick_btn.toggled.connect(self.eyedropper_toggled.emit)
+        self.window_pick_btn.toggled.connect(self._on_window_pick)
         self.mask_view.toggled.connect(self.mask_toggled.emit)
         self.set_layer(default_layer(), True)
 
@@ -221,10 +228,16 @@ class SecondaryPanel(QWidget):
                 self.saturation,
                 self.pick_btn,
                 self.mask_view,
+                self.window_pick_btn,
             ):
                 widget.setEnabled(editable)
         finally:
             self._syncing = False
+
+    def _on_window_pick(self, checked: bool) -> None:
+        if checked:
+            self.window_enabled.setChecked(True)
+        self.window_edit_toggled.emit(bool(checked))
 
     def _emit(self, *_args) -> None:
         if self._syncing:

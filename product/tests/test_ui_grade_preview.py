@@ -233,6 +233,27 @@ class GradePreviewWindowTests(unittest.TestCase):
         self.assertAlmostEqual(layer["qualifier"]["sat_range"][0], 0.45, places=2)
         self.assertAlmostEqual(layer["qualifier"]["luma_range"][1], 0.5, places=2)
 
+    def test_window_drag_updates_secondary_window(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        window.grade_preview.window_dragged.emit(0.1, 0.2, 0.6, 0.7)
+        layer = window.bridge.grade_snapshot()["state"]["secondaries"][0]
+        self.assertTrue(layer["window"]["enabled"])
+        self.assertAlmostEqual(layer["window"]["left"], 0.1, places=3)
+        self.assertAlmostEqual(layer["window"]["right"], 0.6, places=3)
+        self.assertAlmostEqual(layer["window"]["top"], 0.2, places=3)
+        self.assertAlmostEqual(layer["window"]["bottom"], 0.7, places=3)
+
+    def test_window_pick_toggle_enables_preview_edit(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        panel = window.grade_panel.secondaries
+        panel.window_pick_btn.setChecked(True)
+        self.assertTrue(panel.window_enabled.isChecked())
+        self.assertTrue(window.grade_preview.window_edit)
+
     def test_mask_view_renders_with_secondary(self):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)
