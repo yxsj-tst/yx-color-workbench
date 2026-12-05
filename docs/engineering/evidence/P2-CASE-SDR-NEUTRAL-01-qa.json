@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-CASE-SDR-NEUTRAL-01",
+  "role": "qa",
+  "implementation_context": "cursor-author.p2-case-sdr-neutral-01",
+  "context": "cursor-qa.p2-case-sdr-neutral-01.q49",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-CASE-SDR-NEUTRAL-01-qa.md; P2-CASE-SDR-NEUTRAL-01-device-inventory.json capture_absent camera_absent sony_magewell_obs_chain=not_run; docs/120-p2-case-machine-device-inventory-2026-12-05.md"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-CASE-SDR-NEUTRAL-01-qa.md; q49a1 summary obs_version 30.0.0 signal_confirmed rec709_sdr commit accepted readback pipe_ok scene_ok matches_commit; run_p2_case_sdr_neutral_obs30.py --run q49a1 exit 0"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-CASE-SDR-NEUTRAL-01-qa.md; q49a1 summary p2_gate=false hlg_log_hardware=false sdr_obs_case_evidence=true isolation_pass=false fixture_id p2-case-sdr-neutral-01-v0; README Gate 未关"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-CASE-SDR-NEUTRAL-01-qa.md; verify_p2_case_sdr_neutral_evidence.py pass on q49a1 summary; author summary verify pass; QA unittest 186 OK; portable CI suite pass UTF-8 logs; no contracts in origin/main diff"
+    }
+  ]
+}
