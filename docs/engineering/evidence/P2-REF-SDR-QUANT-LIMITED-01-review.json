@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-SDR-QUANT-LIMITED-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-sdr-quant-limited-01",
+  "context": "cursor-review.p2-ref-sdr-quant-limited-01.r50",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-SDR-QUANT-LIMITED-01-independent-review.md; sdr_output_quant_limited.py L10-31 round(16+signal*219) clamp [16,235] clip+clipped_flag; sdr-output-quant-limited-v0.1.json pack section and clip_high/clip_low/nan vectors"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-SDR-QUANT-LIMITED-01-independent-review.md; sdr_output_quant_limited.py L35-45 unpack and round_trip_code_error; reviewer verify_sdr_output_quant_limited.py boundary_codes_checked=220 round_trip_max_code_error_limit=1"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-SDR-QUANT-LIMITED-01-independent-review.md; verify_sdr_output_quant_limited.py L55-68 method_b_chained_vectors=6; sdr-output-quant-limited-v0.1.json 14 vectors; test_sdr_output_quant_limited.py fixed_vectors_verifier"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-SDR-QUANT-LIMITED-01-independent-review.md; checks.json verify_sdr_output_quant_limited.py portable; reviewer unittest 190 OK portable CI pass; README docs/04 docs/08 stage_status honest; no contracts in origin/main..e17540c diff"
+    }
+  ]
+}
