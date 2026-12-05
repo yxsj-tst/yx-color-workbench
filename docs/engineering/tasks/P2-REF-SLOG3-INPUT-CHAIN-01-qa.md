@@ -1,6 +1,6 @@
 # P2-REF-SLOG3-INPUT-CHAIN-01 QA
 
-- 版本：QA 对象 tip `f825a7f4412f8a9e054d0b83285e7e85b61860d2`（`f825a7f`；含本 QA 提交；实现+review 基线 `49662b8`）；PR [#64](https://github.com/yxsj-tst/yx-color-workbench/pull/64) 分支 `codex/p2-ref-slog3-input-chain-01`；`origin/main...49662b8` diff **无 `contracts/`**。
+- 版本：QA 对象 tip `e64fbd2e9359c66588cf8c28053d59e42af58a13`（`e64fbd2`；含本 QA 提交；实现+review 基线 `49662b8`）；PR [#64](https://github.com/yxsj-tst/yx-color-workbench/pull/64) 分支 `codex/p2-ref-slog3-input-chain-01`；`origin/main...49662b8` diff **无 `contracts/`**。
 - 环境：本机 Windows 10.0.26300；Python 3.12。G0 合成 CPU reference；无 OBS / GPU / 设备。
 - 执行者/独立性：独立 QA。`implementation_context`=`cursor-author.p2-ref-slog3-input-chain-01`（与审查包一致）；review `cursor-review.p2-ref-slog3-input-chain-01.r64`；本 QA `cursor-qa.p2-ref-slog3-input-chain-01.q64`；`independence=independent`。不是作者，也不是独立 reviewer。未改 `product/` 实现，未 merge，未 attest，未发 GitHub PR 评论，未改 `P2-REF-SLOG3-INPUT-CHAIN-01-review.json`（SHA256 `9b48cf03a22a9c51687f73efcef4332fc6d78ec469d423b3de03ef8519b01834`，与本 QA 开始前一致）。审查证据仍为 `decision=pass`、`open_findings=0`。
 
