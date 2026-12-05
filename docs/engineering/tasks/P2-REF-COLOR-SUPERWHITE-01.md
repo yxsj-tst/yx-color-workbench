@@ -21,6 +21,6 @@
   - `python -B tools/ci/run_checks.py --suite portable` → pass（`OBS_runtime_device_delivery=not_run`）
   - 限制：合成 CPU only；审定 PNG 输入域未扩展；无 GPU/OBS HLG 真链；P2 Gate / isolation / F05 未动
 - 独立review：`cursor-review.p2-ref-color-superwhite-01.r51`；reviewed tip `4d54265`；`P2-REF-COLOR-SUPERWHITE-01-independent-review.md`；evidence `P2-REF-COLOR-SUPERWHITE-01-review.json`；decision=pass，open_findings=0。
-- QA记录：pending
+- QA记录/版本/结论：独立 QA `cursor-qa.p2-ref-color-superwhite-01.q51`；tip `483870a`；`P2-REF-COLOR-SUPERWHITE-01-qa.md`；evidence `P2-REF-COLOR-SUPERWHITE-01-qa.json`；decision=pass，`open_findings=0`；审查 `P2-REF-COLOR-SUPERWHITE-01-review.json` 未改。
 - 合并/发布授权：pending
 - 未验证项与交接：外观审定仍 `[0,1]` 彩色输入；GPU；真机 HLG；P2 Gate 全项；`isolation_pass`；F05。

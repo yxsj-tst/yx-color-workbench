@@ -1,0 +1,5 @@
+color_superwhite_vectors: count=6, passed=6, failed=0
+colored_superwhite_vectors=2
+invalid_hlg_rejections=1
+max_abs_error=0
+policy_status=project_owned_not_normative_itu_not_appearance_gate_not_p2_gate
