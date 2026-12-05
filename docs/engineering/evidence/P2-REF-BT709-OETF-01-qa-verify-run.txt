@@ -1,0 +1,9 @@
+bt709_oetf_vectors: count=16, passed=16, failed=0
+decode_vectors=10
+encode_vectors=6
+working_domain_chained=3
+encode_decode_round_trip_vectors=5
+invalid_bt709_rejections=1
+max_abs_error=0
+stage_status=synthetic_cpu_reference_bt709_oetf_not_bt1886_not_cinetone_inverse_not_camera_hdmi_not_p2_gate
+policy=bt709-oetf/v0.1
