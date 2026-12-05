@@ -28,6 +28,7 @@ sys.path.insert(0, str(REPO / "tools"))
 import numpy as np  # noqa: E402
 from obs_launch_env import scrub_and_bind_obs_qt  # noqa: E402
 from yx_cwb_s2.grade_state import neutral_grade_state_v3  # noqa: E402
+from yx_cwb_ui.obs_push import push_lut_to_obs  # noqa: E402
 from yx_cwb_ui.grade_lut import bake_grade_lut, write_cube  # noqa: E402
 from yx_cwb_ui.grade_render import apply_grade_array, array_to_qimage, qimage_to_array  # noqa: E402
 
@@ -247,6 +248,7 @@ def run_case(host: Path, *, keep: bool = False) -> dict:
     collection = build_scene_collection(
         name=collection_name, image_path=image_path, lut_path=cube_path
     )
+    collection["sources"][1]["filters"][0]["settings"]["image_path"] = ""
     scenes = host / "config" / "obs-studio" / "basic" / "scenes"
     scenes.mkdir(parents=True, exist_ok=True)
     collection_path = scenes / f"{collection_name}.json"
@@ -309,6 +311,17 @@ def run_case(host: Path, *, keep: bool = False) -> dict:
         try:
             ws.recv()  # hello
             ws_identify(ws)
+            try:
+                pushed = push_lut_to_obs(
+                    cube_path,
+                    source_name="YX LUT Source",
+                    filter_name="YX Grade LUT",
+                )
+                summary["push"] = pushed
+            except Exception as error:
+                summary.update({"status": "fail", "reason": f"push_failed: {error}"})
+                return summary
+            time.sleep(0.6)
             version = ws_request(ws, "GetVersion", "1")
             response = ws_request(
                 ws,

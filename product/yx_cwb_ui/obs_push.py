@@ -1,0 +1,189 @@
+"""Push a baked .cube into an OBS source's LUT filter over obs-websocket.
+
+Protocol: obs-websocket v5 (OBS 28+).  The caller supplies an existing cube;
+this module never starts OBS and never changes unrelated filters.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+from pathlib import Path
+
+LUT_FILTER_KIND = "clut_filter"
+DEFAULT_TIMEOUT = 10.0
+
+
+class ObsPushError(RuntimeError):
+    """OBS is unreachable or the requested filter cannot be updated."""
+
+
+def obs_auth(password: str, salt: str, challenge: str) -> str:
+    secret = base64.b64encode(
+        hashlib.sha256((password + salt).encode("utf-8")).digest()
+    ).decode("ascii")
+    return base64.b64encode(
+        hashlib.sha256((secret + challenge).encode("utf-8")).digest()
+    ).decode("ascii")
+
+
+def _default_connect(host: str, port: int, timeout: float):
+    try:
+        import websocket
+    except ImportError as error:  # pragma: no cover - environment guard
+        raise ObsPushError("缺少 websocket-client，无法连接 OBS") from error
+    try:
+        return websocket.create_connection(f"ws://{host}:{port}", timeout=timeout)
+    except Exception as error:
+        raise ObsPushError(f"无法连接 OBS WebSocket {host}:{port}：{error}") from error
+
+
+class _Session:
+    def __init__(self, ws, timeout: float) -> None:
+        self._ws = ws
+        self._timeout = timeout
+        self._next_id = 0
+
+    def request(self, request_type: str, data: dict | None = None) -> dict:
+        self._next_id += 1
+        request_id = str(self._next_id)
+        payload = {
+            "op": 6,
+            "d": {"requestType": request_type, "requestId": request_id},
+        }
+        if data:
+            payload["d"]["requestData"] = data
+        self._ws.send(json.dumps(payload))
+        while True:
+            message = json.loads(self._ws.recv())
+            if message.get("op") == 7 and message.get("d", {}).get("requestId") == request_id:
+                return message["d"]
+            if message.get("op") == 9:
+                comment = message.get("d", {}).get("comment", "OBS request failed")
+                raise ObsPushError(f"OBS 拒绝请求 {request_type}：{comment}")
+
+    def close(self) -> None:
+        try:
+            self._ws.close()
+        except Exception:
+            pass
+
+
+def _identify(ws, password: str) -> dict:
+    try:
+        hello = json.loads(ws.recv())
+    except Exception as error:
+        raise ObsPushError(f"OBS WebSocket 握手失败：{error}") from error
+    if hello.get("op") != 0:
+        raise ObsPushError("OBS WebSocket 握手异常")
+    authentication = hello.get("d", {}).get("authentication")
+    identify = {"rpcVersion": 1}
+    if authentication:
+        if not password:
+            raise ObsPushError("OBS 启用了鉴权，请填写 WebSocket 密码")
+        identify["authentication"] = obs_auth(
+            password,
+            str(authentication.get("salt", "")),
+            str(authentication.get("challenge", "")),
+        )
+    ws.send(json.dumps({"op": 1, "d": identify}))
+    try:
+        identified = json.loads(ws.recv())
+    except Exception as error:
+        raise ObsPushError(f"OBS WebSocket 鉴权失败：{error}") from error
+    if identified.get("op") != 2:
+        raise ObsPushError("OBS WebSocket 鉴权失败")
+    return hello.get("d", {})
+
+
+def list_inputs(session: _Session) -> list[dict]:
+    response = session.request("GetInputList")
+    return list(response.get("responseData", {}).get("inputs", []))
+
+
+def list_filters(session: _Session, source_name: str) -> list[dict]:
+    response = session.request("GetSourceFilterList", {"sourceName": source_name})
+    return list(response.get("responseData", {}).get("filters", []))
+
+
+def choose_filter(filters: list[dict], wanted_name: str | None = None) -> dict | None:
+    if wanted_name:
+        for entry in filters:
+            if entry.get("filterName") == wanted_name:
+                return entry
+        return None
+    for entry in filters:
+        if entry.get("filterKind") == LUT_FILTER_KIND:
+            return entry
+    return None
+
+
+def push_lut_to_obs(
+    cube_path: str | Path,
+    *,
+    host: str = "127.0.0.1",
+    port: int = 4455,
+    password: str = "",
+    source_name: str | None = None,
+    filter_name: str | None = None,
+    timeout: float = DEFAULT_TIMEOUT,
+    connect=None,
+) -> dict:
+    """Set an OBS LUT filter's image path to ``cube_path``; returns the target."""
+    cube = Path(cube_path)
+    if not cube.is_file() or cube.stat().st_size <= 0:
+        raise ObsPushError(f"LUT 文件不存在或为空：{cube}")
+    connector = connect or _default_connect
+    ws = connector(host, int(port), float(timeout))
+    session = _Session(ws, float(timeout))
+    try:
+        hello = _identify(ws, password)
+        candidates = (
+            [{"inputName": source_name}] if source_name else list_inputs(session)
+        )
+        for candidate in candidates:
+            name = str(candidate.get("inputName", ""))
+            if not name:
+                continue
+            filters = list_filters(session, name)
+            chosen = choose_filter(filters, filter_name)
+            if chosen is None:
+                continue
+            session.request(
+                "SetSourceFilterSettings",
+                {
+                    "sourceName": name,
+                    "filterName": chosen["filterName"],
+                    "filterSettings": {
+                        "image_path": str(cube),
+                        "clut_amount": 1.0,
+                    },
+                },
+            )
+            return {
+                "source": name,
+                "filter": chosen["filterName"],
+                "filter_kind": chosen.get("filterKind"),
+                "cube": str(cube),
+                "websocket_version": hello.get("obsWebSocketVersion", ""),
+            }
+    finally:
+        session.close()
+    if source_name:
+        raise ObsPushError(
+            f"源 {source_name} 上没有找到 LUT 滤镜（先给源添加『应用 LUT』）"
+        )
+    raise ObsPushError("OBS 里没有找到任何“应用 LUT”滤镜，请先给源添加")
+
+
+__all__ = [
+    "DEFAULT_TIMEOUT",
+    "LUT_FILTER_KIND",
+    "ObsPushError",
+    "choose_filter",
+    "list_filters",
+    "list_inputs",
+    "obs_auth",
+    "push_lut_to_obs",
+]

@@ -1,0 +1,179 @@
+"""obs-websocket LUT push: protocol, auth, selection and errors (fake socket)."""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "product"))
+
+from yx_cwb_ui.obs_push import (  # noqa: E402
+    ObsPushError,
+    obs_auth,
+    push_lut_to_obs,
+)
+
+
+class FakeWs:
+    """Scripted websocket: answers Identify and request types from a table."""
+
+    def __init__(self, hello: dict, responses: dict) -> None:
+        self.inbox = [json.dumps(hello)]
+        self.responses = responses
+        self.sent: list[dict] = []
+        self.closed = False
+
+    def send(self, payload: str) -> None:
+        message = json.loads(payload)
+        self.sent.append(message)
+        if message["op"] == 1:
+            self.inbox.append(json.dumps({"op": 2, "d": {"negotiatedRpcVersion": 1}}))
+        elif message["op"] == 6:
+            request = message["d"]
+            response = self.responses.get(request["requestType"], {})
+            self.inbox.append(
+                json.dumps(
+                    {
+                        "op": 7,
+                        "d": {
+                            "requestType": request["requestType"],
+                            "requestId": request["requestId"],
+                            "responseData": response,
+                        },
+                    }
+                )
+            )
+
+    def recv(self) -> str:
+        return self.inbox.pop(0)
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def _hello(auth: bool = False) -> dict:
+    payload = {"obsWebSocketVersion": "5.3.3", "rpcVersion": 1}
+    if auth:
+        payload["authentication"] = {"challenge": "challenge", "salt": "salt"}
+    return {"op": 0, "d": payload}
+
+
+def _responses(filters: list[dict], inputs: list[dict] | None = None) -> dict:
+    return {
+        "GetInputList": {
+            "inputs": inputs
+            or [{"inputName": "YX LUT Source", "inputKind": "image_source"}]
+        },
+        "GetSourceFilterList": {"filters": filters},
+        "SetSourceFilterSettings": {},
+    }
+
+
+class ObsPushTests(unittest.TestCase):
+    def _cube(self, directory: str) -> Path:
+        path = Path(directory) / "grade.cube"
+        path.write_text("LUT_3D_SIZE 2\n0 0 0\n", encoding="utf-8")
+        return path
+
+    def test_sets_image_path_on_clut_filter(self):
+        fake = FakeWs(
+            _hello(),
+            _responses(
+                [{"filterName": "YX Grade LUT", "filterKind": "clut_filter"}]
+            ),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            cube = self._cube(directory)
+            result = push_lut_to_obs(cube, connect=lambda *args: fake)
+        self.assertEqual(result["source"], "YX LUT Source")
+        self.assertEqual(result["filter"], "YX Grade LUT")
+        self.assertEqual(result["filter_kind"], "clut_filter")
+        updates = [
+            message
+            for message in fake.sent
+            if message.get("d", {}).get("requestType") == "SetSourceFilterSettings"
+        ]
+        self.assertEqual(len(updates), 1)
+        settings = updates[0]["d"]["requestData"]["filterSettings"]
+        self.assertEqual(settings["image_path"], str(cube))
+        self.assertEqual(settings["clut_amount"], 1.0)
+        self.assertTrue(fake.closed)
+
+    def test_auth_identify_uses_challenge(self):
+        fake = FakeWs(
+            _hello(auth=True),
+            _responses(
+                [{"filterName": "LUT", "filterKind": "clut_filter"}]
+            ),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            cube = self._cube(directory)
+            push_lut_to_obs(cube, password="secret", connect=lambda *args: fake)
+        identify = [message for message in fake.sent if message["op"] == 1][0]
+        self.assertEqual(
+            identify["d"]["authentication"],
+            obs_auth("secret", "salt", "challenge"),
+        )
+
+    def test_auth_requires_password(self):
+        fake = FakeWs(_hello(auth=True), _responses([]))
+        with tempfile.TemporaryDirectory() as directory:
+            cube = self._cube(directory)
+            with self.assertRaises(ObsPushError):
+                push_lut_to_obs(cube, password="", connect=lambda *args: fake)
+
+    def test_missing_filter_is_reported(self):
+        fake = FakeWs(_hello(), _responses([]))
+        with tempfile.TemporaryDirectory() as directory:
+            cube = self._cube(directory)
+            with self.assertRaises(ObsPushError):
+                push_lut_to_obs(cube, connect=lambda *args: fake)
+            with self.assertRaises(ObsPushError):
+                push_lut_to_obs(
+                    cube, source_name="YX LUT Source", connect=lambda *args: fake
+                )
+
+    def test_named_filter_wins(self):
+        fake = FakeWs(
+            _hello(),
+            _responses(
+                [
+                    {"filterName": "Other LUT", "filterKind": "clut_filter"},
+                    {"filterName": "Main LUT", "filterKind": "clut_filter"},
+                ]
+            ),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            cube = self._cube(directory)
+            result = push_lut_to_obs(
+                cube, filter_name="Main LUT", connect=lambda *args: fake
+            )
+        self.assertEqual(result["filter"], "Main LUT")
+
+    def test_skips_sources_without_lut(self):
+        inputs = [
+            {"inputName": "Camera", "inputKind": "dshow_input"},
+            {"inputName": "Image", "inputKind": "image_source"},
+        ]
+        responses = {
+            "GetInputList": {"inputs": inputs},
+            "GetSourceFilterList": {"filters": [{"filterName": "L", "filterKind": "clut_filter"}]},
+            "SetSourceFilterSettings": {},
+        }
+        fake = FakeWs(_hello(), responses)
+        with tempfile.TemporaryDirectory() as directory:
+            cube = self._cube(directory)
+            result = push_lut_to_obs(cube, connect=lambda *args: fake)
+        self.assertEqual(result["source"], "Camera")
+
+    def test_missing_cube_rejected(self):
+        with self.assertRaises(ObsPushError):
+            push_lut_to_obs(Path("nope.cube"), connect=lambda *args: None)
+
+
+if __name__ == "__main__":
+    unittest.main()
