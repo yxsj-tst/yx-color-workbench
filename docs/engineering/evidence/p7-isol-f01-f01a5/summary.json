@@ -1,0 +1,59 @@
+{
+  "schema": "yx-cwb.p7-isol-f01-run.v0",
+  "run_id": "f01a5",
+  "obs_version": "30.0.0",
+  "binding_id": "eb6ac5a9-77dc-40e1-bd98-9c84fabdc589",
+  "grade_state_sha256": "ad7117b0518293e6e527e33692915ed2ea2385a4722e22592cffd8929b405ddc",
+  "commit": {
+    "command_id": "runtime_set_1",
+    "execution_status": "accepted",
+    "observed": null,
+    "operation": "submit",
+    "outcome": "accepted",
+    "persistence_scope": "none",
+    "persistence_status": "pending",
+    "reason": "awaiting_save_confirmation",
+    "request_hash": "92be8b2f807a52dcfc941529eb26a6f5ef6d4ea7aaa942ab8d9e400f119a6dbe",
+    "request_id": "f62666bb-f77e-45f9-9666-57d1be301e03",
+    "request_status": "handled",
+    "requested_binding": {
+      "filter_instance_id": "eb6ac5a9-77dc-40e1-bd98-9c84fabdc589",
+      "installation_id": "08ac8571-e74e-42cb-af71-3ab687f8ab55",
+      "obs_context_id": "2b24dcf7-5933-408d-97f3-fc83e5df6a97",
+      "obs_source_uuid": "bc9b1c53-7572-4116-961e-c3ad71bee7d9"
+    },
+    "result": {
+      "revision": 1,
+      "state_hash": "ad7117b0518293e6e527e33692915ed2ea2385a4722e22592cffd8929b405ddc"
+    },
+    "schema": "yx-color-workbench.command-result.v0",
+    "write_gate": "blocked",
+    "native_capture_ok": false
+  },
+  "claims": {
+    "obs_connected_runtime": true,
+    "shared_texture_wired": false,
+    "shared_texture_gate_wired": true,
+    "shared_texture_local_dxgi": false,
+    "shared_texture_crossproc": false,
+    "shared_texture_obs_producer": false,
+    "preview_session_wired": true,
+    "isolation_pass": false,
+    "customer_install_authorized": false,
+    "obs_grade_commit_wired": true
+  },
+  "workbench_killed": true,
+  "readback": {
+    "pipe_ok": true,
+    "scene_ok": true,
+    "scene_hash": "ad7117b0518293e6e527e33692915ed2ea2385a4722e22592cffd8929b405ddc",
+    "scene_revision": 1,
+    "matches_commit": true
+  },
+  "f01_result": "pass",
+  "isolation_pass": false,
+  "f02_f05": "not_run",
+  "dll_sha256": "2f569aed0f681b5faa61007dfd63453f2d00cfe5b35e988547d5cac6e7af555a",
+  "obs_pid": 19452,
+  "obs_exit_code": 0
+}

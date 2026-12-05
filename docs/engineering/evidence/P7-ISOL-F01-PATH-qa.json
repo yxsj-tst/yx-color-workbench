@@ -1,0 +1,37 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-ISOL-F01-PATH",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-isol-f01-path",
+  "context": "cursor-qa.p7-isol-f01-path.q41",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-ISOL-F01-PATH-qa.md; no obs64 before run; q41a1 summary obs_version 30.0.0 obs_exit_code 0; run_p7_isol_f01_grade_save_kill portable gate"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-ISOL-F01-PATH-qa.md; RuntimeWritePath; p7-isol-f01-q41a1/summary.json binding_id grade_state_sha256 commit outcome accepted native_capture_ok false"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-ISOL-F01-PATH-qa.md; q41a1 summary workbench_killed readback pipe_ok scene_ok matches_commit obs_exit_code 0"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-ISOL-F01-PATH-qa.md; f01 pass isolation_pass false F02-F05 not_run; P7-ISOL-F01-authorized-probe.json exported from q41a1 release_sha 7f0afdfe"
+    },
+    {
+      "id": "AC-05",
+      "result": "pass",
+      "evidence": "P7-ISOL-F01-PATH-qa.md; no contracts diff; portable CI OK; product/tests 178 OK; discover -s product 0 tests exit 5 documented; bridge obs_connected_runtime vs obs_grade_commit_wired"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+python -B tools/ci/run_checks.py --suite portable
+repository_hygiene: files=911, frozen_pins=7, passed
+Ran 29 tests in 0.031s
+OK
+ci_suite=portable: passed; OBS_runtime_device_delivery=not_run
+exit=0
