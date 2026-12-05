@@ -1,6 +1,6 @@
 # P2-REF-METHOD-B-SDR-CHAIN-01 QA
 
-- 版本：QA 对象 tip `c94492d14be3831406e39048a225855633af0747`（`c94492d`；含独立 review `r63` pass 提交）；PR [#63](https://github.com/yxsj-tst/yx-color-workbench/pull/63) 分支 `codex/p2-ref-method-b-sdr-chain-01`；`origin/main...HEAD` diff **无 `contracts/`**。
+- 版本：QA 对象 tip `d828be1f5ea23454be0bf2bcc3ca0ab4fb1f7f95`（`d828be1`；含本 QA 提交；实现+review 基线 `c94492d`）；PR [#63](https://github.com/yxsj-tst/yx-color-workbench/pull/63) 分支 `codex/p2-ref-method-b-sdr-chain-01`；`origin/main...HEAD` diff **无 `contracts/`**。
 - 环境：本机 Windows 10.0.26300；Python 3.12。G0 合成 CPU reference；无 OBS / GPU / 设备。
 - 执行者/独立性：独立 QA。`implementation_context`=`cursor-author.p2-ref-method-b-sdr-chain-01`（与审查包一致）；review `cursor-review.p2-ref-method-b-sdr-chain-01.r63`；本 QA `cursor-qa.p2-ref-method-b-sdr-chain-01.q63`；`independence=independent`。不是作者，也不是独立 reviewer。未改 `product/` 实现，未 merge，未 attest，未改 `P2-REF-METHOD-B-SDR-CHAIN-01-review.json`（SHA256 `1353d82c4c8bc1bbd9a0d17db0741fc82c84185b8e5a23b272db1e79b59268de`，与本 QA 开始前一致）。审查证据仍为 `decision=pass`、`open_findings=0`。
 
@@ -12,7 +12,7 @@
 | AC-04 | verifier 末行 `stage_status=synthetic_cpu_method_b_sdr_chain_not_obs_encode_not_platform_not_p2_gate`；JSON `status` 同语义；`honesty.obs_encode` / `platform_delivery` 为 false | 走读 `method-b-sdr-chain-v0.1.json` `status` 与 `honesty`；QA verify 末行 `stage_status=synthetic_cpu_method_b_sdr_chain_not_obs_encode_not_platform_not_p2_gate`；`stage-trace-v0.1.json` 含 `method_b_sdr_chain` 与 `method_b_sdr_chain_executable` | pass |
 
 - 必跑命令：
-  - `git pull` tip `c94492d14be3831406e39048a225855633af0747`。
+  - `git pull` tip `d828be1f5ea23454be0bf2bcc3ca0ab4fb1f7f95`。
   - `python -B tools/verify_method_b_sdr_chain.py` → 6/6，`invalid_hlg_rejections=1`，`parallel_ycbcr_vectors=6`，`max_abs_error=0`。
   - `python -m unittest discover -s product/tests -p test_*.py` → **281** OK。
   - `python -B tools/ci/run_checks.py --suite portable`：pass（`OBS_runtime_device_delivery=not_run`）。
