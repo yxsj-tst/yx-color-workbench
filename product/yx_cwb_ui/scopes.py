@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
 
 from .grade_render import array_to_qimage
 
@@ -28,9 +32,47 @@ def waveform_rgb(rgb: np.ndarray, width: int = 256, height: int = 128) -> np.nda
     return grid
 
 
+def _paint_waveform_grid(image, *, labels: bool) -> None:
+    painter = QPainter(image)
+    height = image.height()
+    width = image.width()
+    painter.setPen(QPen(QColor(255, 255, 255, 55), 1))
+    for fraction in (0.0, 0.25, 0.5, 0.75, 1.0):
+        y = int(round(fraction * (height - 1)))
+        painter.drawLine(0, y, width - 1, y)
+    if labels:
+        painter.setFont(QFont("Microsoft YaHei", 6))
+        painter.setPen(QColor(205, 210, 216, 150))
+        for fraction, label in ((0.0, "100"), (0.25, "75"), (0.5, "50"), (0.75, "25"), (1.0, "0")):
+            y = int(round(fraction * (height - 1)))
+            painter.drawText(3, min(height - 2, y + 7), label)
+    painter.end()
+
+
+def _paint_vectorscope_graticule(image) -> None:
+    size = image.width()
+    center = size / 2.0
+    painter = QPainter(image)
+    painter.setPen(QPen(QColor(255, 255, 255, 60), 1))
+    painter.drawLine(QPointF(center, 0.0), QPointF(center, float(size)))
+    painter.drawLine(QPointF(0.0, center), QPointF(float(size), center))
+    angle = math.radians(123.0)
+    length = size * 0.42
+    painter.setPen(QPen(QColor(255, 200, 120, 170), 1, Qt.PenStyle.DashLine))
+    painter.drawLine(
+        QPointF(center, center),
+        QPointF(center + length * math.cos(angle), center - length * math.sin(angle)),
+    )
+    painter.end()
+
+
 def waveform_image(rgb: np.ndarray, width: int = 256, height: int = 128):
     grid = waveform_rgb(rgb, width=width, height=height)
-    return array_to_qimage(np.repeat(grid[:, :, None], 3, axis=2) * np.array([0.35, 0.95, 0.55]))
+    image = array_to_qimage(
+        np.repeat(np.flipud(grid)[:, :, None], 3, axis=2) * np.array([0.35, 0.95, 0.55])
+    )
+    _paint_waveform_grid(image, labels=True)
+    return image
 
 
 def vectorscope_rgb(rgb: np.ndarray, size: int = 160) -> np.ndarray:
@@ -51,7 +93,11 @@ def vectorscope_rgb(rgb: np.ndarray, size: int = 160) -> np.ndarray:
 
 def vectorscope_image(rgb: np.ndarray, size: int = 160):
     grid = vectorscope_rgb(rgb, size=size)
-    return array_to_qimage(np.repeat(grid[:, :, None], 3, axis=2) * np.array([0.95, 0.75, 0.35]))
+    image = array_to_qimage(
+        np.repeat(grid[:, :, None], 3, axis=2) * np.array([0.95, 0.75, 0.35])
+    )
+    _paint_vectorscope_graticule(image)
+    return image
 
 
 def _channel_waveform(channel: np.ndarray, width: int, height: int) -> np.ndarray:
@@ -91,9 +137,17 @@ def parade_image(rgb: np.ndarray, width: int = 160, height: int = 128):
         np.array([0.35, 0.55, 1.0]),
     )
     for channel, tint in enumerate(tints):
-        column = grid[:, channel, :]
+        column = np.flipud(grid[:, channel, :])
         panel[:, channel * width : (channel + 1) * width, :] = column[:, :, None] * tint
-    return array_to_qimage(panel)
+    image = array_to_qimage(panel)
+    _paint_waveform_grid(image, labels=False)
+    painter = QPainter(image)
+    painter.setPen(QPen(QColor(255, 255, 255, 45), 1))
+    for panel_index in (1, 2):
+        x = panel_index * width
+        painter.drawLine(x, 0, x, height - 1)
+    painter.end()
+    return image
 
 
 _FALSE_COLOR_BANDS = (
