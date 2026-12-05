@@ -9,5 +9,5 @@
 - 分支/Issue/PR：`codex/p7-scope-case-machine-mark-merged` · https://github.com/yxsj-tst/yx-color-workbench/pull/40 · 审查对象 tip `7226e2d`
 - 作者测试：docs-only；`git diff --name-only origin/main...7226e2d` 仅 `README.md` 与 `docs/engineering/tasks/`。
 - 独立review：reviewed（`P7-SCOPE-CASE-MACHINE-MERGED-DOCS-independent-review.md`；evidence `P7-SCOPE-CASE-MACHINE-MERGED-DOCS-review.json`；`cursor-review.p7-scope-case-machine-mark-merged.r40`；审查 tip `7226e2d`；open_findings=0）。
-- QA记录/版本/结论：待办
+- QA记录/版本/结论：QA pass（`P7-SCOPE-CASE-MACHINE-MERGED-DOCS-qa.md`；evidence `P7-SCOPE-CASE-MACHINE-MERGED-DOCS-qa.json`；`cursor-qa.p7-scope-case-machine-mark-merged.q40`；`open_findings=0`）。
 - 合并/发布授权：未授权；本记录不合并本 PR，不发签收评论。
