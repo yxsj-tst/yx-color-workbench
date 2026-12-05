@@ -1,0 +1,10 @@
+python : ----------------------------------------------------------------------
+At line:1 char:365
++ ... up" -Force; python -B -m unittest discover -s product/tests -q 2>&1 | ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (---------------...---------------:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Ran 176 tests in 1.115s
+
+OK
