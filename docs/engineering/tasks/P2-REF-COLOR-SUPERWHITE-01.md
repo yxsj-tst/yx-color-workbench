@@ -13,7 +13,7 @@
   - AC-02：记录 `policy` / `chroma_reduced`；拒绝非有限/负 HLG。
   - AC-03：固定向量 JSON + verifier（中性 SW、饱和红/蓝 SW、范围内彩色、黑、峰值）。
   - AC-04：`checks.json` portable_validators；`product/tests` 绿；`docs/04`/`docs/08`/`docs/10`/README 诚实边界；无 `contracts/`；README **不**标 P2 Gate 通过。
-- 分支/Issue/PR：`codex/p2-ref-color-superwhite-01` · PR URL pending · tip pending
+- 分支/Issue/PR：`codex/p2-ref-color-superwhite-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/51 · tip `4d30337`
 - 实施上下文：`cursor-author.p2-ref-color-superwhite-01`
 - 作者测试：
   - `python -B tools/verify_color_superwhite.py` → 6/6 vectors，colored_superwhite=2，invalid_hlg=1，`max_abs_error=0`
