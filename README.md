@@ -22,7 +22,7 @@
 - P4 技术原型：**2026-12-03 有条件通过**（[F06 签收](docs/95-f06-consolidated-signoff.md)）。F01–F04 范围内有条件通过；F05 为 W1b 有条件（正式 T2 未验证通过，失败事实保留）。不等于 P2 关闭或产品发布。
 - P5：**2026-12-03 有条件通过**（路径 α；[docs/110](docs/110-p5-workbench-specification.md) §11；走查 [docs/114](docs/114-p5-walkthrough-results-2026-12-03.md)；F/备份→P6；无真实 OBS）。
 - P6：**2026-12-03 通过**（[docs/116](docs/116-p6-engineering-and-delivery-specification.md) §11；[docs/117](docs/117-delivery-backup-format-v0.md) accepted）。
-- P7：**2026-12-03 批准**（[docs/119](docs/119-p7-implementation-approval-pack.md) §7）。S1–S6 + A1–A4 已合入；ADR 0008 已接受；UI-S1..S7 已合入（PR #35 → `6dc113e`）；UI-S8 已合入（PR #37 → `4244885`；OBS 30/33 双端 E2E，`isolation_pass` 仍 false）；F01–F05 仍 not_run、无 isolation_pass。2026-12-05 负责人确认：当前不推进签名采购与客户机安装（本机=案例机）。
+- P7：**2026-12-03 批准**（[docs/119](docs/119-p7-implementation-approval-pack.md) §7）。S1–S6 + A1–A4 已合入；ADR 0008 已接受；UI-S1..S7 已合入（PR #35 → `6dc113e`）；UI-S8 已合入（PR #37 → `4244885`；OBS 30/33 双端 E2E，`isolation_pass` 仍 false）；案例机范围收口已合入（PR #39 → `6632fb2`；不推进签名采购与客户机安装，本机=案例机）；F01–F05 仍 not_run、无 isolation_pass。
 
 详见：
 
