@@ -26,6 +26,7 @@
 - 彩色 `HLG>1` 在 tone map 到 100 cd/m² 后可能仍带色度，而 `gamut-hard/v0` 的目标峰值 effective gamut 只剩白点。当前审定套件将彩色输入限制为 `[0,1]`、只保留中性 super-white；彩色 super-white 行为仍是独立待定契约。
 - 已盘点 7 段用户在 OBS 中录制的本机素材，其中四段可覆盖单人肤色/暗部、多人舞台、不同服装、LED 与强蓝光现场条件；但所有文件均是 8-bit limited BT.709 OBS 输出，只能作为 SDR 现场场景样本，不能重新解释为 HLG 输入或用于关闭 hard/soft HLG 映射 Gate。
 - 已从三段干净录像固定 10 个代表时间点并生成 Git 忽略的私有 SDR 现场场景验证板；一段带分屏/色彩图的 4K 技术合成录像已排除。固定帧用于检查中性起点、调整余量和伪影风险，不定义统一人物肤色；最终人物观感由调试老师结合现场决定。
+- **案例机 OBS-only SDR 证据（2026-12-05，`P2-CASE-SDR-NEUTRAL-01`）**：本机 portable OBS 30 + 有文档的合成 SDR Rec.709 GPU 源（`fixture_id=p2-case-sdr-neutral-01-v0`），经产品桥确认信号、中性 `rec709_sdr` `grade_state` 运行时提交与 pipe/scene 读回；设备摸底当日 **无** Magewell/相机 PnP 匹配。摘要旗标 `sdr_obs_case_evidence=true`，`p2_gate=false`，`hlg_log_hardware=false`。这证明案例机上 OBS+产品 SDR 中性起点写读路径，**不**关闭 P2 Gate、**不**证明 Sony→Magewell→OBS 或 HLG/Log 硬件。
 
 ## P2 必须关闭的项目
 
