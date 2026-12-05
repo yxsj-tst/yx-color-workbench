@@ -15,6 +15,6 @@
 - 分支/Issue/PR：`codex/p7-ui-s8-dual-obs-e2e` · https://github.com/yxsj-tst/yx-color-workbench/pull/37
 - 作者测试与原始输出：见 `P7-UI-S8-verification.txt`；双端摘要 `P7-UI-S8-dual-e2e-summary.json`（30/33 均 pass；isolation_pass=false）
 - 独立review：reviewed（P7-UI-S8-independent-review.md；evidence P7-UI-S8-review.json；cursor-review.p7-ui-s8-dual-obs-e2e.r37；open_findings=0；tip `e12be8b`）。
-- QA记录/版本/结论：待办
+- QA记录/版本/结论：QA pass（P7-UI-S8-qa.md；evidence P7-UI-S8-qa.json；cursor-qa.p7-ui-s8-dual-obs-e2e.q37；open_findings=0）。
 - 合并/发布授权：未授权
 - 未验证项与交接：F01–F05；客户安装；签名。

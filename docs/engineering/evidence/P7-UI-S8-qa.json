@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-UI-S8",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-ui-s8-dual-obs-e2e",
+  "context": "cursor-qa.p7-ui-s8-dual-obs-e2e.q37",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-UI-S8-qa.md; dual E2E results.30 pass; claims wired+obs_producer true isolation_pass false; author summary restored"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-UI-S8-qa.md; dual E2E results.33 pass; OBS 33 plugin path; isolation_pass false"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-UI-S8-qa.md; run_s4p_obs_dual_e2e.py status pass both versions; isolation_pass false at root"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-UI-S8-qa.md; 176 unittest OK; crossproc marker_ok=true; no contracts/ in diff"
+    }
+  ]
+}
