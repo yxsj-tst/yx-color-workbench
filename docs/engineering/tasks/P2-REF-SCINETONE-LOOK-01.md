@@ -13,7 +13,7 @@
   - AC-02：固定向量 JSON + verifier；黑/中灰/白、`>1` clip、非法负值；`transfer=CAMERA_RENDERED_LOOK`；`working_domain_chain=not_applicable_no_published_inverse`。
   - AC-03：`tools/ci/checks.json` portable_validators；`product/tests` 绿；`docs/04`/`docs/05`/README 诚实边界；无 `contracts/`；README **不**标 P2 Gate 通过。
   - AC-04：JSON 声明 Sony help 页描述 look、**无 published inverse**；未来实测须新 policy；verifier 末行诚实 `stage_status`；`bt709-oetf` JSON `s_cinetone` 指向本阶段。
-- 分支/Issue/PR：`codex/p2-ref-scinetone-look-01` · PR pending · tip pending
+- 分支/Issue/PR：`codex/p2-ref-scinetone-look-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/57 · tip `2947167`
 - 实施上下文：`cursor-author.p2-ref-scinetone-look-01`
 - 作者测试：
   - `python -B tools/verify_scinetone_look.py` → 4/4 vectors，`clip_vectors=1`，`invalid_scinetone_rejections=1`，`max_abs_error=0`
