@@ -1,6 +1,6 @@
 # P7-ISOL-F02-PATH 案例机 F02 断线/重连写门禁
 
-状态：进行中（分支 `codex/p7-isol-f02-disconnect-write-gate`）
+状态：merged（PR #43 → `main` @ `dec2a59`，2026-12-05）
 
 - 用户/问题与可观察目标：在本机案例机上证明 docs/119 §2.1.2（A2 F02）：断线或切换目标后写入停止；重连并重新确认前不得写；重确认后写入恢复。产品路径经 `WorkbenchUiBridge.commit_grade_to_obs` 与 `RuntimeWritePath`，**不得**在门禁关闭时调用原生 `submit`。
 - 范围与非目标：
@@ -15,7 +15,8 @@
   - AC-05：`set_target(confirmed=False)` 后 commit 保持 `rejected` 直至再次确认。
   - AC-06：runbook 导出 F02 pass/fail + `event_log_ref`；F01 pass 自 `--f01-summary` 携带；F03–F05 `not_run`；`isolation_pass=false`。
   - AC-07：无 `contracts/` 改动；portable CI + 产品单测绿。
-- 分支/Issue/PR：`codex/p7-isol-f02-disconnect-write-gate`
+- 分支/Issue/PR：`codex/p7-isol-f02-disconnect-write-gate` · https://github.com/yxsj-tst/yx-color-workbench/pull/43 · tip `f8d3a69`；merge commit `dec2a59`
+- 合并/发布授权：已合并 PR #43 → `main`（`dec2a59`，2026-12-05）；**不构成** `isolation_pass`；F03–F05 仍 not_run。
 - 作者测试：
   - 构建：`powershell -NoProfile -File tools/build_cwb_grade_command_gpu_probe.ps1` → DLL SHA256 `C34E6F8339F18FB29C1F7370B90505396A9E23D50C41537C5CEA405B79DA9CD8`。
   - 案例机：`python tools/run_p7_isol_f02_disconnect_write_gate.py --run f02a1` → `f02=pass`（disconnect/reconnect/target_unconfirmed 各 phase 见 `phase-results.json`）；`isolation_pass=false`；证据 `docs/engineering/evidence/p7-isol-f02-f02a1/summary.json`、`events.json`（UTF-8 JSON 包装）。
