@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-UI-S7",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-ui-s7-obs-module-load",
+  "context": "cursor-review.p7-ui-s7-obs-module-load.r35",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-UI-S7-independent-review.md; obs_launch_env scrub; review rerun module_ready=true frame_count>=1 exit 0"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-UI-S7-independent-review.md; consume pass bytes=230400 marker_ok=false; producer summary wired=false"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-UI-S7-independent-review.md; ui_live obs_producer+wired true isolation_pass false; test_obs_wired_claim_needs_live_pixels"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-UI-S7-independent-review.md; 176 unittest OK; crossproc marker_ok=true; no contracts/ in diff"
+    }
+  ]
+}

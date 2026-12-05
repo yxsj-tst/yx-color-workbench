@@ -18,7 +18,7 @@
   - `python tools/run_s4p_obs_ui_live.py 30` → status=pass，shared_texture_wired=true，shared_texture_obs_producer=true，isolation_pass=false；证据 `docs/engineering/evidence/P7-UI-S7-obs-ui-live-summary.json`
   - `python tools/run_s4p_crossproc_dxgi.py` → stand-in status=pass，marker_ok=true
   - `python -m unittest discover -s product/tests -q` → 176 tests OK
-- 独立review：待办
+- 独立review：`cursor-review.p7-ui-s7-obs-module-load.r35`；对象 tip `ec885d6`；结论 **reviewed** / **pass**（open_findings=0）；`docs/engineering/tasks/P7-UI-S7-independent-review.md`、`docs/engineering/evidence/P7-UI-S7-review.json`
 - QA记录/版本/结论：待办
 - 合并/发布授权：未授权
 - 未验证项与交接：F01–F05；客户安装；OBS 33 未在本刀复跑（仅 30）。

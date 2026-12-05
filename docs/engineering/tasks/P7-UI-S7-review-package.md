@@ -9,5 +9,5 @@
   - consumer：`status=pass` 以打开并 stage 像素为准；`marker_ok` 仅反映 stand-in 图案
   - UI：`Consume OBS mapping`；`shared_texture_obs_producer` / `shared_texture_wired` 诚实；`isolation_pass` 仍 false
 - 作者验证：`docs/engineering/evidence/P7-UI-S7-verification.txt`；摘要 `P7-UI-S7-obs-producer-summary.json`、`P7-UI-S7-obs-ui-live-summary.json`
-- 独立 review：待办
+- 独立 review：**pass**（open_findings=0）；tip `ec885d69e93c73f1cae8bfbfa53996729fb0bf52`；`P7-UI-S7-independent-review.md` / `P7-UI-S7-review.json`
 - QA：待办
