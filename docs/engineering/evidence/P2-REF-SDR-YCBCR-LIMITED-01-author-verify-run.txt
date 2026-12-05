@@ -1,0 +1,6 @@
+﻿sdr_output_ycbcr_limited_vectors: count=16, passed=16, failed=0
+method_b_chained_vectors=6
+luma_boundary_codes_checked=220
+chroma_boundary_codes_checked=225
+round_trip_max_code_error_limit=1
+stage_status=synthetic_cpu_reference_bt709_limited_ycbcr_not_p2_gate_not_obs_encode_not_platform_delivery

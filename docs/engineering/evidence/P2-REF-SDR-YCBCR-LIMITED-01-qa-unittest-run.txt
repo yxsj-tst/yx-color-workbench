@@ -1,0 +1,10 @@
+﻿python : ----------------------------------------------------------------------
+At line:1 char:92
++ ... NG='utf-8'; python -B -m unittest discover -s product/tests -p test_* ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (---------------...---------------:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Ran 212 tests in 1.139s
+
+OK

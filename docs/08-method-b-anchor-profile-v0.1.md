@@ -83,6 +83,28 @@ python -B tools/verify_sdr_output_quant_limited.py
 
 该阶段只证明码值打包自洽；**不**关闭 P2 Gate、**不**代表 OBS/采集卡 limited 链路已测、**不**含抖动或 Y′CbCr。
 
+### 后续独立阶段：BT.709 limited 8-bit Y′CbCr（v0.1）
+
+在 **同一** `sdr_signal`（full-range normalized inverse-BT.1886 R′G′B′）之后，项目另建并列 **合成 CPU reference** `sdr-output-ycbcr-limited/v0.1`，按 BT.709 数字 Y′CbCr 惯例把信号打成 studio/legal **8-bit Y′CbCr 码值**（不是 OBS 编码器、不是平台交付证明）：
+
+```text
+Y′ = 0.2126 R′ + 0.7152 G′ + 0.0722 B′
+Cb = (B′ − Y′) / (2(1−0.0722)) + 0.5
+Cr = (R′ − Y′) / (2(1−0.2126)) + 0.5
+Y_code  = round(16 + Y′ × 219)   → 夹 [16,235]
+Cb/Cr_code = round(128 + (C − 0.5) × 224) → 夹 [16,240]
+```
+
+系数来源 ITU-R BT.709-6；Cb/Cr 偏移缩放形式与 ITU-R BT.601/BT.709 数字接口惯例一致。项目自有约定（录入 JSON `project_owned`）：输入为 Method B 浮点 E′ 而非 `sdr-output-quant-limited` 的 RGB 码；舍入用 Python `round()`；超范围或量化越界 **clip + `clipped_flag`**。与 limited RGB 阶段正交，二者不串联为单一规范输出。
+
+固定向量与 Method B anchor 6 点串联见 `tests/reference/sdr-output-ycbcr-limited-v0.1.json`；验证：
+
+```powershell
+python -B tools/verify_sdr_ycbcr_limited.py
+```
+
+该阶段只证明 BT.709 limited Y′CbCr 打包自洽；**不**关闭 P2 Gate、**不**证明 OBS 编码或平台 delivery。
+
 ## 彩色 super-white：`color-superwhite/v0`
 
 在 **同一** tone curve 与 BT.2020→BT.709 矩阵之后、`gamut-hard/v0` 之前或与之衔接的项目策略（非 ITU 授权）：
