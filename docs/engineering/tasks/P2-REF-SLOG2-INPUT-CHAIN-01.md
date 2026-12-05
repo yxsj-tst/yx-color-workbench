@@ -22,6 +22,6 @@
   - `python -B tools/verify_stage_trace.py` → 20 stages，17 edges，14 paths
   - 证据：`docs/engineering/evidence/P2-REF-SLOG2-INPUT-CHAIN-01-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU 单条 S-Log2 输入链；无硬件；P2 Gate / isolation / F05 未动
-- 独立review：pending
+- 独立review：`cursor-review.p2-ref-slog2-input-chain-01.r65`；reviewed tip `b12b204`；`P2-REF-SLOG2-INPUT-CHAIN-01-independent-review.md`；evidence `P2-REF-SLOG2-INPUT-CHAIN-01-review.json`；decision=pass，open_findings=0。
 - QA记录/版本/结论：pending
 - 合并/发布授权：pending
