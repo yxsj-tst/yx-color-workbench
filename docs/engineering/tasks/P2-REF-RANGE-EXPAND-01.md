@@ -21,7 +21,7 @@
   - `python -B tools/ci/run_checks.py --suite portable` → pass（`OBS_runtime_device_delivery=not_run`）
   - 证据：`docs/engineering/evidence/P2-REF-RANGE-EXPAND-01-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU only；无 HDMI/legal/OBS/相机真链；P2 Gate / isolation / F05 未动
-- 独立review：pending
+- 独立review：`cursor-review.p2-ref-range-expand-01.r56`；reviewed tip `97a8b12`；`P2-REF-RANGE-EXPAND-01-independent-review.md`；evidence `P2-REF-RANGE-EXPAND-01-review.json`；decision=pass，open_findings=0。
 - QA记录/版本/结论：pending
 - 合并/发布授权：pending
 - 未验证项与交接：HDMI/legal 标签；相机→Magewell→OBS；P2 Gate 全项；`isolation_pass`；F05。

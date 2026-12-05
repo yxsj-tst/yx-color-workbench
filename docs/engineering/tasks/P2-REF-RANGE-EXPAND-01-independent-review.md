@@ -1,0 +1,16 @@
+# P2-REF-RANGE-EXPAND-01 review
+
+- 对象commit或patch摘要/原始任务与设计：PR #56（https://github.com/yxsj-tst/yx-color-workbench/pull/56），分支 `codex/p2-ref-range-expand-01`。审查 tip `97a8b1254be08696bea154cd6cd638b3d34e699e`（短号 `97a8b12`）。提交历史：`4e4ac20`（`range_expand.py` / `verify_range_expand.py` / 向量 JSON / `product/tests` / portable CI / 诚实文档与审查包）、`46480b6`/`62a7bb5`/`97a8b12`（任务卡 PR/tip 同步）。`origin/main` = `455ae631903477495404358ebe94ca7f1e0d155a`。`git diff origin/main...97a8b12`：13 路径（README、`docs/04-evidence-and-open-questions.md`、`docs/05-working-domain-and-primary-conversion.md`、`product/tests/test_range_expand.py`、`tests/reference/range-expand-v0.1.json`、`tools/ci/checks.json`、`tools/range_expand.py`、`tools/verify_range_expand.py`、作者证据三份、任务卡与审查包）。**无 `contracts/`。**
+- 执行者/上下文/独立性：**independent** · reviewer（非作者、非 QA）。
+  - `implementation_context` = `cursor-author.p2-ref-range-expand-01`（与 `P2-REF-RANGE-EXPAND-01-review-package.md` 一致）
+  - 本审查 `context` = `cursor-review.p2-ref-range-expand-01.r56`
+  - 证据：`docs/engineering/evidence/P2-REF-RANGE-EXPAND-01-review.json`
+- 检查范围（AC符合性/实现正确性）：
+  - **AC-01**：`tools/range_expand.py` `POLICY_ID=range-expand/v0.1`；`_SUPPORTED_BIT_DEPTHS=(8,10)`；`normalize_range_name` 映射 `full`/`narrow`/`partial`/`legal`（L11-23）；narrow `black=16*scale`、`white=235*scale`、`normalized=(code-black)/(219*scale)`（L45-69）；`below_nominal_black` / `above_nominal_white` 严格比较 black/white；展开路径无 clamp。`validate_rgb_code` 拒绝 bool、非 int、越界（L32-36）；`max_code_for_bit_depth` 拒绝未知 bit_depth（L27-28）；未知 range 抛 `unknown_range`。
+  - **AC-02**：`tests/reference/range-expand-v0.1.json` 7 向量：8-bit full 黑/白、8-bit narrow 16/235/255、8-bit below-black、10-bit narrow 64/940/1023（1023≈1.0947488584474885）、10-bit below-black、`partial`→`narrow` 别名；`invalid_vectors` 3 条（bool、float、`unknown_range`）。审查者 `python -B tools/verify_range_expand.py` → 7/7、`invalid_range_expand_rejections=3`、`max_abs_error=0`（`P2-REF-RANGE-EXPAND-01-independent-review-verify-run.txt`）；`verify_narrow_formula_anchors` 复核 8/10 superwhite 与 below-black。`product/tests/test_range_expand.py` 覆盖 superwhite 不 clamp、`unsupported_bit_depth`、`partial` 别名及 verifier 重跑。
+  - **AC-03**：`tools/ci/checks.json` portable 含 `verify_range_expand.py`。审查者 `python -B tools/ci/run_checks.py --suite portable` → pass（`P2-REF-RANGE-EXPAND-01-independent-review-portable-ci-run.txt`，`OBS_runtime_device_delivery=not_run`）。`python -m unittest discover -s product/tests -p test_*.py` → **230** OK（`P2-REF-RANGE-EXPAND-01-independent-review-unittest-run.txt`）。README L20、 `docs/04` L30、`docs/05` L43：**不**声称 P2 Gate 关闭、`isolation_pass`、相机/HDMI/OBS 硬件或 F05。`git diff origin/main...97a8b12 -- contracts/` 空。
+  - **AC-04**：JSON `input_stage` 标 RGB-only、`not_ycbcr_decode`、`not_delivery_pack`、`downstream_note` 仅文档说明典型顺序；`status=synthetic_cpu_reference_not_camera_hdmi_obs`。verifier 末行 `stage_status=..._not_delivery_pack`；未伪造 S-Cinetone 逆曲线。
+- 发现：无。open findings = 0。
+- 修复复核与版本：无待修复阻塞项。结论针对 tip `97a8b12`。
+- 未检查/未测及原因：未跑 `windows` / native CI suite。未 OBS/相机/HDMI legal-range 实测。未执行 QA、未发 GitHub PR 评论、未授权合并/发布。
+- 结论：**reviewed**（assessment `decision=pass`）。不代替 QA，也不构成 P2 Gate 关闭、Sony→Magewell→OBS 链路签收、`isolation_pass`、F05 或合并授权。
