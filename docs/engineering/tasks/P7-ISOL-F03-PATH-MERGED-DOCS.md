@@ -9,5 +9,5 @@
 - 分支/Issue/PR：`codex/p7-isol-f03-mark-merged` · https://github.com/yxsj-tst/yx-color-workbench/pull/46 · tip 以 PR head 为准
 - 作者测试：docs-only；`git diff --name-only origin/main...HEAD` 仅 README 与 `docs/engineering/tasks/`。
 - 独立review：reviewed（`P7-ISOL-F03-PATH-MERGED-DOCS-independent-review.md`；evidence `P7-ISOL-F03-PATH-MERGED-DOCS-review.json`；`cursor-review.p7-isol-f03-mark-merged.r46`；审查 tip `0421c03`；open_findings=0）。
-- QA记录/版本/结论：待办。
+- QA记录/版本/结论：QA pass（`P7-ISOL-F03-PATH-MERGED-DOCS-qa.md`；evidence `P7-ISOL-F03-PATH-MERGED-DOCS-qa.json`；`cursor-qa.p7-isol-f03-mark-merged.q46`；QA 前 tip `9ae4b53`；portable CI OK；`open_findings=0`）。
 - 合并/发布授权：未授权；本记录不构成 `isolation_pass`。
