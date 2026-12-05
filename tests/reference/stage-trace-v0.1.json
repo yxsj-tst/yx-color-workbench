@@ -160,6 +160,17 @@
       "note": "Orchestrates read-only Method B anchor pipeline and sdr-output-quant-limited only; optional parallel Y′CbCr from same sdr_signal."
     },
     {
+      "id": "method_b_soft_sdr_chain",
+      "policy": "method-b-soft-sdr-chain/v0.1",
+      "role": "other",
+      "in_domain": "BT.2100-HLG_normalized_float_rgb",
+      "out_domain": "studio_legal_8bit_rgb_codes",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_method_b_soft_sdr_chain.py",
+      "json": "tests/reference/method-b-soft-sdr-chain-v0.1.json",
+      "note": "Orchestrates read-only gamut-soft-a5/v0 pipeline and sdr-output-quant-limited only; optional parallel Y′CbCr from same sdr_signal; not appearance Gate."
+    },
+    {
       "id": "gamut_soft_a5",
       "policy": "gamut-soft-a5/v0",
       "role": "gamut",
@@ -281,7 +292,13 @@
       "id": "hlg_gamut_soft_a5_sdr",
       "status": "active_synthetic",
       "stage_ids": ["hlg_display_eotf", "gamut_soft_a5"],
-      "note": "Alternate full pipeline candidate vs anchor gamut-hard."
+      "note": "Alternate full pipeline candidate vs anchor gamut-hard. Executable CPU chain to limited RGB: method-b-soft-sdr-chain/v0.1 (tools/verify_method_b_soft_sdr_chain.py)."
+    },
+    {
+      "id": "method_b_soft_sdr_chain_executable",
+      "status": "active_synthetic",
+      "stage_ids": ["method_b_soft_sdr_chain"],
+      "note": "Single orchestrator runs gamut-soft-a5/v0 pipeline (read-only) then sdr-output-quant-limited; optional parallel Y′CbCr pack from same sdr_signal."
     },
     {
       "id": "hlg_color_superwhite_sdr",

@@ -1,0 +1,239 @@
+{
+  "schema": "yx-color-workbench.method-b-soft-sdr-chain.v0.1",
+  "status": "synthetic_cpu_method_b_soft_sdr_chain_not_obs_encode_not_platform_not_p2_gate",
+  "policy": "method-b-soft-sdr-chain/v0.1",
+  "honesty": {
+    "p2_gate": false,
+    "isolation_pass": false,
+    "hardware_chain": false,
+    "obs_encode": false,
+    "platform_delivery": false,
+    "note": "Executable orchestrator over read-only gamut-soft-a5/v0 pipeline and sdr-output-quant-limited pack; optional parallel Y′CbCr from same sdr_signal only; not appearance Gate / not ITU-unique Method B."
+  },
+  "method_b_soft_profile": {
+    "policy": "gamut-soft-a5/v0",
+    "json": "tests/reference/method-b-gamut-soft-a5-v0.json"
+  },
+  "chain_order_serial": [
+    "gamut-soft-a5/v0 (HLG normalized float → sdr_signal)",
+    "sdr-output-quant-limited/v0.1"
+  ],
+  "parallel_output_note": "sdr-output-ycbcr-limited/v0.1 may be emitted from the same sdr_signal; not chained after RGB quant.",
+  "tolerance_max_abs": 1e-10,
+  "vectors": [
+    {
+      "id": "black",
+      "hlg_rgb": [
+        0,
+        0,
+        0
+      ],
+      "sdr_signal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "limited_rgb_codes": [
+        16,
+        16,
+        16
+      ],
+      "clipped_flag": false,
+      "parallel_output": {
+        "sdr-output-ycbcr-limited/v0.1": {
+          "limited_ycbcr_codes": [
+            16,
+            128,
+            128
+          ],
+          "clipped_flag": false
+        }
+      }
+    },
+    {
+      "id": "neutral_50",
+      "hlg_rgb": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "sdr_signal": [
+        0.5372051003579397,
+        0.5372051003579397,
+        0.5372051003579397
+      ],
+      "limited_rgb_codes": [
+        134,
+        134,
+        134
+      ],
+      "clipped_flag": false,
+      "parallel_output": {
+        "sdr-output-ycbcr-limited/v0.1": {
+          "limited_ycbcr_codes": [
+            134,
+            128,
+            128
+          ],
+          "clipped_flag": false
+        }
+      }
+    },
+    {
+      "id": "reference_white_75",
+      "hlg_rgb": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "sdr_signal": [
+        0.86,
+        0.86,
+        0.86
+      ],
+      "limited_rgb_codes": [
+        204,
+        204,
+        204
+      ],
+      "clipped_flag": false,
+      "parallel_output": {
+        "sdr-output-ycbcr-limited/v0.1": {
+          "limited_ycbcr_codes": [
+            204,
+            128,
+            128
+          ],
+          "clipped_flag": false
+        }
+      }
+    },
+    {
+      "id": "nominal_peak_100",
+      "hlg_rgb": [
+        1,
+        1,
+        1
+      ],
+      "sdr_signal": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "limited_rgb_codes": [
+        235,
+        235,
+        235
+      ],
+      "clipped_flag": false,
+      "parallel_output": {
+        "sdr-output-ycbcr-limited/v0.1": {
+          "limited_ycbcr_codes": [
+            235,
+            128,
+            128
+          ],
+          "clipped_flag": false
+        }
+      }
+    },
+    {
+      "id": "yellow_soft",
+      "hlg_rgb": [
+        0.65,
+        0.65,
+        0.2
+      ],
+      "sdr_signal": [
+        0.7311278695899546,
+        0.7147231421394178,
+        0.14546769973542062
+      ],
+      "limited_rgb_codes": [
+        176,
+        173,
+        48
+      ],
+      "clipped_flag": false,
+      "parallel_output": {
+        "sdr-output-ycbcr-limited/v0.1": {
+          "limited_ycbcr_codes": [
+            164,
+            64,
+            136
+          ],
+          "clipped_flag": false
+        }
+      }
+    },
+    {
+      "id": "magenta_soft",
+      "hlg_rgb": [
+        0.65,
+        0.2,
+        0.65
+      ],
+      "sdr_signal": [
+        0.8086134456233661,
+        0.12144935878620311,
+        0.7051349562102189
+      ],
+      "limited_rgb_codes": [
+        193,
+        43,
+        170
+      ],
+      "clipped_flag": false,
+      "parallel_output": {
+        "sdr-output-ycbcr-limited/v0.1": {
+          "limited_ycbcr_codes": [
+            84,
+            176,
+            199
+          ],
+          "clipped_flag": false
+        }
+      }
+    },
+    {
+      "id": "red_boundary_clip",
+      "hlg_rgb": [
+        1,
+        0.2,
+        0.1
+      ],
+      "sdr_signal": [
+        1.0,
+        0.8185475572510869,
+        0.8296337250066753
+      ],
+      "limited_rgb_codes": [
+        235,
+        195,
+        198
+      ],
+      "clipped_flag": false,
+      "parallel_output": {
+        "sdr-output-ycbcr-limited/v0.1": {
+          "limited_ycbcr_codes": [
+            204,
+            125,
+            148
+          ],
+          "clipped_flag": false
+        }
+      }
+    }
+  ],
+  "invalid_hlg_vectors": [
+    {
+      "id": "negative_channel",
+      "hlg_rgb": [
+        -0.1,
+        0.5,
+        0.5
+      ],
+      "expected_error": "invalid_hlg_signal"
+    }
+  ]
+}
