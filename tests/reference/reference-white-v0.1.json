@@ -1,0 +1,82 @@
+{
+  "schema": "yx-color-workbench.reference-white.v0.1",
+  "policy": "reference-white/v0.1",
+  "status": "synthetic_cpu_reference_not_itu_normative_not_hardware",
+  "honesty": {
+    "p2_gate": false,
+    "isolation_pass": false,
+    "hardware_chain": false,
+    "itu_method_b_normative": false,
+    "note": "Named luminance anchors only; Method B numbers recomputed read-only from yx-method-b-anchor-profile-v0.1."
+  },
+  "sources": {
+    "hlg_signal_reference_white": {
+      "value": 0.75,
+      "provenance": "published",
+      "cite": "BT.2100 HLG reference white code; BT.2446-1 Method B example convention"
+    },
+    "sdr_diffuse_white_cd_m2": {
+      "value": 100.0,
+      "provenance": "published",
+      "cite": "SDR Rec.709-class reference display diffuse white (cd/m²)"
+    },
+    "method_b_display_and_sdr_signal": {
+      "provenance": "project_owned_recomputed",
+      "cite": "tests/reference/method-b-anchor-profile-v0.1.json via verify_method_b_anchor_profile pipeline (read-only)"
+    }
+  },
+  "method_b_profile": {
+    "policy": "yx-method-b-anchor-profile-v0.1",
+    "json": "tests/reference/method-b-anchor-profile-v0.1.json",
+    "hlg_display": {
+      "peak_cd_m2": 291.0,
+      "gamma": 1.03,
+      "note": "Display EOTF path for anchor luminance at HLG 0.75; ~78 cd/m² report text differs from gamma=1.03 formula — see docs/06."
+    }
+  },
+  "tolerance_max_abs": 1e-10,
+  "vectors": [
+    {
+      "id": "hlg_reference_white_triplet",
+      "kind": "hlg_reference_white_rgb",
+      "hlg_rgb": [0.75, 0.75, 0.75]
+    },
+    {
+      "id": "scale_18pct_relative_to_unity",
+      "kind": "scale_scene_relative",
+      "linear_rgb": [0.18, 0.18, 0.18],
+      "reference_linear": 1.0,
+      "scaled_rgb": [0.18, 0.18, 0.18]
+    },
+    {
+      "id": "method_b_hlg_075_to_sdr_signal",
+      "kind": "method_b_sdr_signal_at_reference_white",
+      "hlg_rgb": [0.75, 0.75, 0.75],
+      "sdr_signal": [
+        0.8600000000000008,
+        0.8599999999999998,
+        0.8600000000000002
+      ]
+    },
+    {
+      "id": "sdr_diffuse_white_full_range_signal",
+      "kind": "sdr_diffuse_white_signal",
+      "signal": 1.0
+    },
+    {
+      "id": "anchor_display_luma_under_profile_gamma",
+      "kind": "describe_anchor_display_luma",
+      "display_luma_cd_m2": 74.09229312124313,
+      "flags": ["approximately_78_cd_m2_class_not_exact_under_gamma_1_03"]
+    }
+  ],
+  "invalid_vectors": [
+    {
+      "id": "scale_non_positive_reference",
+      "kind": "scale_scene_relative",
+      "linear_rgb": [0.5, 0.5, 0.5],
+      "reference_linear": 0.0,
+      "expected_error": "invalid_reference_linear"
+    }
+  ]
+}

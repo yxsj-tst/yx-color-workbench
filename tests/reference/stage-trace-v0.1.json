@@ -72,6 +72,17 @@
       "json": "tests/reference/hlg-display-eotf-vectors.json"
     },
     {
+      "id": "reference_white",
+      "policy": "reference-white/v0.1",
+      "role": "other",
+      "in_domain": "named_luminance_anchor_metadata",
+      "out_domain": "named_luminance_anchor_metadata",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_reference_white.py",
+      "json": "tests/reference/reference-white-v0.1.json",
+      "note": "Project-owned links HLG 0.75 signal, HDR display cd/m² under anchor profile gamma, and SDR diffuse white; not normative ITU Method B parameters."
+    },
+    {
       "id": "method_b_anchor",
       "policy": "yx-method-b-anchor-profile-v0.1",
       "role": "tone_map",
@@ -173,8 +184,8 @@
     {
       "id": "hlg_method_b_anchor_sdr",
       "status": "active_synthetic",
-      "stage_ids": ["hlg_display_eotf", "method_b_anchor"],
-      "note": "Produces sdr_signal; quantization stages are parallel siblings, not each other."
+      "stage_ids": ["hlg_display_eotf", "reference_white", "method_b_anchor"],
+      "note": "Produces sdr_signal; reference_white stage documents luminance anchors only; quantization stages are parallel siblings, not each other."
     },
     {
       "id": "hlg_gamut_soft_a5_sdr",
@@ -224,7 +235,8 @@
     {"from": "range_expand", "to": "slog3_normalize", "path_id": "slog3_scene_linear"},
     {"from": "slog3_normalize", "to": "working_domain_primary", "path_id": "slog3_scene_linear"},
     {"from": "range_expand", "to": "scinetone_look", "path_id": "scinetone_look_input"},
-    {"from": "hlg_display_eotf", "to": "method_b_anchor", "path_id": "hlg_method_b_anchor_sdr"},
+    {"from": "hlg_display_eotf", "to": "reference_white", "path_id": "hlg_method_b_anchor_sdr"},
+    {"from": "reference_white", "to": "method_b_anchor", "path_id": "hlg_method_b_anchor_sdr"},
     {"from": "hlg_display_eotf", "to": "gamut_soft_a5", "path_id": "hlg_gamut_soft_a5_sdr"},
     {"from": "hlg_display_eotf", "to": "color_superwhite", "path_id": "hlg_color_superwhite_sdr"},
     {"from": "method_b_anchor", "to": "sdr_quant_limited", "path_id": "sdr_signal_delivery_fork"},
