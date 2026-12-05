@@ -1,6 +1,6 @@
 # P2-CASE-MAGEWELL-SIGNAL-01 案例机 Magewell 活跃信号探针
 
-状态：review/QA 已通过（2026-12-05：第二轮独立 review `pass`、独立 QA `pass`，代码 tip `056a163`，review/QA 在 `ce886c8` 上复核；合并与 AC-03 修订待负责人确认）
+状态：review/QA 已通过（2026-12-05：第二轮独立 review `pass`、独立 QA `pass`，代码 tip `056a163`，review/QA 在 `ce886c8` 上复核；负责人 2026-12-05 已确认 AC-03 六帧修订，并授权发布三条结构化签收、preflight 通过后合并）
 
 - 用户/问题与可观察目标：设备接入案例机后，取得不启动 OBS 的最小可复现证据，确认 `USB Capture HDMI 4K Pro` 在线、DirectShow 可协商 4K59.94 NV12，并能读取非静止实时帧；严格保留相机型号、Picture Profile 与 HDMI InfoFrame 的未知状态。
 - 范围与非目标：范围为 PnP/驱动/USB 父节点、DirectShow 能力、6 帧窗口内存读取与信号统计、脱敏摘要和离线 verifier。非目标为启动 OBS、保存原始帧、识别人脸/画面内容、确认 Sony 型号或菜单、推断 transfer/primaries、关闭 P2 Gate、`isolation_pass`、F05、安装或客户机操作。
@@ -12,10 +12,10 @@
 - AC-02：DirectShow 能力/实际流摘要确认 `3840x2160`、`60000/1001`、NV12、8-bit、tv/limited；颜色 metadata 原样标为 `bt470bg/bt709/unknown` 且 `interpretation_confirmed=false`。
 - AC-03：读取 6 帧窗口但不落盘；记录帧数、单帧字节数、完全相同的连续帧对数、每一对 `YDIF/UDIF/VDIF` 与各通道最大值，至少一对差值大于零；不在 Git 记录帧哈希或像素内容。2026-12-05 在协商 59.94 的窗口内观察到成对重复帧，原“两帧”表述会随机误判冻结，故调整为本条；上游相机输出率与重复原因未确认，该 AC 修订待负责人确认。
 - AC-04：摘要固定 `obs_started=false`、`camera_model_confirmed=false`、`picture_profile_confirmed=false`、`hdmi_infoframe_confirmed=false`、`p2_gate=false`、`isolation_pass=false`；离线 verifier 与单测通过。
-- 依赖与待拍板项：Sony 型号、固件、Picture Profile、HDMI 输出菜单需负责人/现场显式记录；OBS 路径另开任务并需单独运行授权；AC-03 的两帧→六帧修订需负责人确认。
+- 依赖与待拍板项：Sony 型号、固件、Picture Profile、HDMI 输出菜单需负责人/现场显式记录；OBS 路径另开任务并需单独运行授权。AC-03 的两帧→六帧修订已由负责人 2026-12-05 确认。
 - 分支/Issue/PR：`codex/p2-case-magewell-signal-01`；Issue [#74](https://github.com/yxsj-tst/yx-color-workbench/issues/74)；PR [#73](https://github.com/yxsj-tst/yx-color-workbench/pull/73)；首版实施 tip `63e4182`，第二轮修复代码 tip `056a163`；任务卡随本 PR 的文档提交，PR head 以远端为准。
 - 作者测试与原始输出：首版 `--run author` → `3840x2160@59.94 nv12 8-bit tv_limited`，`changing_frames=true`；公开摘要 `YDIF=3.53972` 取自未写出的第三个滤镜样本，两个实际输出帧为 `YDIF=3.4851`（[docs/121](../../121-p2-case-magewell-signal-2026-12-05.md)），legacy 摘要 SHA-256 `7629aff0f56fbc9b6567b85fecc338728a05b4f188a0fc5afa6139ce9bbc18f1`（schema v0，仅存历史）。加固后 `--run fix1` 两帧完全相同，fail-closed 未写摘要（原始输出保留）。六帧 `--run fix2` → 6 帧、2 对全零、`YDIF=2.3286`、`UDIF=0.67253`、`VDIF=0.699275`，SHA-256 `8d8472e457ec2636571807c15e519ced8f51cdd9e3786503366a655e8e30612e`（schema v1，仅存历史）。六帧 v2 `--run fix3` → 6 帧、2 对全零、`YDIF_max=2.32951`、`UDIF_max=0.671404`、`VDIF_max=0.698897`，公开逐对差值，SHA-256 `58033fe9a1d40dc0fd508a89140be34853e0f722d00b727150eb4bb8b20e7e06`（schema v2）。本地：定向 32 OK；全量 `python -B -m unittest discover -s product/tests -p test_*.py` → 348 OK；`python -B tools/ci/run_checks.py --suite portable` → pass；OBS 未启动。
 - 独立review记录/版本/结论：2026-12-05 首轮（`b82faee`）FAIL：standards 3 个硬违规 + 1 个判断项；spec 3 个阻塞。第二轮（`dsh-review.p2-case-magewell-signal-01.r1`）：先在 `18040b7` 上 changes_requested（6 项：30p 归因超出证据、新 v0 可绕过、公开摘要缺逐对值、版本记录过期、默认 verifier 纳入未跟踪文件、`main` 无单测且 `-O` fail-open）；作者修复后在 `ce886c8` 上重核 **pass**，`open_findings=0`，AC-01..AC-04 全过。证据 `docs/engineering/evidence/P2-CASE-MAGEWELL-SIGNAL-01-review.json`。
 - QA记录/版本/结论：2026-12-05 首轮（`b82faee`）FAIL：独立 QA 复现 verifier 接受 `serial_number`、完整 `instance_id`、`frame_sha256`。第二轮（`dsh-qa.p2-case-magewell-signal-01.r1`）：`18040b7` 上 `qa1` 6 帧/2 对重复；修复后在 `ce886c8` 重跑 `qa2`，6 帧、2 对全零、`YDIF_max=2.32719`、`UDIF_max=0.672413`、`VDIF_max=0.699193`，摘要 SHA-256 `c4e2318155d55b207a1f13f9404670f2e54162519c20be291a1ca309697c61aa`（schema v2），**pass**、`open_findings=0`。证据 `docs/engineering/evidence/P2-CASE-MAGEWELL-SIGNAL-01-qa.json`。
-- 合并/发布授权：pending；review/QA 已 pass，但三条结构化签收与合并仍需负责人授权，preflight 未执行。不构成 OBS 运行、安装、P2 Gate 通过或 `isolation_pass`。
+- 合并/发布授权：负责人 2026-12-05 授权发布 review/QA/合并三条结构化签收，并在 preflight 通过后合并 PR #73。合并不构成 OBS 运行、安装、P2 Gate 通过或 `isolation_pass`。
 - 未验证项与交接：上游相机输出率与重复原因（30p 仅为假设，已从结论撤回）、相机型号（用户口头说明暂用 Sony α6400，设备侧未确认）、固件/菜单/Picture Profile、HDMI InfoFrame、transfer/primaries/matrix、10-bit、HLG/S-Log2/S-Log3、OBS source format/处理位置、完整 Sony→Magewell→OBS 链。历史两帧/只含最大值的摘要按原文保留（v0/v1 legacy），逐对与最大值以 [docs/121](../../121-p2-case-magewell-signal-2026-12-05.md) 与 `fix3`/`qa2` 摘要为准。后续加固（非阻塞，未在本 PR 处理）：v2 摘要文件名未绑定 run_id；tracked 模式读取工作区字节（只靠 CI 干净检出兜底）；`--include-untracked` 缺单测；内存接口对 legacy 只 pin run_id。
