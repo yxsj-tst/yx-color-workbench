@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-STAGE-TRACE-01",
+  "role": "qa",
+  "implementation_context": "cursor-author.p2-ref-stage-trace-01",
+  "context": "cursor-qa.p2-ref-stage-trace-01.q58",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-STAGE-TRACE-01-qa.md; stage_trace.py POLICY_ID stage-trace/v0.1 REQUIRED_STAGE_KEYS VALID_ROLES VALID_STATUSES validate_stage; stage-trace-v0.1.json 13 unique stage ids; product/tests test_stage_trace via 249 OK unittest"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-STAGE-TRACE-01-qa.md; stage-trace-v0.1.json read-only P2-REF policy refs 16 declared edges; QA verify_stage_trace.py stages=13 edges=16 forbidden_edges=4 legal_edge_samples=3 illegal_edge_rejections=4 P2-REF-STAGE-TRACE-01-qa-verify-run.txt; test_stage_trace forbidden undeclared edge coverage"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-STAGE-TRACE-01-qa.md; checks.json verify_stage_trace.py portable; QA portable CI pass P2-REF-STAGE-TRACE-01-qa-portable-ci-run.txt OBS_runtime_device_delivery=not_run; QA unittest 249 OK P2-REF-STAGE-TRACE-01-qa-unittest-run.txt UTF-8; README docs/04 docs/05 honest not P2 gate not isolation_pass; no contracts in origin/main..680efad diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-STAGE-TRACE-01-qa.md; JSON parallel_outputs quant-limited parallel ycbcr-limited forbidden_edges scinetone_look to working_domain_primary honesty p2_gate false; QA verifier stage_status synthetic_cpu_stage_trace_registry_not_p2_gate_not_hardware P2-REF-STAGE-TRACE-01-qa-verify-run.txt; illegal edge samples in JSON"
+    }
+  ]
+}
