@@ -1,0 +1,27 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-CASE-MAGEWELL-SIGNAL-01-MERGED-DOCS",
+  "role": "qa",
+  "implementation_context": "dsh-author.p2-case-magewell-signal-01-merged-docs",
+  "context": "dsh-qa.p2-case-magewell-signal-01-merged-docs.r1",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "任务卡第 3 行状态 merged，含 PR #73、merge commit 07230c3、review 7446345350、QA 7446345809、合并授权 7446346776。gh pr view 73: state=MERGED, mergeCommit=07230c3e96ed2aa9989b33a7b02cefcb491e6f8e, mergedAt=2026-12-05T22:07:24Z。gh api issues/comments/{7446345350,7446345809,7446346776}: 三条均属 issue 73(PR #73)，kind=review/qa/authorization，decision=pass/pass/approve-merge，pr=73；授权 comment 交叉引用 review_comment_id=7446345350、qa_comment_id=7446345809。未发评论。"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "docs/121 字节前缀校验：origin/main 5172 字节、HEAD 5458 字节，head.startswith(base)=true；追加内容仅为“## 合并（2026-12-05）”段（PR #73 / 07230c3e96ed2aa9989b33a7b02cefcb491e6f8e / 2026-12-05T22:07:24Z / P2 Gate 未关闭）；HEAD 第 41、45 行仍写 p2_gate=false、isolation_pass=false。四份历史证据 SHA-256 实测匹配 7629aff0…18f1、8d8472e4…612e、58033fe9…7e06、c4e23181…61aa；author/fix2/fix3/qa/review/qa2 六份 JSON 的 git hash-object 与 origin/main 逐一相同。"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "git diff --name-status origin/main...HEAD 仅 4 个 docs 文件：M docs/121-p2-case-magewell-signal-2026-12-05.md、A docs/engineering/tasks/P2-CASE-MAGEWELL-SIGNAL-01-MERGED-DOCS.md、A ...-MERGED-DOCS-review-package.md、M docs/engineering/tasks/P2-CASE-MAGEWELL-SIGNAL-01.md；对 product/contracts/tools/tests/docs/engineering/evidence 的分路径 diff 均为空(exit 0)。python -B -m unittest discover -s product/tests -p test_*.py → Ran 348 tests, OK, exit 0；python -B tools/ci/run_checks.py --suite portable → ci_suite=portable: passed, exit 0。未提交、未推送。"
+    }
+  ]
+}
