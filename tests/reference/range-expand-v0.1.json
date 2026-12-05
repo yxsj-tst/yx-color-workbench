@@ -1,0 +1,115 @@
+{
+  "schema": "yx-color-workbench.range-expand.v0.1",
+  "status": "synthetic_cpu_reference_not_camera_hdmi_obs",
+  "policy": "range-expand/v0.1",
+  "input_stage": {
+    "formats": "RGB integer codes only in v0.1",
+    "bit_depths": [8, 10],
+    "ranges": {
+      "full": "normalized = code / (2^bit_depth - 1); excursion flags none",
+      "narrow": "studio/legal partial: black=16<<(bit_depth-8), white=235<<scale, normalized=(code-black)/(219*scale); below_nominal_black / above_nominal_white flags; no clamp before expand"
+    },
+    "not_ycbcr_decode": "Y_prime_CbCr narrow expand covered elsewhere on decode path; this stage is RGB-only",
+    "not_delivery_pack": "not sdr-output-quant-limited or ycbcr pack; input expand only",
+    "downstream_note": "typical order: range-expand then bt709-oetf inverse or slog-normalize; no automatic chaining in this verifier"
+  },
+  "tolerance_max_abs": 1e-15,
+  "vectors": [
+    {
+      "id": "full_8_black",
+      "bit_depth": 8,
+      "range": "full",
+      "rgb_codes": [0, 0, 0],
+      "normalized_rgb": [0.0, 0.0, 0.0],
+      "below_nominal_black": [false, false, false],
+      "above_nominal_white": [false, false, false]
+    },
+    {
+      "id": "full_8_white",
+      "bit_depth": 8,
+      "range": "full",
+      "rgb_codes": [255, 255, 255],
+      "normalized_rgb": [1.0, 1.0, 1.0],
+      "below_nominal_black": [false, false, false],
+      "above_nominal_white": [false, false, false]
+    },
+    {
+      "id": "narrow_8_black_white_superwhite",
+      "bit_depth": 8,
+      "range": "narrow",
+      "rgb_codes": [16, 235, 255],
+      "normalized_rgb": [0.0, 1.0, 1.091324200913242],
+      "below_nominal_black": [false, false, false],
+      "above_nominal_white": [false, false, true]
+    },
+    {
+      "id": "narrow_8_below_black",
+      "bit_depth": 8,
+      "range": "narrow",
+      "rgb_codes": [8, 128, 16],
+      "normalized_rgb": [
+        -0.0365296803652968,
+        0.5114155251141552,
+        0.0
+      ],
+      "below_nominal_black": [true, false, false],
+      "above_nominal_white": [false, false, false]
+    },
+    {
+      "id": "narrow_10_black_white_superwhite",
+      "bit_depth": 10,
+      "range": "narrow",
+      "rgb_codes": [64, 940, 1023],
+      "normalized_rgb": [0.0, 1.0, 1.0947488584474885],
+      "below_nominal_black": [false, false, false],
+      "above_nominal_white": [false, false, true]
+    },
+    {
+      "id": "narrow_10_below_black",
+      "bit_depth": 10,
+      "range": "narrow",
+      "rgb_codes": [32, 512, 64],
+      "normalized_rgb": [
+        -0.0365296803652968,
+        0.5114155251141552,
+        0.0
+      ],
+      "below_nominal_black": [true, false, false],
+      "above_nominal_white": [false, false, false]
+    },
+    {
+      "id": "narrow_8_partial_alias",
+      "bit_depth": 8,
+      "range": "partial",
+      "range_canonical": "narrow",
+      "rgb_codes": [235, 235, 235],
+      "normalized_rgb": [1.0, 1.0, 1.0],
+      "below_nominal_black": [false, false, false],
+      "above_nominal_white": [false, false, false]
+    }
+  ],
+  "invalid_vectors": [
+    {
+      "id": "reject_bool_code",
+      "kind": "validate_code",
+      "code": true,
+      "max_code": 255,
+      "expected_error": "invalid_code_value"
+    },
+    {
+      "id": "reject_float_code",
+      "kind": "validate_code",
+      "code": 16.0,
+      "max_code": 255,
+      "expected_error": "invalid_code_value"
+    },
+    {
+      "id": "reject_unknown_range",
+      "kind": "expand",
+      "bit_depth": 8,
+      "range": "studio",
+      "rgb_codes": [16, 128, 235],
+      "expected_error": "unknown_range"
+    }
+  ]
+}
