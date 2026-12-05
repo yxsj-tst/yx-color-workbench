@@ -13,7 +13,7 @@
   - AC-02：固定向量 JSON + verifier；含 Sony 表格锚点（CV 347/582 等）、knee、串联 S-Gamut3/S-Gamut3.Cine→BT.2020（只读 `working-domain-vectors.json` 矩阵）。
   - AC-03：`tools/ci/checks.json` portable_validators；`product/tests` 绿；`docs/04`/`docs/05`/README 诚实边界；无 `contracts/`；README **不**标 P2 Gate 通过。
   - AC-04：来源标注 published vs INFERENCE（clip 策略）；与 S-Log3 并列、不重复声称真链。
-- 分支/Issue/PR：`codex/p2-ref-slog2-normalize-01` · PR URL 待开 · tip 待作者测试后更新
+- 分支/Issue/PR：`codex/p2-ref-slog2-normalize-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/53 · tip `90e250f`
 - 实施上下文：`cursor-author.p2-ref-slog2-normalize-01`
 - 作者测试：
   - `python -B tools/verify_slog2_normalize.py` → 11/11 vectors，`working_domain_chained=3`，`published_anchor_checks=4`，`max_abs_error≈2.22e-15`
