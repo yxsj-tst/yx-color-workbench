@@ -225,6 +225,8 @@ class WorkbenchUiBridge:
         width: int = 64,
         height: int = 36,
         start_standin_producer: bool = True,
+        require_marker: bool | None = None,
+        mark_obs_live: bool = False,
     ) -> dict:
         preview = self.preview_snapshot()
         token = preview.get("session_token")
@@ -235,6 +237,16 @@ class WorkbenchUiBridge:
             width=width,
             height=height,
             start_standin_producer=start_standin_producer,
+            require_marker=require_marker,
+            mark_obs_live=mark_obs_live,
+        )
+
+    def run_obs_mapping_consume(self) -> dict:
+        """Consume already-published OBS CWBP mapping (no stand-in producer)."""
+        return self.run_crossproc_consume(
+            start_standin_producer=False,
+            require_marker=False,
+            mark_obs_live=True,
         )
 
     def texture_pixels_bgra8(self) -> tuple[bytes, int, int] | None:
@@ -372,7 +384,11 @@ class WorkbenchUiBridge:
                 "short_edge": int(preview["short_edge"]),
                 "producer_alive": bool(preview["producer_alive"]),
                 "source": "s4_session",
-                "placeholder": "S4 session + S4T gate + crossproc DXGI (OBS live not wired)",
+                "placeholder": (
+                    "S4 session + S4T gate + crossproc/OBS texture path"
+                    if texture.get("obs_producer")
+                    else "S4 session + S4T gate + crossproc DXGI (OBS live optional)"
+                ),
                 "texture": {
                     "status": texture.get("status"),
                     "reason": texture.get("reason"),
@@ -382,6 +398,7 @@ class WorkbenchUiBridge:
                     "crossproc_ok": bool(texture.get("crossproc_ok")),
                     "has_pixels": bool(texture.get("has_pixels")),
                     "obs_producer": bool(texture.get("obs_producer")),
+                    "shared_texture_wired": bool(texture.get("shared_texture_wired")),
                 },
             },
             "D_task": {
@@ -405,7 +422,7 @@ class WorkbenchUiBridge:
             },
             "claims": {
                 "obs_connected_runtime": False,
-                "shared_texture_wired": False,
+                "shared_texture_wired": bool(texture.get("shared_texture_wired")),
                 "shared_texture_gate_wired": True,
                 "shared_texture_local_dxgi": bool(texture.get("local_dxgi_ok")),
                 "shared_texture_crossproc": bool(texture.get("crossproc_ok")),

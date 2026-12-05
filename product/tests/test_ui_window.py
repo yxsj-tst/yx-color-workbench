@@ -55,7 +55,7 @@ class WindowSmokeTests(unittest.TestCase):
         window.chk_connected.setChecked(True)
         window.btn_open_session.click()
         self.assertIn("status=live", window.preview_label.text())
-        self.assertIn("S4 session + S4T gate + crossproc DXGI", window.preview_label.text())
+        self.assertIn("S4 session + S4T gate + crossproc", window.preview_label.text())
         self.assertIn("preview=live/ok", window.footer.text())
 
     def test_mock_texture_button_updates_tex_status(self):

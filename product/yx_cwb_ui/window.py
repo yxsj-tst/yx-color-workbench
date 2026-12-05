@@ -116,6 +116,9 @@ class WorkbenchMainWindow(QMainWindow):
         self.btn_crossproc = QPushButton("Crossproc DXGI")
         self.btn_crossproc.setObjectName("btnCrossprocDxgi")
         self.btn_crossproc.clicked.connect(self._on_crossproc)
+        self.btn_obs_map = QPushButton("Consume OBS mapping")
+        self.btn_obs_map.setObjectName("btnConsumeObsMapping")
+        self.btn_obs_map.clicked.connect(self._on_obs_mapping)
         self.btn_mock_texture = QPushButton("Bind mock texture")
         self.btn_mock_texture.setObjectName("btnBindMockTexture")
         self.btn_mock_texture.clicked.connect(self._on_mock_texture)
@@ -131,6 +134,7 @@ class WorkbenchMainWindow(QMainWindow):
         c_tex = QHBoxLayout()
         c_tex.addWidget(self.btn_local_dxgi)
         c_tex.addWidget(self.btn_crossproc)
+        c_tex.addWidget(self.btn_obs_map)
         c_tex.addWidget(self.btn_mock_texture)
         c_box.addWidget(c_title)
         c_box.addWidget(self.preview_label, 1)
@@ -338,6 +342,15 @@ class WorkbenchMainWindow(QMainWindow):
             return
         try:
             self._bridge.run_crossproc_consume()
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_obs_mapping(self) -> None:
+        if self._syncing:
+            return
+        try:
+            self._bridge.run_obs_mapping_consume()
         except Exception:
             pass
         self.refresh()

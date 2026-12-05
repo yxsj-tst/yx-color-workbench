@@ -155,7 +155,10 @@ int main(int argc, char **argv) {
                (uint8_t *)maptex.pData + (size_t)y * maptex.RowPitch, (size_t)width * 4);
     ctx->Unmap(staging, 0);
 
+    // Stand-in producer paints 9/8/7/255 at (0,0). OBS scene pixels usually do not.
+    // status=pass once OpenSharedResource staged pixels; marker_ok is stand-in only.
     bool marker = dst.size() >= 4 && dst[0] == 9 && dst[1] == 8 && dst[2] == 7 && dst[3] == 255;
+    bool pixels_ok = !dst.empty();
     std::string raw_path = out_dir + "/s4p-crossproc.bgra8";
     std::string json_path = out_dir + "/s4p-crossproc.json";
     FILE *raw = fopen(raw_path.c_str(), "wb");
@@ -185,7 +188,7 @@ int main(int argc, char **argv) {
             "\"session_token\":%llu,\"gpu_handle_key\":%llu,\"bytes\":%zu,"
             "\"marker_ok\":%s,\"nt_handle\":%s,\"adapter\":\"%s\",\"obs_producer\":false,"
             "\"claim\":\"crossproc_dxgi_shared_handle\"}\n",
-            marker ? "pass" : "fail", width, height, (unsigned long long)token,
+            pixels_ok ? "pass" : "fail", width, height, (unsigned long long)token,
             (unsigned long long)handle_key, dst.size(), marker ? "true" : "false",
             nt_handle ? "true" : "false", json_escape(adapter).c_str());
     fclose(js);
@@ -195,7 +198,7 @@ int main(int argc, char **argv) {
     if (dup) CloseHandle(dup);
     ctx->Release();
     device->Release();
-    printf("status=%s nt=%d adapter=%s raw=%s json=%s\n", marker ? "pass" : "fail",
-           nt_handle ? 1 : 0, adapter, raw_path.c_str(), json_path.c_str());
-    return marker ? 0 : 1;
+    printf("status=%s marker=%d nt=%d adapter=%s raw=%s json=%s\n", pixels_ok ? "pass" : "fail",
+           marker ? 1 : 0, nt_handle ? 1 : 0, adapter, raw_path.c_str(), json_path.c_str());
+    return pixels_ok ? 0 : 1;
 }

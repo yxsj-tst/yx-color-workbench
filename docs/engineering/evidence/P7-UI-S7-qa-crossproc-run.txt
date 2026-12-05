@@ -1,0 +1,27 @@
+status=publishing mapping=Local\YXColorWorkbenchPreview-v1 handle=1308 nt=1 width=64 height=36 seconds=10
+{
+  "schema": "yx-cwb.p7-ui-s6.crossproc.summary.v1",
+  "status": "pass",
+  "marker_ok": true,
+  "adapter": "NVIDIA GeForce RTX 5060 Ti",
+  "width": 64,
+  "height": 36,
+  "bytes": 9216,
+  "obs_producer": false,
+  "claim": "crossproc_dxgi_shared_handle",
+  "consumer_exit": 0,
+  "cwbp_decode_ok": true,
+  "cwbp_decode": {
+    "flags": 1,
+    "short_edge": 0,
+    "width": 64,
+    "height": 36,
+    "gpu_handle_key": 1308,
+    "sync_state": 258
+  },
+  "producer_sha256": "486cb249ec379ff46c4e9f00428be45abefff687bf3321e5d1dc7f361a50250c",
+  "consumer_sha256": "cb36308aa21ea9781f13b253e79327aeb20082eff0ee10c2ab31d302f78010f8",
+  "report_sha256": "82f6c49f668e882b95d6e78e0004e951683e2ed688a4bfe4af93dd523bb16a1b",
+  "raw_sha256": "566edf4d55d58db843f3386f52776bc6b88a8c08bdf003d43260af731446a653",
+  "work_dir": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\yx-s4p-crossproc-5njzyfhd"
+}
