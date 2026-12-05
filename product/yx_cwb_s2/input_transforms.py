@@ -42,6 +42,11 @@ SLOG2_REFLECTION_SCALE = 0.9
 SLOG2_BLACK_CV = 64.0
 SLOG2_WHITE_CV = 876.0
 
+# Normalized 10-bit video range (64..940); close to 8-bit 16..235.
+LIMITED_BLACK_10BIT = 64.0 / 1023.0
+LIMITED_WHITE_10BIT = 940.0 / 1023.0
+
+
 # Public primaries (xy) and D65 white.
 BT709_PRIMARIES = ((0.640, 0.330), (0.300, 0.600), (0.150, 0.060))
 S_GAMUT3_CINE_PRIMARIES = ((0.766, 0.275), (0.225, 0.800), (0.089, -0.087))
@@ -158,6 +163,12 @@ def slog2_to_rec709_display(rgb: list[float]) -> list[float]:
     return [min(1.0, max(0.0, scene_linear_to_bt709(value))) for value in linear709]
 
 
+def expand_limited_signal(rgb: list[float]) -> list[float]:
+    """Expand normalized 10-bit video-range code values to full range 0..1."""
+    span = LIMITED_WHITE_10BIT - LIMITED_BLACK_10BIT
+    return [min(1.0, max(0.0, (value - LIMITED_BLACK_10BIT) / span)) for value in rgb]
+
+
 def neutralize_signal(rgb: list[float]) -> list[float]:
     """S-Cinetone look bypass: keep the camera-rendered signal untouched."""
     return [min(1.0, max(0.0, float(value))) for value in rgb]
@@ -174,6 +185,7 @@ __all__ = [
     "slog3_18_percent_code",
     "slog3_to_rec709_display",
     "slog3_to_scene_linear",
+    "expand_limited_signal",
     "neutralize_signal",
     "rgb_to_xyz_matrix",
 ]

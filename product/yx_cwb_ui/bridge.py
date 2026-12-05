@@ -10,6 +10,7 @@ from yx_cwb_s2.grade_state import (
     neutral_grade_state_v1,
     neutral_grade_state_v2,
     neutral_grade_state_v3,
+    neutral_grade_state_v4,
     upgrade_grade_state,
     validate_grade_state,
 )
@@ -41,7 +42,7 @@ class WorkbenchUiBridge:
         texture_path: UiTexturePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
-        raw = neutral_grade_state_v3() if grade_state is None else grade_state
+        raw = neutral_grade_state_v4() if grade_state is None else grade_state
         self._grade = validate_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
         self._preview = (
@@ -308,7 +309,7 @@ class WorkbenchUiBridge:
 
     def reset_grade(self) -> dict:
         self._require_grade_editable()
-        return self._commit(neutral_grade_state_v3(revision=0))
+        return self._commit(neutral_grade_state_v4(revision=0))
 
     def update_primary(self, **fields: float) -> dict:
         self._require_grade_editable()
@@ -384,6 +385,13 @@ class WorkbenchUiBridge:
         require(type(layer) is dict, "secondary layer must be an object")
         draft = copy.deepcopy(self._grade)
         draft["secondaries"] = [copy.deepcopy(layer)]
+        return self._commit(draft)
+
+    def update_input_range(self, range_value: str) -> dict:
+        self._require_grade_editable()
+        require(range_value in ("full", "limited"), "invalid input range")
+        draft = copy.deepcopy(self._grade)
+        draft["input"]["range"] = range_value
         return self._commit(draft)
 
     def update_input_profile(self, profile: str) -> dict:

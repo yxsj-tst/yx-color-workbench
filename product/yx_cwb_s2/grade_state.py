@@ -19,6 +19,7 @@ SCHEMA = "yx-color-workbench.grade-state.v0"
 SCHEMA_V1 = "yx-color-workbench.grade-state.v1"
 SCHEMA_V2 = "yx-color-workbench.grade-state.v2"
 SCHEMA_V3 = "yx-color-workbench.grade-state.v3"
+SCHEMA_V4 = "yx-color-workbench.grade-state.v4"
 MAX_SECONDARIES = 4
 INPUT_PROFILES = frozenset(
     {
@@ -39,6 +40,8 @@ _ROOT_V0 = {"schema", "revision", "input", "primary", "cdl", "lut", "output"}
 _ROOT_V1 = {"schema", "revision", "input", "primary", "curve", "cdl", "lut", "output"}
 _ROOT_V2 = _ROOT_V1 | {"secondaries"}
 _ROOT_V3 = _ROOT_V2
+_ROOT_V4 = _ROOT_V3
+_RANGE_VALUES = frozenset({"full", "limited"})
 _SECONDARY = {"enabled", "name", "qualifier", "window", "adjust"}
 _QUALIFIER = {"hue_center", "hue_width", "sat_range", "luma_range", "softness"}
 _WINDOW = {"enabled", "left", "right", "top", "bottom", "feather"}
@@ -87,6 +90,14 @@ def neutral_grade_state(*, revision: int = 0) -> dict:
         "lut": {"enabled": False, "intensity": 0.0},
         "output": {"black": 0.0, "white": 1.0, "softclip": 0.0},
     }
+
+
+def neutral_grade_state_v4(*, revision: int = 0) -> dict:
+    """Current neutral state: v3 secondaries plus an explicit input range."""
+    state = neutral_grade_state_v3(revision=revision)
+    state["schema"] = SCHEMA_V4
+    state["input"]["range"] = "full"
+    return state
 
 
 def neutral_grade_state_v3(*, revision: int = 0) -> dict:
@@ -230,8 +241,8 @@ def _validate_curve(raw) -> dict:
     }
 
 
-def _validate_input(raw) -> dict:
-    exact_fields(raw, _INPUT, "input")
+def _validate_input(raw, with_range: bool = False) -> dict:
+    exact_fields(raw, _INPUT | ({"range"} if with_range else set()), "input")
     require(type(raw["profile"]) is str, "input.profile must be a string")
     require(raw["profile"] in INPUT_PROFILES, "unsupported input profile")
     black = as_number(raw["black"], label="input.black")
@@ -243,7 +254,17 @@ def _validate_input(raw) -> dict:
     require(white > black, "input.white must be > input.black")
     require(0.1 <= gamma <= 4.0, "input.gamma out of range")
     require(0.0 < gain <= 16.0, "input.gain out of range")
-    return {"profile": raw["profile"], "black": black, "white": white, "gamma": gamma, "gain": gain}
+    result = {
+        "profile": raw["profile"],
+        "black": black,
+        "white": white,
+        "gamma": gamma,
+        "gain": gain,
+    }
+    if with_range:
+        require(type(raw["range"]) is str and raw["range"] in _RANGE_VALUES, "input.range unsupported")
+        result["range"] = raw["range"]
+    return result
 
 
 def _validate_primary(raw) -> dict:
@@ -317,6 +338,20 @@ def _validate_lut_v1(raw) -> dict:
 def validate_grade_state(raw: dict) -> dict:
     require(type(raw) is dict, "grade_state must be an object")
     schema = raw.get("schema")
+    if schema == SCHEMA_V4:
+        exact_fields(raw, _ROOT_V4, "grade_state")
+        require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
+        return {
+            "schema": SCHEMA_V4,
+            "revision": raw["revision"],
+            "input": _validate_input(raw["input"], with_range=True),
+            "primary": _validate_primary(raw["primary"]),
+            "curve": _validate_curve(raw["curve"]),
+            "cdl": _validate_cdl(raw["cdl"]),
+            "lut": _validate_lut_v1(raw["lut"]),
+            "output": _validate_output(raw["output"]),
+            "secondaries": _validate_secondaries(raw["secondaries"], with_hue_shift=True),
+        }
     if schema == SCHEMA_V3:
         exact_fields(raw, _ROOT_V3, "grade_state")
         require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
@@ -376,7 +411,7 @@ def validate_grade_state(raw: dict) -> dict:
 def upgrade_grade_state(raw: dict) -> dict:
     """Return a v3 state; older schemas are lifted with identity/empty additions."""
     state = validate_grade_state(raw)
-    if state["schema"] == SCHEMA_V3:
+    if state["schema"] == SCHEMA_V4:
         return state
     if state["schema"] == SCHEMA:
         upgraded = copy.deepcopy(state)
@@ -401,7 +436,8 @@ def upgrade_grade_state(raw: dict) -> dict:
     for layer in layers:
         layer["adjust"].setdefault("hue_shift", 0.0)
     final = copy.deepcopy(state)
-    final["schema"] = SCHEMA_V3
+    final["schema"] = SCHEMA_V4
+    final["input"].setdefault("range", "full")
     final["secondaries"] = layers
     return validate_grade_state(final)
 
@@ -419,6 +455,7 @@ __all__ = [
     "SCHEMA_V1",
     "SCHEMA_V2",
     "SCHEMA_V3",
+    "SCHEMA_V4",
     "MAX_SECONDARIES",
     "INPUT_PROFILES",
     "LUT_SIZES",
@@ -428,6 +465,7 @@ __all__ = [
     "neutral_grade_state_v1",
     "neutral_grade_state_v2",
     "neutral_grade_state_v3",
+    "neutral_grade_state_v4",
     "upgrade_grade_state",
     "validate_grade_state",
     "content_hash",

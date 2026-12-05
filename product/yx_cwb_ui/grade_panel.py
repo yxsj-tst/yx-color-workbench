@@ -56,6 +56,7 @@ class GradeControlsPanel(QWidget):
     lut_changed = Signal(bool, float)
     input_changed = Signal(str, float)
     input_profile_changed = Signal(str)
+    input_range_changed = Signal(str)
     output_changed = Signal(str, float)
     wheel_changed = Signal(str, object)
     curve_changed = Signal(str, object)
@@ -141,6 +142,12 @@ class GradeControlsPanel(QWidget):
 
         # 输入解释
         input_form = QFormLayout()
+        self.input_range = QComboBox()
+        self.input_range.setObjectName("cmbInputRange")
+        self.input_range.addItem("全范围（full）", "full")
+        self.input_range.addItem("有限范围（10-bit limited）", "limited")
+        self.input_range.currentIndexChanged.connect(self._emit_input_range)
+        input_form.addRow("范围", self.input_range)
         self.input_profile = QComboBox()
         self.input_profile.setObjectName("cmbInputProfile")
         self.input_profile.addItem("未确认（旁路）", "unconfirmed")
@@ -266,6 +273,13 @@ class GradeControlsPanel(QWidget):
             return
         self.curve_changed.emit(str(channel), [list(point) for point in points])
 
+    def _emit_input_range(self, _index: int) -> None:
+        if self._syncing:
+            return
+        value = self.input_range.currentData()
+        if value:
+            self.input_range_changed.emit(str(value))
+
     def _emit_input_profile(self, _index: int) -> None:
         if self._syncing:
             return
@@ -311,6 +325,9 @@ class GradeControlsPanel(QWidget):
                 self.cdl_offset[channel].setValue(float(state["cdl"]["offset"][channel]))
                 self.cdl_power[channel].setValue(float(state["cdl"]["power"][channel]))
             self.cdl_sat.setValue(float(state["cdl"]["saturation"]))
+            range_index = self.input_range.findData(state["input"].get("range", "full"))
+            if range_index >= 0:
+                self.input_range.setCurrentIndex(range_index)
             index = self.input_profile.findData(state["input"]["profile"])
             if index >= 0:
                 self.input_profile.setCurrentIndex(index)
@@ -335,6 +352,7 @@ class GradeControlsPanel(QWidget):
                 *self.cdl_offset,
                 *self.cdl_power,
                 self.cdl_sat,
+                self.input_range,
                 self.input_profile,
                 self.in_black,
                 self.in_white,

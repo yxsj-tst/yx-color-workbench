@@ -144,6 +144,7 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.window_edit_toggled.connect(self.grade_preview.set_window_edit)
         self.grade_panel.input_changed.connect(self._on_input)
         self.grade_panel.input_profile_changed.connect(self._on_input_profile)
+        self.grade_panel.input_range_changed.connect(self._on_input_range)
         self.grade_panel.output_changed.connect(self._on_output)
         self.grade_panel.lut_changed.connect(self._on_lut)
         self.grade_panel.reset_requested.connect(self._on_grade_reset)
@@ -575,6 +576,13 @@ class WorkbenchMainWindow(QMainWindow):
     def _on_lut_loaded(self, name: str, sha256: str, size: int) -> None:
         try:
             self._bridge.set_lut_reference(name=name, sha256=sha256, size=size)
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_input_range(self, range_value: str) -> None:
+        try:
+            self._bridge.update_input_range(str(range_value))
         except Exception:
             pass
         self.refresh()

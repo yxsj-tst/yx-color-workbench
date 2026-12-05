@@ -11,10 +11,11 @@ import colorsys
 import math
 from typing import Sequence
 
-from .grade_state import SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, validate_grade_state
+from .grade_state import SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, validate_grade_state
 from .curve import curve_value
 from .hlg import hlg_to_sdr_signal
 from .input_transforms import (
+    expand_limited_signal,
     neutralize_signal,
     slog2_to_rec709_display,
     slog3_to_rec709_display,
@@ -86,6 +87,9 @@ def _soft_toward_lo(x: float, lo: float, soft: float) -> float:
 
 
 def _apply_input(pixels: list[list[float]], inp: dict) -> None:
+    if inp.get("range") == "limited":
+        for pixel in pixels:
+            pixel[:] = expand_limited_signal(pixel)
     profile = inp["profile"]
     if profile == "hlg_bt2100":
         for pixel in pixels:
@@ -334,10 +338,10 @@ def apply_grade_state(
 
     _apply_input(pixels, gs["input"])
     _apply_primary(pixels, gs["primary"])
-    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3):
+    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4):
         _apply_curves(pixels, gs["curve"])
         _apply_cdl(pixels, gs["cdl"])
-        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3):
+        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4):
             _apply_secondaries(pixels, gs["secondaries"], size)
         _apply_lut_v1(pixels, gs["lut"], lut)
     else:

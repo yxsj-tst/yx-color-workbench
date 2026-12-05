@@ -15,13 +15,18 @@ from PySide6.QtGui import QImage
 
 from yx_cwb_s2.apply import apply_grade_state
 from yx_cwb_s2.curve import curve_tangents
-from yx_cwb_s2.grade_state import SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, validate_grade_state
+from yx_cwb_s2.grade_state import SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, validate_grade_state
 from yx_cwb_s2.hlg import (
     BT2020_LUMA,
     RGB2020_TO_XYZ,
     XYZ_TO_RGB709,
 )
-from yx_cwb_s2.input_transforms import S_GAMUT3_CINE_TO_BT709, S_GAMUT_TO_BT709
+from yx_cwb_s2.input_transforms import (
+    LIMITED_BLACK_10BIT,
+    LIMITED_WHITE_10BIT,
+    S_GAMUT3_CINE_TO_BT709,
+    S_GAMUT_TO_BT709,
+)
 
 _SLOG3_CUT_CODE = 171.2102946929 / 1023.0
 _MATRIX_CINE_TO_709 = np.array(S_GAMUT3_CINE_TO_BT709, dtype=np.float64)
@@ -376,6 +381,10 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     grade = validate_grade_state(state)
     out = pixels.copy()
 
+    if grade["input"].get("range") == "limited":
+        span = LIMITED_WHITE_10BIT - LIMITED_BLACK_10BIT
+        out = np.clip((out - LIMITED_BLACK_10BIT) / span, 0.0, 1.0)
+
     profile = grade["input"]["profile"]
     if profile == "hlg_bt2100":
         out = _hlg_to_sdr_array(out)
@@ -407,7 +416,7 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = y[..., None] + primary["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3):
+    if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4):
         out = _apply_curve_array(out, grade["curve"]["master"])
         for channel, key in enumerate(("r", "g", "b")):
             out[..., channel] = _apply_curve_array(
@@ -428,13 +437,13 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = y[..., None] + cdl["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    if grade["schema"] in (SCHEMA_V2, SCHEMA_V3):
+    if grade["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4):
         out = _apply_secondaries_array(out, grade["secondaries"])
 
     lut_state = grade["lut"]
     if lut_state["enabled"] and lut_state["intensity"] > 0.0:
         t = float(lut_state["intensity"])
-        if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3):
+        if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4):
             if lut is None:
                 raise ValueError("enabled v1 LUT requires lut data")
             looked = _sample_lut_array(lut, int(lut_state["size"]), out)

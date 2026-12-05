@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "product"))
 from yx_cwb_s2.apply import apply_grade_state  # noqa: E402
 from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V3,
+    SCHEMA_V4,
     ProtocolError,
     neutral_grade_state_v2,
     neutral_grade_state_v3,
@@ -77,16 +78,16 @@ class HueShiftSchemaTests(unittest.TestCase):
         v2["secondaries"] = [layer]
         v2 = validate_grade_state(v2)
         upgraded = upgrade_grade_state(v2)
-        self.assertEqual(upgraded["schema"], SCHEMA_V3)
+        self.assertEqual(upgraded["schema"], SCHEMA_V4)
         self.assertEqual(upgraded["secondaries"][0]["adjust"]["hue_shift"], 0.0)
 
-    def test_bridge_defaults_to_v3(self):
+    def test_bridge_defaults_to_v4(self):
         from yx_cwb_s3.stages import GRADE_STAGE_ID
         from yx_cwb_ui.bridge import WorkbenchUiBridge
 
         bridge = WorkbenchUiBridge()
         bridge.select_stage(GRADE_STAGE_ID)
-        self.assertEqual(bridge.grade_snapshot()["state"]["schema"], SCHEMA_V3)
+        self.assertEqual(bridge.grade_snapshot()["state"]["schema"], SCHEMA_V4)
 
 
 class HueShiftApplyTests(unittest.TestCase):
