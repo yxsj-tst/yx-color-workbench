@@ -1,0 +1,27 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-SCOPE-CASE-MACHINE",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-scope-case-machine",
+  "context": "cursor-qa.p7-scope-case-machine.q39",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-SCOPE-CASE-MACHINE-qa.md AC-01; README.md L5: 2026-12-05 负责人确认、签名与客户机安装不推进、本机=案例机、下一优先 isolation_pass/P2、isolation_pass仍false与未跑通不得记pass"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-SCOPE-CASE-MACHINE-qa.md AC-02; README.md L25: P7条 F01-F05仍not_run、无isolation_pass、2026-12-05范围收口未写客户交付已关"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-SCOPE-CASE-MACHINE-qa.md AC-03; git diff origin/main...0ba7b7a 仅 Markdown（README.md 与 docs/engineering/）；无 product/ contracts/ 产品代码"
+    }
+  ]
+}
