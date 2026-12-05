@@ -1,0 +1,255 @@
+{
+  "schema": "yx-color-workbench.display-over.v0.1",
+  "status": "synthetic_cpu_display_over_not_obs_texture_not_appearance_gate_not_p2_gate",
+  "policy": "display-over/v0.1",
+  "honesty": {
+    "p2_gate": false,
+    "isolation_pass": false,
+    "hardware_chain": false,
+    "appearance_gate": false,
+    "obs_texture_compositing": false,
+    "note": "Porter-Duff src-over using alpha-policy helpers for validate/premul; not OBS texture compositing / not appearance Gate."
+  },
+  "describe": {
+    "policy": "display-over/v0.1",
+    "allowed_src_modes": [
+      "straight",
+      "premultiplied"
+    ],
+    "dst_mode": "straight",
+    "alpha_policy": "alpha-policy/v0.1",
+    "formula": "porter_duff_src_over",
+    "obs_texture_compositing": false,
+    "appearance_gate": false,
+    "p2_gate": false
+  },
+  "tolerance_max_abs": 1e-12,
+  "vectors": [
+    {
+      "id": "opaque_src_over_dst",
+      "src_rgb": [
+        0.8,
+        0.2,
+        0.1
+      ],
+      "src_alpha": 1.0,
+      "dst_rgb": [
+        0.1,
+        0.5,
+        0.9
+      ],
+      "dst_alpha": 1.0,
+      "src_mode": "straight",
+      "out_rgb": [
+        0.8,
+        0.2,
+        0.1
+      ],
+      "out_alpha": 1.0,
+      "src_alpha_clipped_flag": false,
+      "dst_alpha_clipped_flag": false,
+      "associated_src_rgb": [
+        0.8,
+        0.2,
+        0.1
+      ]
+    },
+    {
+      "id": "half_src_over_dst",
+      "src_rgb": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "src_alpha": 0.5,
+      "dst_rgb": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "dst_alpha": 1.0,
+      "src_mode": "straight",
+      "out_rgb": [
+        0.5,
+        0.5,
+        0.0
+      ],
+      "out_alpha": 1.0,
+      "src_alpha_clipped_flag": false,
+      "dst_alpha_clipped_flag": false,
+      "associated_src_rgb": [
+        0.5,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "zero_src_alpha",
+      "src_rgb": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "src_alpha": 0.0,
+      "dst_rgb": [
+        0.2,
+        0.3,
+        0.4
+      ],
+      "dst_alpha": 0.8,
+      "src_mode": "straight",
+      "out_rgb": [
+        0.2,
+        0.3,
+        0.4
+      ],
+      "out_alpha": 0.8,
+      "src_alpha_clipped_flag": false,
+      "dst_alpha_clipped_flag": false,
+      "associated_src_rgb": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "src_over_transparent_dst",
+      "src_rgb": [
+        0.4,
+        0.5,
+        0.6
+      ],
+      "src_alpha": 0.75,
+      "dst_rgb": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dst_alpha": 0.0,
+      "src_mode": "straight",
+      "out_rgb": [
+        0.30000000000000004,
+        0.375,
+        0.44999999999999996
+      ],
+      "out_alpha": 0.75,
+      "src_alpha_clipped_flag": false,
+      "dst_alpha_clipped_flag": false,
+      "associated_src_rgb": [
+        0.30000000000000004,
+        0.375,
+        0.44999999999999996
+      ]
+    },
+    {
+      "id": "premul_half_red_over",
+      "src_rgb": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "src_alpha": 0.5,
+      "dst_rgb": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "dst_alpha": 1.0,
+      "src_mode": "premultiplied",
+      "out_rgb": [
+        0.5,
+        0.5,
+        0.0
+      ],
+      "out_alpha": 1.0,
+      "src_alpha_clipped_flag": false,
+      "dst_alpha_clipped_flag": false,
+      "associated_src_rgb": [
+        0.5,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "alpha_clip_src",
+      "src_rgb": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "src_alpha": 1.2,
+      "dst_rgb": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dst_alpha": 1.0,
+      "src_mode": "straight",
+      "out_rgb": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "out_alpha": 1.0,
+      "src_alpha_clipped_flag": true,
+      "dst_alpha_clipped_flag": false,
+      "associated_src_rgb": [
+        0.2,
+        0.2,
+        0.2
+      ]
+    }
+  ],
+  "invalid_vectors": [
+    {
+      "id": "bad_src_mode",
+      "src_rgb": [
+        1,
+        0,
+        0
+      ],
+      "src_alpha": 1.0,
+      "dst_rgb": [
+        0,
+        0,
+        0
+      ],
+      "dst_alpha": 1.0,
+      "src_mode": "weird",
+      "expected_error": "invalid_display_over_src_mode"
+    },
+    {
+      "id": "negative_src_alpha",
+      "src_rgb": [
+        1,
+        0,
+        0
+      ],
+      "src_alpha": -0.1,
+      "dst_rgb": [
+        0,
+        0,
+        0
+      ],
+      "dst_alpha": 1.0,
+      "src_mode": "straight",
+      "expected_error": "invalid_alpha"
+    },
+    {
+      "id": "short_dst_rgb",
+      "src_rgb": [
+        1,
+        0,
+        0
+      ],
+      "src_alpha": 1.0,
+      "dst_rgb": [
+        0.0,
+        0.0
+      ],
+      "dst_alpha": 1.0,
+      "src_mode": "straight",
+      "expected_error": "invalid_dst_rgb"
+    }
+  ]
+}

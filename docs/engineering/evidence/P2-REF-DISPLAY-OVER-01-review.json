@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-DISPLAY-OVER-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-display-over-01",
+  "context": "cursor-review.p2-ref-display-over-01.r70",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-DISPLAY-OVER-01-independent-review.md; display_over.py POLICY_ID display-over/v0.1 composite_over_v01 validate_alpha premultiply_rgb unpremultiply_rgb Porter-Duff src-over appearance_gate obs_texture_compositing false; test_display_over.py opaque half premul parity fixed vectors"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-DISPLAY-OVER-01-independent-review.md; display-over-v0.1.json 6 vectors opaque half zero_src alpha transparent dst premul clip plus 3 invalid_vectors; reviewer verify_display_over.py 6/6 invalid_display_over_rejections=3 max_abs_error=0 P2-REF-DISPLAY-OVER-01-independent-review-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-DISPLAY-OVER-01-independent-review.md; checks.json verify_display_over.py portable; author author-*-run.txt UTF-8 no FF FE BOM; reviewer unittest 312 OK P2-REF-DISPLAY-OVER-01-independent-review-unittest-run.txt; portable CI pass P2-REF-DISPLAY-OVER-01-independent-review-portable-ci-run.txt; README docs/04 docs/05 honest; no contracts diff origin/main..0403716"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-DISPLAY-OVER-01-independent-review.md; JSON and verifier stage_status synthetic_cpu_display_over_not_obs_texture_not_appearance_gate_not_p2_gate; stage-trace display_over stage display_over_executable path; reviewer verify_stage_trace.py 25 stages 17 edges 19 paths P2-REF-DISPLAY-OVER-01-independent-review-stage-trace-verify-run.txt"
+    }
+  ]
+}
