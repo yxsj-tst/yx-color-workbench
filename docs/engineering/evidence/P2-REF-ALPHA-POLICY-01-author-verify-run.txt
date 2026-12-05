@@ -1,4 +1,4 @@
-﻿alpha_policy_vectors: count=6, passed=6, failed=0
+alpha_policy_vectors: count=6, passed=6, failed=0
 clip_vectors=2
 zero_alpha_vectors=1
 invalid_alpha_rejections=1
