@@ -132,6 +132,8 @@ python -B tools/verify_method_b_anchor_profile.py
 
 本验证只证明 v0.1 profile 的数学自洽。它不证明外观优于其它方法、不证明符合平台编码、不证明真实相机/采集链正确，也不关闭 P2。
 
+并列 **参考白亮度锚** 策略 `reference-white/v0.1`（`tools/reference_white.py`）**只读** 引用本 profile 的 HLG 显示 EOTF 与 `pipeline()`，在 HLG `0.75` 处报告显示亮度与 `sdr_signal`，不把本 Hermite 曲线标为 ITU 唯一 Method B。验证：`python -B tools/verify_reference_white.py`。
+
 本轮输出原文：
 
 ```text

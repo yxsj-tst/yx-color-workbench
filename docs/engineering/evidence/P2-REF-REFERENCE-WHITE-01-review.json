@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-REFERENCE-WHITE-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-reference-white-01",
+  "context": "cursor-review.p2-ref-reference-white-01.r59",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-REFERENCE-WHITE-01-independent-review.md; reference_white.py POLICY_ID reference-white/v0.1 HLG 0.75 SDR 100 cd/m2 hlg_reference_white_rgb sdr_diffuse_white_signal scale_scene_relative_to_reference_white reject non-finite and reference<=0; method_b_reference_white_sdr_signal describe_anchors read-only verify_method_b_anchor_profile pipeline; test_reference_white constants scale rejects method_b alignment describe_anchors luma"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-REFERENCE-WHITE-01-independent-review.md; reference-white-v0.1.json 5 vectors method_b sdr_signal display_luma 74.09 one invalid_vectors reference_linear 0; reviewer verify_reference_white.py 5/5 invalid_reference_white_rejections=1 max_abs_error=0 hlg_reference_white_display_luma_cd_m2=74.092293121243131; test_reference_white fixed vectors verifier replay"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-REFERENCE-WHITE-01-independent-review.md; checks.json verify_reference_white.py portable; reviewer unittest 256 OK portable CI pass OBS_runtime_device_delivery=not_run; README docs/04 docs/05 docs/08 honest not P2 gate not isolation_pass not hardware not F05; no contracts in origin/main..f738f8f diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-REFERENCE-WHITE-01-independent-review.md; JSON synthetic_cpu_reference_not_itu_normative_not_hardware honesty flags gamma 1.03 vs approx 78 note; verifier stage_status synthetic_cpu_reference_white_anchors_not_itu_unique_not_hardware_not_p2_gate; stage-trace reference_white metadata edges hlg_display_eotf to reference_white to method_b_anchor"
+    }
+  ]
+}
