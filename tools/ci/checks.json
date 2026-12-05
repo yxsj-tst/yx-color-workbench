@@ -12,6 +12,7 @@
     "verify_slog2_normalize.py",
     "verify_bt709_oetf.py",
     "verify_range_expand.py",
+    "verify_scinetone_look.py",
     "verify_neutral_start_contract.py",
     "verify_session_source_binding_contract.py",
     "verify_checkpoint_undo_recovery_contract.py",

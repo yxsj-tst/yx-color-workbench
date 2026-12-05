@@ -9,7 +9,7 @@
     "not_bt1886_display_eotf": true,
     "not_limited_range_ycbcr": true,
     "not_s_cinetone_inverse": true,
-    "s_cinetone": "camera_rendered_look_no_published_inverse_not_in_this_stage",
+    "s_cinetone": "camera_rendered_look_separate_policy_scinetone-look_v0.1_no_published_inverse_not_in_this_stage",
     "out_of_range_input": "values_gt_1_clip_before_curve_with_clipped_flag (project INFERENCE, not ITU text)",
     "linear_superrange_after_inverse": "not_clamped_at_decode_stage",
     "slog2_slog3": "separate_policies_slog2-normalize_v0.1_slog3-normalize_v0.1"
