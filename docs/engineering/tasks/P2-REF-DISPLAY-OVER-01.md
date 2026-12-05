@@ -22,6 +22,6 @@
   - `python -B tools/verify_stage_trace.py` → 25 stages，17 edges，19 paths
   - 证据：`docs/engineering/evidence/P2-REF-DISPLAY-OVER-01-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU 显示 over；无 OBS 纹理；无外观 Gate；P2 Gate / isolation / F05 未动
-- 独立review：pending
+- 独立review：`cursor-review.p2-ref-display-over-01.r70`；reviewed tip `0403716`；`P2-REF-DISPLAY-OVER-01-independent-review.md`；evidence `P2-REF-DISPLAY-OVER-01-review.json`；decision=pass，open_findings=0（作者四份 `author-*-run.txt` UTF-8 无 BOM；审查者 portable CI / unittest / verifier / stage-trace 绿；AC-01–04 pass）。
 - QA记录/版本/结论：pending
 - 合并/发布授权：pending

@@ -1,0 +1,16 @@
+# P2-REF-DISPLAY-OVER-01 review
+
+- 对象 commit 或 patch 摘要/原始任务与设计：PR #70（https://github.com/yxsj-tst/yx-color-workbench/pull/70），分支 `codex/p2-ref-display-over-01`。审查实现 tip `04037161623215b844ee33ebeaebbabba0026dd6d`（短号 `0403716`）；`feat(P2-REF-DISPLAY-OVER-01): Porter-Duff display src-over compositing`。`origin/main` = `8ae9c07d11e49f6e4c6ba9b31fe3d8c03145a6a6`。`git diff origin/main...0403716`：14 路径（README、`docs/04`/`05`、`tools/display_over.py`、`tools/verify_display_over.py`、`tests/reference/display-over-v0.1.json`、`tests/reference/stage-trace-v0.1.json`（`display_over` 阶段与 `display_over_executable` path）、`tools/ci/checks.json`、`product/tests/test_display_over.py`、任务卡、作者四份 `author-*-run.txt`）。**无 `contracts/`。**
+- 执行者/上下文/独立性：**independent** · reviewer（非作者、非 QA）。
+  - `implementation_context` = `cursor-author.p2-ref-display-over-01`
+  - 本审查 `context` = `cursor-review.p2-ref-display-over-01.r70`
+  - 证据：`docs/engineering/evidence/P2-REF-DISPLAY-OVER-01-review.json`
+- 检查范围（AC 符合性/实现正确性）：
+  - **AC-01**：`tools/display_over.py` `POLICY_ID=display-over/v0.1`；`composite_over_v01` 经 `validate_alpha`（src/dst）、straight 分支调 `premultiply_rgb`、premultiplied 分支调 `unpremultiply_rgb` 作助手路径校验；`out_a = sa + da * (1 - sa)`，straight `out_rgb = s*sa + d*(1-sa)`、premul `out_rgb = associated + d*(1-sa)`（Porter-Duff / CSS-compatible src-over）；返回与 `describe_display_over()` 均 `appearance_gate=False`、`obs_texture_compositing=False`、`p2_gate=False`（describe）。`product/tests/test_display_over.py` 覆盖不透贴盖、半透红叠绿、premul/straight 一致、固定向量回放。
+  - **AC-02**：`tests/reference/display-over-v0.1.json` 6 向量（opaque、half、zero src alpha、透明 dst、premul half、alpha clip）+ 3 条 `invalid_vectors`（非法 `src_mode`、负 alpha、短 dst rgb）。审查者 `python -B tools/verify_display_over.py` → 6/6、`invalid_display_over_rejections=3`、`max_abs_error=0`（`P2-REF-DISPLAY-OVER-01-independent-review-verify-run.txt`）。
+  - **AC-03**：`tools/ci/checks.json` portable 含 `verify_display_over.py`。作者四份 `author-*-run.txt` 首字节 ASCII（`72 65` / `73 74` / `2E 2E` / `64 69`），**无 UTF-16 BOM（`FF FE`）**，UTF-8 解码通过。审查者 `python -B tools/ci/run_checks.py --suite portable` → **pass**（`ci_suite=portable: passed`，`OBS_runtime_device_delivery=not_run`；`P2-REF-DISPLAY-OVER-01-independent-review-portable-ci-run.txt`）。`python -m unittest discover -s product/tests -p test_*.py` → **312** OK（`P2-REF-DISPLAY-OVER-01-independent-review-unittest-run.txt`）。README、`docs/04` L43–44、`docs/05` 诚实：非 OBS 纹理合成、非外观 Gate、不关闭 P2 Gate。`git diff origin/main...0403716 -- contracts/` 空。
+  - **AC-04**：JSON `status=synthetic_cpu_display_over_not_obs_texture_not_appearance_gate_not_p2_gate`；`honesty` 全 false。verifier 末行同字符串 `stage_status=...`。`stage-trace-v0.1.json` 登记 `display_over` 与 `display_over_executable` path（`stage_ids: ["display_over"]`）。审查者 `python -B tools/verify_stage_trace.py` → **25** stages、**17** edges、**19** paths（`P2-REF-DISPLAY-OVER-01-independent-review-stage-trace-verify-run.txt`）。
+- 发现：无。open findings = 0。
+- 修复复核与版本：无待修复项。结论针对实现 tip `0403716`。
+- 未检查/未测及原因：未跑 `windows` / native CI suite。无 OBS/GPU 纹理合成实测。本策略为合成 CPU **显示 over** 参考，**不**关闭 P2 Gate、**不**声称外观 Gate、`isolation_pass` 或 F05。未执行 QA、未发 GitHub PR 评论、未授权合并/发布。
+- 结论：**reviewed**（assessment `decision=pass`，`open_findings=0`）。不代替 QA，也不构成 P2 Gate 关闭、OBS 纹理签收、外观 Gate、`isolation_pass`、F05 或合并授权。
