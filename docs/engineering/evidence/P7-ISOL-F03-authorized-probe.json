@@ -1,12 +1,12 @@
 {
   "schema": "yx-cwb.p7-isol-f03-authorized-probe.v1",
   "generated_by": "tools/export_p7_isol_f03_result.py",
-  "release_sha": "2dc8ed8b69744c0d677539f6aafdfd61f04f6084",
+  "release_sha": "635975ed45546ff31e5a83b7dc7c3177d2c120a5",
   "run_summary": {
     "schema": "yx-cwb.p7-isol-f03-run.v0",
-    "run_id": "f03a1",
+    "run_id": "q45a1",
     "obs_version": "30.0.0",
-    "binding_id": "fe933b09-598b-447d-8988-f29867ae3143",
+    "binding_id": "86a07bf2-df28-4ac0-995b-23341fb103ed",
     "phases": {
       "baseline_commit": {
         "phase": "baseline_commit",
@@ -19,7 +19,7 @@
         "reason": "no_frame",
         "preview_mode": "graded",
         "capture_id_or_reason": "no_frame",
-        "session_token": 18133267092040718300,
+        "session_token": 4004661228609411636,
         "notes": "open with_frame=False must surface unavailable/no_frame"
       },
       "observe_stale_frame_not_live": {
@@ -28,9 +28,9 @@
         "reason": "heartbeat_timeout",
         "preview_mode": "graded",
         "capture_id_or_reason": "heartbeat_timeout",
-        "session_token": 6809122360722709618,
+        "session_token": 2552258888358241607,
         "notes": "passive clock past heartbeat_timeout must not remain live",
-        "opened_session_token": 6809122360722709618
+        "opened_session_token": 2552258888358241607
       },
       "reconnect_without_resetting_obs": {
         "phase": "reconnect_without_resetting_obs",
@@ -38,10 +38,10 @@
         "reason": "ok",
         "preview_mode": "graded",
         "capture_id_or_reason": "ok",
-        "session_token": 5310221303623621894,
+        "session_token": 2257838058542803305,
         "notes": "reconnect must mint new session_token without resetting OBS grade",
-        "token_before": 6809122360722709618,
-        "token_after": 5310221303623621894,
+        "token_before": 2552258888358241607,
+        "token_after": 2257838058542803305,
         "token_changed": true,
         "grade_hash_after": "38579b7f006db86e4c972a24e4504e113a868b5d367d60644329aec66713f191",
         "grade_hash_unchanged": true,
@@ -83,9 +83,9 @@
     "f03_result": "pass",
     "isolation_pass": false,
     "f04_f05": "not_run",
-    "event_log_ref": "docs/engineering/evidence/p7-isol-f03-f03a1/events.json",
+    "event_log_ref": "docs/engineering/evidence/p7-isol-f03-q45a1/events.json",
     "dll_sha256": "2d538574edf5aa20b67b417887aeb636ad43ebcbdeda709ff01591857d4a8f4b",
-    "obs_pid": 29484,
+    "obs_pid": 17372,
     "obs_exit_code": 0
   },
   "f01_summary": {
@@ -265,7 +265,7 @@
         "preview_mode": "graded",
         "capture_id_or_reason": "no_frame→no_frame;stale→heartbeat_timeout;close→unbound",
         "obs_version": "30.0.0",
-        "event_log_ref": "docs/engineering/evidence/p7-isol-f03-f03a1/events.json"
+        "event_log_ref": "docs/engineering/evidence/p7-isol-f03-q45a1/events.json"
       },
       "notes": "Product bridge preview F04 semantics on case machine; reconnect_token_changed=True; close_updates_delta=0"
     },
@@ -292,7 +292,7 @@
         "reason": "ok",
         "portable_ci_ok": true,
         "windows_ci_ok": true,
-        "release_sha": "2dc8ed8b69744c0d677539f6aafdfd61f04f6084"
+        "release_sha": "635975ed45546ff31e5a83b7dc7c3177d2c120a5"
       },
       "E02": {
         "result": "pass",

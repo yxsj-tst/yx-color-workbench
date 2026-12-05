@@ -25,5 +25,5 @@
   - portable：`python -B tools/ci/run_checks.py --suite portable` → pass。
   - 限制：OBS grade 稳定性以 baseline commit `state_hash` + 事件 `updates` 计数代理（单 pipe 会话不重开 query）；未签/未装；F04–F05/OBS33 未做。
 - 独立review：`cursor-review.p7-isol-f03-path.r45`；reviewed tip `d66b3e4`；`P7-ISOL-F03-PATH-independent-review.md`；evidence `P7-ISOL-F03-PATH-review.json`；decision=pass，open_findings=0。
-- QA记录/版本/结论：待办
+- QA记录/版本/结论：独立 QA `cursor-qa.p7-isol-f03-path.q45`；tip `635975e`；`P7-ISOL-F03-PATH-qa.md`；evidence `P7-ISOL-F03-PATH-qa.json`；decision=pass，`open_findings=0`；案例机独立复跑 `q45a1`（非仅读作者 `f03a1`）；probe 重导出自 `q45a1` + F01/F02 summary；审查 `P7-ISOL-F03-PATH-review.json` 未改。
 - 未验证项与交接：F04–F05；OBS33；签名/F05；P2 真机

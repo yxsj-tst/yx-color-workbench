@@ -1,0 +1,1 @@
+﻿p7_isol_f03: f03=pass checks={'baseline_accepted': True, 'no_frame_reason': True, 'heartbeat_timeout': True, 'reconnect_new_token': True, 'reconnect_grade_unchanged': True, 'close_unbound': True, 'close_grade_unchanged': True, 'close_no_native_write': True} isolation_pass=false

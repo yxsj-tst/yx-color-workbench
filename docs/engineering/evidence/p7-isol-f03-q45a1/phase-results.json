@@ -1,0 +1,57 @@
+{
+  "baseline_commit": {
+    "phase": "baseline_commit",
+    "outcome": "accepted",
+    "reason": "awaiting_save_confirmation"
+  },
+  "observe_no_frame_reason": {
+    "phase": "observe_no_frame_reason",
+    "status": "unavailable",
+    "reason": "no_frame",
+    "preview_mode": "graded",
+    "capture_id_or_reason": "no_frame",
+    "session_token": 4004661228609411636,
+    "notes": "open with_frame=False must surface unavailable/no_frame"
+  },
+  "observe_stale_frame_not_live": {
+    "phase": "observe_stale_frame_not_live",
+    "status": "unavailable",
+    "reason": "heartbeat_timeout",
+    "preview_mode": "graded",
+    "capture_id_or_reason": "heartbeat_timeout",
+    "session_token": 2552258888358241607,
+    "notes": "passive clock past heartbeat_timeout must not remain live",
+    "opened_session_token": 2552258888358241607
+  },
+  "reconnect_without_resetting_obs": {
+    "phase": "reconnect_without_resetting_obs",
+    "status": "live",
+    "reason": "ok",
+    "preview_mode": "graded",
+    "capture_id_or_reason": "ok",
+    "session_token": 2257838058542803305,
+    "notes": "reconnect must mint new session_token without resetting OBS grade",
+    "token_before": 2552258888358241607,
+    "token_after": 2257838058542803305,
+    "token_changed": true,
+    "grade_hash_after": "38579b7f006db86e4c972a24e4504e113a868b5d367d60644329aec66713f191",
+    "grade_hash_unchanged": true,
+    "obs_updates_after_reconnect": 1,
+    "obs_grade_hash_unchanged": true
+  },
+  "close_preview_without_filter_reset": {
+    "phase": "close_preview_without_filter_reset",
+    "status": "unavailable",
+    "reason": "unbound",
+    "preview_mode": "graded",
+    "capture_id_or_reason": "unbound",
+    "session_token": null,
+    "notes": "close preview must unbind without filter grade reset or native submit",
+    "grade_hash_after": "38579b7f006db86e4c972a24e4504e113a868b5d367d60644329aec66713f191",
+    "grade_hash_unchanged": true,
+    "obs_updates_before_close": 1,
+    "obs_updates_after_close": 1,
+    "obs_updates_delta": 0,
+    "obs_grade_hash_unchanged": true
+  }
+}
