@@ -13,7 +13,7 @@
   - AC-02：固定 JSON 新增 9 probe（mode/alpha/RGB 拒绝 + `>1` clip）；总 stage=10、总 probe=29。
   - AC-03：`python -B tools/verify_out_of_range.py` 全绿；portable CI / `product/tests` 绿；无 `contracts/`；docs/README 诚实。
   - AC-04：verifier 末行仍为 `stage_status=synthetic_cpu_out_of_range_registry_not_p2_gate_not_hardware`；`honesty.p2_gate` / `hardware_chain` / `isolation_pass` 保持 false。
-- 分支/Issue/PR：`codex/p2-ref-out-of-range-02` · PR pending
+- 分支/Issue/PR：`codex/p2-ref-out-of-range-02` · https://github.com/yxsj-tst/yx-color-workbench/pull/71 · tip c661a19
 - 实施上下文：`cursor-author.p2-ref-out-of-range-02`
 - 作者测试：
   - `python -B tools/verify_out_of_range.py` → 10 stage / 29 probe，`reject_probes=13`，`clip_expect_probes=8`，`max_abs_error≈2.22e-15`
