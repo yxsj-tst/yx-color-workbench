@@ -1,6 +1,6 @@
 # P7-ISOL-F04-PATH 案例机 F04 客户备份/恢复 B01–B06
 
-状态：open（作者实现中；停于 independent review/QA/attest/merge 之前）
+状态：merged（PR #47 → `main` @ `81135ee`，2026-12-05）
 
 - 用户/问题与可观察目标：在本机案例机上证明 docs/119 §2.1.4（A2 F04 `backup_restore_b01_b06`）：经 `RuntimeWritePath` + `WorkbenchUiBridge` 种子 grade → S5 备份与外置双哈希校验 → `RestoreSession` 恢复点与提交 → OBS pipe/scene 读回；B01–B06 负例以稳定 `negative_codes` 入证据。
 - 范围与非目标：
@@ -15,8 +15,8 @@
   - AC-05：B01–B06 负例探针写入 `negative_codes`（非空）；涵盖 required 诊断码集合。
   - AC-06：runbook 导出 F04 pass/fail + F01–F03 携带；F05 `not_run`；`isolation_pass=false`。
   - AC-07：无 `contracts/` 改动；portable CI + 产品单测绿。
-- 分支/Issue/PR：`codex/p7-isol-f04-backup-restore` · https://github.com/yxsj-tst/yx-color-workbench/pull/47 · tip `af6cce1`；base `origin/main` @ `45483cd`
-- 合并/发布授权：**未授权** merge/attest/`isolation_pass`/客户安装。
+- 分支/Issue/PR：`codex/p7-isol-f04-backup-restore` · https://github.com/yxsj-tst/yx-color-workbench/pull/47 · tip `94ede4c`；merge commit `81135ee`
+- 合并/发布授权：已合并 PR #47 → `main`（`81135ee`，2026-12-05）；**不构成** `isolation_pass`；F05 仍 not_run（无签名/客户安装授权）。
 - 作者测试：
   - 案例机：`python tools/run_p7_isol_f04_backup_restore_b01_b06.py --run f04a1` → `f04=pass`；`backup_sha256` 与 `negative_codes`（7 项含 B01–B06 所需码）见 `docs/engineering/evidence/p7-isol-f04-f04a1/summary.json`；`isolation_pass=false`；二进制包留存 `review/runtime-private/p7-isol-f04-f04a1/backup.yxcb`（证据目录仅 UTF-8 sidecar）。
   - 导出：`python tools/export_p7_isol_f04_result.py --summary docs/engineering/evidence/p7-isol-f04-f04a1/summary.json --f01-summary docs/engineering/evidence/p7-isol-f01-q41a1/summary.json --f02-summary docs/engineering/evidence/p7-isol-f02-q43a1/summary.json --f03-summary docs/engineering/evidence/p7-isol-f03-q45a1/summary.json --portable-ci-ok --windows-ci-ok` → `docs/engineering/evidence/P7-ISOL-F04-authorized-probe.json`（F01–F03 pass 携带，F04 pass，F05 `not_run`）。
