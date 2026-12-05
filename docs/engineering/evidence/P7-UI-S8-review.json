@@ -7,9 +7,6 @@
   "independence": "independent",
   "decision": "pass",
   "open_findings": 0,
-  "reviewed_commit": "e12be8bef46a565d01d8786d7ac1a596db05703c",
-  "base_commit": "c275e92e3a0b20f7c28b7c0e43d882a57338dd4e",
-  "pr": "https://github.com/yxsj-tst/yx-color-workbench/pull/37",
   "acceptance": [
     {
       "id": "AC-01",
