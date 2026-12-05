@@ -221,6 +221,10 @@ class GradeImagePreview(QWidget):
         self.export_btn = QPushButton("导出调色 PNG…")
         self.export_btn.setObjectName("btnGradePreviewExport")
         self.export_btn.clicked.connect(self._on_export_clicked)
+        self.compare_btn = QPushButton("导出对比 PNG…")
+        self.compare_btn.setObjectName("btnGradePreviewExportCompare")
+        self.compare_btn.setToolTip("全分辨率并排导出：左原图、右调色")
+        self.compare_btn.clicked.connect(self._on_export_compare_clicked)
         self.import_lut_btn = QPushButton("导入 .cube…")
         self.import_lut_btn.setObjectName("btnGradePreviewImportLut")
         self.import_lut_btn.setToolTip("载入 3D .cube，并写入 grade_state 的 LUT 引用")
@@ -238,6 +242,7 @@ class GradeImagePreview(QWidget):
         for button in (
             self.load_btn,
             self.export_btn,
+            self.compare_btn,
             self.import_lut_btn,
             self.export_lut_btn,
             self.hold_btn,
@@ -703,6 +708,27 @@ class GradeImagePreview(QWidget):
         super().resizeEvent(event)
         self._update_pixmap()
 
+    def export_comparison(self, path: str | Path, gap: int = 8) -> Path:
+        if self._source is None:
+            raise ValueError("还没有加载图片")
+        if self._state is None:
+            raise ValueError("还没有调色参数")
+        raw = qimage_to_array(self._source)
+        graded = qimage_to_array(
+            render_qimage(self._source, self._state, "graded", self._lut_data)
+        )
+        if raw.shape[:2] != graded.shape[:2]:
+            raise ValueError("原图与调色尺寸不一致")
+        height, width = raw.shape[:2]
+        gap_px = max(0, int(gap))
+        combined = np.ones((height, width * 2 + gap_px, 3), dtype=np.float64)
+        combined[:, :width] = raw
+        combined[:, width + gap_px :] = graded
+        target = Path(path)
+        if not array_to_qimage(combined).save(str(target), "PNG"):
+            raise ValueError(f"无法保存图片：{target}")
+        return target
+
     def export_graded(self, path: str | Path) -> Path:
         if self._source is None:
             raise ValueError("还没有加载图片")
@@ -738,6 +764,17 @@ class GradeImagePreview(QWidget):
         if path:
             try:
                 self.load_image(path)
+            except ValueError as error:
+                self._set_status(str(error))
+
+    def _on_export_compare_clicked(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(
+            self, "导出对比 PNG", "compare.png", "PNG (*.png)"
+        )
+        if path:
+            try:
+                self.export_comparison(path)
+                self._set_status(f"已导出对比：{path}")
             except ValueError as error:
                 self._set_status(str(error))
 

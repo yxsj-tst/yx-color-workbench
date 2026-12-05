@@ -289,6 +289,32 @@ class GradePreviewWindowTests(unittest.TestCase):
         self.assertEqual(calls["password"], "pw")
         self.assertEqual(calls["port"], 4455)
 
+    def test_export_comparison_side_by_side(self):
+        from PySide6.QtGui import QImage
+        from yx_cwb_ui.grade_render import render_qimage
+
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        bridge = window.bridge
+        bridge.update_primary(exposure_ev=0.5)
+        with tempfile.TemporaryDirectory() as directory:
+            source_path = Path(directory) / "source.png"
+            output_path = Path(directory) / "compare.png"
+            _gradient_image(64, 48).save(str(source_path))
+            preview = window.grade_preview
+            preview.load_image(source_path)
+            preview.set_grade_state(bridge.grade_snapshot()["state"])
+            preview.export_comparison(output_path, gap=4)
+            combined = qimage_to_array(QImage(str(output_path)))
+            raw = qimage_to_array(preview.source)
+            graded = qimage_to_array(
+                render_qimage(preview.source, preview.grade_state, "graded", None)
+            )
+        self.assertEqual(combined.shape[1], 64 * 2 + 4)
+        np.testing.assert_allclose(combined[:, :64], raw, atol=1.0 / 255.0 + 1e-9)
+        np.testing.assert_allclose(combined[:, 68:], graded, atol=1.0 / 255.0 + 1e-9)
+        self.assertGreater(abs(float(graded.mean() - raw.mean())), 0.005)
+
     def test_obs_settings_persist_host_port_and_target(self):
         from PySide6.QtCore import QSettings
 
