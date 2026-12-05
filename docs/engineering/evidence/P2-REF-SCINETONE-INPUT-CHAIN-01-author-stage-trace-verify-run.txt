@@ -1,0 +1,6 @@
+stage_trace_registry: stages=26, edges=17, forbidden_edges=4
+stage_trace_paths: count=20
+legal_edge_samples=3
+illegal_edge_rejections=4
+stage_status=synthetic_cpu_stage_trace_registry_not_p2_gate_not_hardware
+policy=stage-trace/v0.1

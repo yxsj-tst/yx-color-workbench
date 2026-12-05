@@ -1,0 +1,101 @@
+{
+  "schema": "yx-color-workbench.scinetone-input-chain.v0.1",
+  "status": "synthetic_cpu_scinetone_input_chain_look_terminal_not_working_domain_not_p2_gate",
+  "policy": "scinetone-input-chain/v0.1",
+  "honesty": {
+    "p2_gate": false,
+    "isolation_pass": false,
+    "hardware_chain": false,
+    "scene_linear_decode": false,
+    "note": "Executable orchestrator over range-expand then scinetone-look identity; no published inverse OETF; does not enter working-domain scene-linear."
+  },
+  "chain_order": [
+    "range-expand/v0.1",
+    "scinetone-look/v0.1"
+  ],
+  "working_domain": "not_applicable_no_published_inverse",
+  "tolerance_max_abs": 1e-15,
+  "vectors": [
+    {
+      "id": "full_8_black",
+      "bit_depth": 8,
+      "range": "full",
+      "rgb_codes": [0, 0, 0],
+      "normalized_rgb": [0.0, 0.0, 0.0],
+      "below_nominal_black": [false, false, false],
+      "above_nominal_white": [false, false, false],
+      "look_rgb_in": [0.0, 0.0, 0.0],
+      "look_rgb": [0.0, 0.0, 0.0],
+      "clipped_flag": false
+    },
+    {
+      "id": "full_8_mid",
+      "bit_depth": 8,
+      "range": "full",
+      "rgb_codes": [128, 128, 128],
+      "normalized_rgb": [0.5019607843137255, 0.5019607843137255, 0.5019607843137255],
+      "below_nominal_black": [false, false, false],
+      "above_nominal_white": [false, false, false],
+      "look_rgb_in": [0.5019607843137255, 0.5019607843137255, 0.5019607843137255],
+      "look_rgb": [0.5019607843137255, 0.5019607843137255, 0.5019607843137255],
+      "clipped_flag": false
+    },
+    {
+      "id": "full_8_white",
+      "bit_depth": 8,
+      "range": "full",
+      "rgb_codes": [255, 255, 255],
+      "normalized_rgb": [1.0, 1.0, 1.0],
+      "below_nominal_black": [false, false, false],
+      "above_nominal_white": [false, false, false],
+      "look_rgb_in": [1.0, 1.0, 1.0],
+      "look_rgb": [1.0, 1.0, 1.0],
+      "clipped_flag": false
+    },
+    {
+      "id": "narrow_8_black",
+      "bit_depth": 8,
+      "range": "narrow",
+      "rgb_codes": [16, 16, 16],
+      "normalized_rgb": [0.0, 0.0, 0.0],
+      "below_nominal_black": [false, false, false],
+      "above_nominal_white": [false, false, false],
+      "look_rgb_in": [0.0, 0.0, 0.0],
+      "look_rgb": [0.0, 0.0, 0.0],
+      "clipped_flag": false
+    },
+    {
+      "id": "narrow_8_white",
+      "bit_depth": 8,
+      "range": "narrow",
+      "rgb_codes": [235, 235, 235],
+      "normalized_rgb": [1.0, 1.0, 1.0],
+      "below_nominal_black": [false, false, false],
+      "above_nominal_white": [false, false, false],
+      "look_rgb_in": [1.0, 1.0, 1.0],
+      "look_rgb": [1.0, 1.0, 1.0],
+      "clipped_flag": false
+    },
+    {
+      "id": "narrow_8_superwhite_clip",
+      "bit_depth": 8,
+      "range": "narrow",
+      "rgb_codes": [16, 128, 255],
+      "normalized_rgb": [0.0, 0.5114155251141552, 1.091324200913242],
+      "below_nominal_black": [false, false, false],
+      "above_nominal_white": [false, false, true],
+      "look_rgb_in": [0.0, 0.5114155251141552, 1.091324200913242],
+      "look_rgb": [0.0, 0.5114155251141552, 1.0],
+      "clipped_flag": true
+    }
+  ],
+  "invalid_vectors": [
+    {
+      "id": "invalid_code_reject",
+      "bit_depth": 8,
+      "range": "full",
+      "rgb_codes": [256, 0, 0],
+      "expected_error": "invalid_code_value"
+    }
+  ]
+}

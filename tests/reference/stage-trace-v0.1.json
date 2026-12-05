@@ -268,6 +268,17 @@
       "note": "No published inverse OETF; scene_linear_decode=false."
     },
     {
+      "id": "scinetone_input_chain",
+      "policy": "scinetone-input-chain/v0.1",
+      "role": "other",
+      "in_domain": "rgb_integer_codes_full_or_narrow_camera_look",
+      "out_domain": "look_rgb_identity",
+      "status": "active_synthetic_look_identity",
+      "verifier": "tools/verify_scinetone_input_chain.py",
+      "json": "tests/reference/scinetone-input-chain-v0.1.json",
+      "note": "Orchestrates range_expand then scinetone-look only; terminal look RGB; does not enter working-domain scene-linear."
+    },
+    {
       "id": "camera_hdmi_obs_chain",
       "policy": "device-chain/unknown",
       "role": "other",
@@ -318,7 +329,13 @@
       "id": "scinetone_look_input",
       "status": "active_synthetic_look_identity",
       "stage_ids": ["range_expand", "scinetone_look"],
-      "note": "Ends at look RGB; does not enter working-domain scene-linear chain."
+      "note": "Declarative stage order; executable CPU chain scinetone-input-chain/v0.1 (tools/verify_scinetone_input_chain.py). Ends at look RGB; does not enter working-domain scene-linear."
+    },
+    {
+      "id": "scinetone_input_chain_executable",
+      "status": "active_synthetic_look_identity",
+      "stage_ids": ["scinetone_input_chain"],
+      "note": "Single orchestrator runs range_expand → scinetone_look via existing stage APIs; look terminal only."
     },
     {
       "id": "hlg_method_b_anchor_sdr",
