@@ -13,7 +13,7 @@
   - AC-02：登记仓库已有 policy 只读引用（range-expand、bt709-oetf、S-Log2/3、working-domain 矩阵、HLG display EOTF、Method B anchor、gamut-soft-a5、color-superwhite、并列 SDR quant/ycbcr、scinetone look）；声明边仅连已有 stage；禁止边样本由 verifier + 单测覆盖。
   - AC-03：`tools/ci/checks.json` portable_validators；`product/tests` 绿；`docs/04`/`docs/05`/README 诚实边界；无 `contracts/`；README **不**标 P2 Gate 通过。
   - AC-04：JSON 诚实 `parallel_outputs`（quant-limited ∥ ycbcr-limited）；`forbidden_edges` 含 scinetone→working-domain；verifier 末行 `stage_status=synthetic_cpu_stage_trace_registry_not_p2_gate_not_hardware`。
-- 分支/Issue/PR：`codex/p2-ref-stage-trace-01` · （PR 待开）
+- 分支/Issue/PR：`codex/p2-ref-stage-trace-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/58 · tip `2cfa5fd`
 - 实施上下文：`cursor-author.p2-ref-stage-trace-01`
 - 作者测试：
   - `python -B tools/verify_stage_trace.py` → 13 stages，16 edges，4 forbidden，`legal_edge_samples=3`，`illegal_edge_rejections=4`
