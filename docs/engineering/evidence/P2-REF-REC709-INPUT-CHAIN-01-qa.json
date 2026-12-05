@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-REC709-INPUT-CHAIN-01",
+  "role": "qa",
+  "implementation_context": "cursor-author.p2-ref-rec709-input-chain-01",
+  "context": "cursor-qa.p2-ref-rec709-input-chain-01.q62",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-REC709-INPUT-CHAIN-01-qa.md; rec709_input_chain.py POLICY_ID rec709-input-chain/v0.1 run_rec709_input_chain_v01 expand_range_v01 decode_bt709_v01 load_to_working_matrix apply_primary_matrix; test_rec709_input_chain narrow white flags unknown primary verifier replay; QA verify_rec709_input_chain.py 5/5 P2-REF-REC709-INPUT-CHAIN-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-REC709-INPUT-CHAIN-01-qa.md; rec709-input-chain-v0.1.json 5 vectors full narrow 8-bit one invalid_vectors invalid_code_value; QA verify_rec709_input_chain.py 5/5 invalid_chain_input_rejections=1 max_abs_error=0 P2-REF-REC709-INPUT-CHAIN-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-REC709-INPUT-CHAIN-01-qa.md; checks.json verify_rec709_input_chain.py portable; author four author-*-run.txt UTF-8 no FF FE; QA unittest 276 OK P2-REF-REC709-INPUT-CHAIN-01-qa-unittest-run.txt; QA portable CI pass ci_suite=portable passed P2-REF-REC709-INPUT-CHAIN-01-qa-portable-ci-run.txt; README docs/04 docs/05 honest not P2 gate not isolation_pass not hardware not F05; no contracts diff origin/main..f5e7e52; stage-trace 17 stages 17 edges 11 paths P2-REF-REC709-INPUT-CHAIN-01-qa-stage-trace-verify-run.txt"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-REC709-INPUT-CHAIN-01-qa.md; JSON synthetic_cpu_rec709_input_chain_not_camera_hdmi_not_p2_gate honesty flags; QA verifier stage_status synthetic_cpu_rec709_input_chain_not_camera_hdmi_not_p2_gate P2-REF-REC709-INPUT-CHAIN-01-qa-verify-run.txt; stage-trace rec709_input_chain stage rec709_input_chain_executable path rec709_scene_linear note"
+    }
+  ]
+}
