@@ -4,8 +4,9 @@
 - PR：https://github.com/yxsj-tst/yx-color-workbench/pull/39
 - 分支：`codex/p7-scope-case-machine-no-signing`
 - 实施上下文：`cursor-author.p7-scope-case-machine`
-- 审查对象 tip：以 PR head 为准（作者首提交 `6a06bcb`；含审查证据后 tip 更新）
+- 审查对象 tip：`262c2a081fbebbaa2ca5364f24473070faba2f2c`（含作者 README `6a06bcb` + 任务卡 `262c2a0`；独立审查证据另提交）
 - base：`origin/main`
+- 独立review：reviewed（`P7-SCOPE-CASE-MACHINE-independent-review.md`；evidence `P7-SCOPE-CASE-MACHINE-review.json`；`cursor-review.p7-scope-case-machine.r39`；`decision=pass`，open_findings=0）。QA 仍待办。
 
 ## 审查要点
 
