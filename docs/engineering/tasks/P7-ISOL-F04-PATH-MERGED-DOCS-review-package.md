@@ -1,7 +1,7 @@
 # P7-ISOL-F04-PATH-MERGED-DOCS 审查包
 
 - 任务：`P7-ISOL-F04-PATH-MERGED-DOCS.md`
-- PR：待开
+- PR：https://github.com/yxsj-tst/yx-color-workbench/pull/48
 - 分支：`codex/p7-isol-f04-mark-merged`
 - 实施上下文：`cursor-author.p7-isol-f04-mark-merged`
 - tip：以 PR head 为准

@@ -6,7 +6,7 @@
 - 范围与非目标：仅任务卡与 README；不改 `product/`、`contracts/`、claims 真值语义。
 - AC-01：状态 `merged`；含 PR #47 与 tip `81135ee`；写明 F01–F04 pass、F05 not_run、`isolation_pass=false`。
 - AC-02：无产品代码 diff。
-- 分支/Issue/PR：`codex/p7-isol-f04-mark-merged` · tip 以 PR head 为准
+- 分支/Issue/PR：`codex/p7-isol-f04-mark-merged` · https://github.com/yxsj-tst/yx-color-workbench/pull/48 · tip 以 PR head 为准
 - 作者测试：docs-only；`git diff --name-only origin/main...HEAD` 仅 README 与 `docs/engineering/tasks/`。
 - 独立review：待办。
 - QA记录/版本/结论：待办。
