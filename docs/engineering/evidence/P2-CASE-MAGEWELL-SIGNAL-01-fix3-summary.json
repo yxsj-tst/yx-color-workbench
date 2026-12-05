@@ -1,0 +1,72 @@
+{
+  "schema": "yx-cwb.p2-case-magewell-signal.v2",
+  "task_id": "P2-CASE-MAGEWELL-SIGNAL-01",
+  "run_id": "fix3",
+  "captured_at_utc": "2026-12-05T21:55:47Z",
+  "host_role": "case_machine",
+  "device": {
+    "status": "OK",
+    "class": "Camera",
+    "friendly_name": "USB Capture HDMI 4K Pro",
+    "usb_vid": "2935",
+    "usb_pid": "0015",
+    "driver_provider": "Microsoft",
+    "driver_version": "10.0.26100.9711",
+    "usb_parent_present": true
+  },
+  "stream": {
+    "device_api": "directshow",
+    "pixel_format": "nv12",
+    "width": 3840,
+    "height": 2160,
+    "fps_requested_num": 60000,
+    "fps_requested_den": 1001,
+    "fps_reported": 59.94,
+    "range": "tv_limited",
+    "bit_depth": 8,
+    "color_metadata_verbatim": "tv, bt470bg/bt709/unknown",
+    "color_interpretation_confirmed": false,
+    "frames_read": 6,
+    "identical_consecutive_pairs": 2,
+    "frame_bytes": 12441600,
+    "pair_deltas": [
+      {
+        "ydif": 2.32809,
+        "udif": 0.670715,
+        "vdif": 0.697174
+      },
+      {
+        "ydif": 0.0,
+        "udif": 0.0,
+        "vdif": 0.0
+      },
+      {
+        "ydif": 2.32911,
+        "udif": 0.671404,
+        "vdif": 0.697758
+      },
+      {
+        "ydif": 0.0,
+        "udif": 0.0,
+        "vdif": 0.0
+      },
+      {
+        "ydif": 2.32951,
+        "udif": 0.6712,
+        "vdif": 0.698897
+      }
+    ],
+    "ydif_max": 2.32951,
+    "udif_max": 0.671404,
+    "vdif_max": 0.698897,
+    "changing_frames": true
+  },
+  "private_raw_evidence_ref": "review/runtime-private/p2-case-magewell-signal-fix3",
+  "obs_started": false,
+  "camera_model_confirmed": false,
+  "picture_profile_confirmed": false,
+  "hdmi_infoframe_confirmed": false,
+  "sony_magewell_obs_chain": "not_run",
+  "p2_gate": false,
+  "isolation_pass": false
+}

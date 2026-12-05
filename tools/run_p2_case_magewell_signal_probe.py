@@ -29,10 +29,11 @@ EXPECTED_WIDTH = 3840
 EXPECTED_HEIGHT = 2160
 EXPECTED_FPS_NUM = 60000
 EXPECTED_FPS_DEN = 1001
-# The alpha 6400 outputs 4K at 30p while DirectShow can negotiate 59.94; the
-# capture path then repeats source frames in pairs.  A two-frame liveness test
-# would randomly call a live signal frozen, so the probe reads a short window
-# and requires at least one differing consecutive pair.
+# The capture path can repeat source frames: at negotiated 59.94 the same
+# source frame can appear twice in a row (observed on the case machine).  A
+# two-frame liveness test would then randomly call a live signal frozen, so the
+# probe reads a short window and requires at least one differing consecutive
+# pair.  The upstream source rate and the repetition cause are not measured.
 FRAMES_READ = 6
 
 
@@ -127,13 +128,16 @@ def parse_ffmpeg_probe(raw: str) -> dict:
             raise RuntimeError(f"first-frame {key} must be zero, got {stats[key][0]}")
     if len(set(stats["YBITDEPTH"])) != 1:
         raise RuntimeError("frame bit depth changed inside the captured window")
-    pairs = {
-        key: stats[key][1:] for key in ("YDIF", "UDIF", "VDIF")
-    }
+    pairs = [
+        {
+            "ydif": stats["YDIF"][index],
+            "udif": stats["UDIF"][index],
+            "vdif": stats["VDIF"][index],
+        }
+        for index in range(1, FRAMES_READ)
+    ]
     identical_pairs = sum(
-        1
-        for index in range(len(pairs["YDIF"]))
-        if all(pairs[key][index] == 0 for key in pairs)
+        1 for pair in pairs if all(pair[key] == 0 for key in ("ydif", "udif", "vdif"))
     )
     color_metadata = stream.group(1)
     return {
@@ -151,10 +155,11 @@ def parse_ffmpeg_probe(raw: str) -> dict:
         "frames_read": len(frame_sizes),
         "identical_consecutive_pairs": identical_pairs,
         "frame_bytes": frame_sizes[0],
-        "ydif": max(pairs["YDIF"]),
-        "udif": max(pairs["UDIF"]),
-        "vdif": max(pairs["VDIF"]),
-        "changing_frames": identical_pairs < len(pairs["YDIF"]),
+        "pair_deltas": pairs,
+        "ydif_max": max(pair["ydif"] for pair in pairs),
+        "udif_max": max(pair["udif"] for pair in pairs),
+        "vdif_max": max(pair["vdif"] for pair in pairs),
+        "changing_frames": identical_pairs < len(pairs),
     }
 
 
@@ -197,7 +202,7 @@ def collect_ffmpeg() -> tuple[dict, str]:
 
 def build_summary(run_id: str, device: dict, stream: dict, private_ref: str) -> dict:
     return {
-        "schema": "yx-cwb.p2-case-magewell-signal.v1",
+        "schema": "yx-cwb.p2-case-magewell-signal.v2",
         "task_id": TASK_ID,
         "run_id": run_id,
         "captured_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -243,6 +248,7 @@ def main() -> int:
     out = REPO / "docs/engineering/evidence" / f"{TASK_ID}-{args.run}-summary.json"
     if out.exists():
         raise SystemExit(f"refusing to overwrite existing summary: {out.name}")
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"p2_case_magewell_signal: summary={out.name}")
     print(
@@ -252,7 +258,7 @@ def main() -> int:
     print(
         f"changing_frames={str(stream['changing_frames']).lower()} "
         f"identical_consecutive_pairs={stream['identical_consecutive_pairs']} "
-        f"ydif={stream['ydif']} udif={stream['udif']} vdif={stream['vdif']}"
+        f"ydif_max={stream['ydif_max']} udif_max={stream['udif_max']} vdif_max={stream['vdif_max']}"
     )
     print("obs_started=false p2_gate=false isolation_pass=false")
     return 0
