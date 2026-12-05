@@ -20,7 +20,7 @@
   - `python -m unittest discover -s product/tests -p test_*.py` → **190** OK
   - `python -B tools/ci/run_checks.py --suite portable` → pass（`OBS_runtime_device_delivery=not_run`）
   - 限制：合成 CPU only；无 OBS limited 输出实测；无 Y′CbCr/抖动/GPU；P2 Gate / isolation / F05 未动
-- 独立review：pending
+- 独立review：`cursor-review.p2-ref-sdr-quant-limited-01.r50`；reviewed tip `e17540c`；`P2-REF-SDR-QUANT-LIMITED-01-independent-review.md`；evidence `P2-REF-SDR-QUANT-LIMITED-01-review.json`；decision=pass，open_findings=0。
 - QA记录/版本/结论：pending
 - 合并/发布授权：pending
 - 未验证项与交接：P2 Gate 全项；真实 OBS limited 输出；Y′CbCr；抖动；GPU；HLG/采集真链；`isolation_pass`；F05。
