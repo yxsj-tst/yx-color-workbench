@@ -118,6 +118,14 @@ class ParadeAndFalseColorTests(unittest.TestCase):
         self.assertGreater(bright_row, dark_row)
         self.assertEqual(int(np.argmax(bright_grid[:, 1, :].sum(axis=1))), 0)
 
+    def test_false_color_legend_on_full_size(self):
+        image = false_color_image(np.zeros((180, 320, 3)))
+        values = qimage_to_array(image)
+        self.assertEqual(values.shape, (180, 320, 3))
+        self.assertGreater(values[0, 0, 2], values[0, 0, 0])
+        top = 180 - 22
+        self.assertLess(float(values[top + 2, 1].sum()), 1.0)
+
     def test_false_color_bands(self):
         pixels = np.array([[[0.0, 0.0, 0.0], [1.0, 1.0, 1.0], [0.18, 0.18, 0.18]]])
         out = qimage_to_array(false_color_image(pixels))

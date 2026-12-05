@@ -41,11 +41,37 @@ def _paint_waveform_grid(image, *, labels: bool) -> None:
         y = int(round(fraction * (height - 1)))
         painter.drawLine(0, y, width - 1, y)
     if labels:
-        painter.setFont(QFont("Microsoft YaHei", 6))
-        painter.setPen(QColor(205, 210, 216, 150))
+        painter.setFont(QFont("Microsoft YaHei", 8))
+        painter.setPen(QColor(220, 225, 230, 200))
         for fraction, label in ((0.0, "100"), (0.25, "75"), (0.5, "50"), (0.75, "25"), (1.0, "0")):
             y = int(round(fraction * (height - 1)))
-            painter.drawText(3, min(height - 2, y + 7), label)
+            painter.drawText(4, min(height - 2, y + 9), label)
+    painter.end()
+
+
+def _paint_false_color_legend(image) -> None:
+    height = image.height()
+    width = image.width()
+    if height < 60 or width < 80:
+        return
+    legend_height = min(22, max(16, height // 7))
+    top = height - legend_height
+    colours = [colour for _threshold, colour in _FALSE_COLOR_BANDS] + [(1.0, 1.0, 1.0)]
+    labels = ["<2", "2-8", "8-20", "20-35", "35-55", "55-80", "80-95", "95+"]
+    painter = QPainter(image)
+    painter.fillRect(0, top, width, legend_height, QColor(18, 20, 24, 225))
+    cell = width / len(colours)
+    painter.setFont(QFont("Microsoft YaHei", 7))
+    for index, colour in enumerate(colours):
+        x = int(index * cell)
+        swatch = QColor(
+            int(colour[0] * 255), int(colour[1] * 255), int(colour[2] * 255)
+        )
+        painter.fillRect(x + 2, top + 3, max(4, int(cell) - 8), legend_height - 13, swatch)
+        painter.setPen(QColor(230, 232, 236))
+        painter.drawText(
+            x + 2, top + legend_height - 3, max(4, int(cell) - 4), 10, Qt.AlignmentFlag.AlignLeft, labels[index]
+        )
     painter.end()
 
 
@@ -173,7 +199,9 @@ def false_color_image(rgb: np.ndarray):
         band = (~assigned) & (luma < threshold)
         output[band] = colour
         assigned = assigned | band
-    return array_to_qimage(output)
+    image = array_to_qimage(output)
+    _paint_false_color_legend(image)
+    return image
 
 
 __all__ = [
