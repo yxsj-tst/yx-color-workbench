@@ -117,6 +117,17 @@
       "note": "Orthogonal alpha channel; RGB color stages pass alpha through unless explicitly documented otherwise; not display compositing."
     },
     {
+      "id": "delivery_premultiply",
+      "policy": "delivery-premultiply/v0.1",
+      "role": "other",
+      "in_domain": "straight_or_premultiplied_rgba_float_delivery_buffer",
+      "out_domain": "straight_or_premultiplied_rgba_float_delivery_buffer",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_delivery_premultiply.py",
+      "json": "tests/reference/delivery-premultiply-v0.1.json",
+      "note": "Orchestrates alpha-policy helpers for delivery RGBA; limited packs remain RGB-only; not display over / not OBS texture delivery."
+    },
+    {
       "id": "hlg_display_eotf",
       "policy": "hlg-display-eotf/v1",
       "role": "transfer",
@@ -334,6 +345,12 @@
       "status": "active_synthetic",
       "stage_ids": ["alpha_policy"],
       "note": "Alpha policy is orthogonal to RGB color-math paths; not an edge in the color chain."
+    },
+    {
+      "id": "delivery_premultiply_executable",
+      "status": "active_synthetic",
+      "stage_ids": ["delivery_premultiply"],
+      "note": "Executable delivery RGBA straight/premultiply helpers over alpha-policy; not display over."
     },
     {
       "id": "out_of_range_registry",
