@@ -1,0 +1,47 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-ISOL-F04-PATH",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-isol-f04-path",
+  "context": "cursor-review.p7-isol-f04-path.r47",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-independent-review.md; run_p7_isol_f04_backup_restore_b01_b06.py L46-61 L318-319; summary.json obs_version 30.0.0 obs_exit_code 0"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-independent-review.md; run script L131-156; summary.json seed_grade outcome accepted"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-independent-review.md; run script L160-197; summary.json verify_dual_hash dual_hash_ok true backup_sha256 cf0370f8"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-independent-review.md; run script L215-296 L556-564; summary restore_readback pipe_ok scene_ok; restore-readback-pipe.json known_receipt; restore_apply_obs skipped disclosed"
+    },
+    {
+      "id": "AC-05",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-independent-review.md; p7_isol_f04_negatives.py probe_b01_b06_negative_codes; summary negative_codes 7 items; test_p7_isol_f04_export.py test_b01_b06_codes_cover_required_set"
+    },
+    {
+      "id": "AC-06",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-independent-review.md; summary f04_result pass isolation_pass false f05 not_run; P7-ISOL-F04-authorized-probe.json F01-F03 pass F04 pass F05 not_run customer_install_authorized false"
+    },
+    {
+      "id": "AC-07",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-independent-review.md; no contracts in origin/main..4a9b2ab diff; reviewer unittest 183 OK; portable CI suite pass"
+    }
+  ]
+}

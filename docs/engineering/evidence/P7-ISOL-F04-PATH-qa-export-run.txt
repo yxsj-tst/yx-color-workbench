@@ -1,0 +1,1 @@
+wrote D:\Users\Administrator\Desktop\调色台\yx-color-workbench\docs\engineering\evidence\P7-ISOL-F04-authorized-probe.json; f04=pass; f03=pass; f02=pass; f01=pass; isolation_pass=False

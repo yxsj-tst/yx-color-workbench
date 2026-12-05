@@ -1,0 +1,47 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-ISOL-F04-PATH",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-isol-f04-path",
+  "context": "cursor-qa.p7-isol-f04-path.q47",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-qa.md; q47a1 summary obs_version 30.0.0 obs_exit_code 0; run_p7_isol_f04_backup_restore_b01_b06.py portable obs64 gate"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-qa.md; q47a1 seed_grade outcome accepted grade_hash a7f4370"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-qa.md; q47a1 verify_dual_hash dual_hash_ok true backup_sha256 cb7c6021"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-qa.md; q47a1 restore_readback pipe_ok scene_ok; restore-readback-pipe.json; restore_apply_obs skipped disclosed"
+    },
+    {
+      "id": "AC-05",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-qa.md; q47a1 negative_codes 7 items device_mismatch through streaming_or_recording; phase_checks b01_b06_negatives true"
+    },
+    {
+      "id": "AC-06",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-qa.md; q47a1 f04_result pass isolation_pass false f05 not_run; P7-ISOL-F04-authorized-probe.json release_sha e535a86 F01-F03 pass F04 pass F05 not_run customer_install_authorized false"
+    },
+    {
+      "id": "AC-07",
+      "result": "pass",
+      "evidence": "P7-ISOL-F04-PATH-qa.md; no contracts in origin/main diff; QA unittest 183 OK; portable CI suite pass"
+    }
+  ]
+}

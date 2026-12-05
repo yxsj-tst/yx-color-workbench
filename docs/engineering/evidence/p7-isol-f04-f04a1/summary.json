@@ -1,0 +1,114 @@
+{
+  "schema": "yx-cwb.p7-isol-f04-run.v0",
+  "run_id": "f04a1",
+  "obs_version": "30.0.0",
+  "binding_id": "1a1a81c5-9314-42d4-98d0-bdb877dd0dfa",
+  "backup_sha256": "cf0370f8ad3c99d518c0fb4b000647f50a1fb69cdf0e9eac0d6822f746ddbe73",
+  "negative_codes": [
+    "device_mismatch",
+    "external_hash_mismatch",
+    "future_schema",
+    "integrity_mismatch",
+    "missing_required_resource",
+    "restore_point",
+    "streaming_or_recording"
+  ],
+  "phases": {
+    "seed_grade": {
+      "phase": "seed_grade",
+      "outcome": "accepted",
+      "grade_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250"
+    },
+    "create_backup": {
+      "phase": "create_backup",
+      "backup_sha256": "cf0370f8ad3c99d518c0fb4b000647f50a1fb69cdf0e9eac0d6822f746ddbe73",
+      "package_bytes": 1900
+    },
+    "verify_dual_hash": {
+      "phase": "verify_dual_hash",
+      "verify_ok": true,
+      "verify_reason": "ok",
+      "dual_hash_ok": true,
+      "sidecar_matches_package": true
+    },
+    "pre_restore_mutate": {
+      "phase": "pre_restore_mutate",
+      "notes": "Client-only drift before restore; OBS left at seed commit (single native write budget).",
+      "mutated_hash": "b9d359d6edfaf2e9c8793da9931a3c3673bcc7c087ab4bde244aa9b5e2da518b",
+      "obs_head_revision": 1,
+      "obs_head_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250"
+    },
+    "restore_begin": {
+      "phase": "restore_begin",
+      "allowed": true,
+      "reason": "restore_point_taken"
+    },
+    "restore_commit": {
+      "phase": "restore_commit",
+      "status": "committed",
+      "backup_grade_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250",
+      "apply_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250",
+      "obs_head_revision": 1,
+      "restore_point_taken": true
+    },
+    "restore_apply_obs": {
+      "phase": "restore_apply_obs",
+      "outcome": "skipped",
+      "reason": "restored_hash_matches_obs_seed",
+      "command_id": "runtime_set_1"
+    },
+    "restore_readback": {
+      "phase": "restore_readback",
+      "pipe_ok": true,
+      "scene_ok": true,
+      "scene_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250",
+      "scene_revision": 1,
+      "expected_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250",
+      "obs_seed_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250",
+      "notes": "scene readback deferred until OBS exits and persists collection"
+    },
+    "run_b01_b06_negatives": {
+      "phase": "run_b01_b06_negatives",
+      "negative_codes": [
+        "device_mismatch",
+        "external_hash_mismatch",
+        "future_schema",
+        "integrity_mismatch",
+        "missing_required_resource",
+        "restore_point",
+        "streaming_or_recording"
+      ],
+      "notes": "In-memory S5 verify/restore probes; B06 uses RestoreSession crash reopen."
+    }
+  },
+  "metrics": {
+    "backup_sha256": "cf0370f8ad3c99d518c0fb4b000647f50a1fb69cdf0e9eac0d6822f746ddbe73",
+    "restored_hash": "a7f437001da1d1ad188b5fee6b7bf5820a9ca69e9b3fc6273292bf71f929a250",
+    "pipe_readback_ok": true,
+    "negative_codes": [
+      "device_mismatch",
+      "external_hash_mismatch",
+      "future_schema",
+      "integrity_mismatch",
+      "missing_required_resource",
+      "restore_point",
+      "streaming_or_recording"
+    ]
+  },
+  "phase_checks": {
+    "seed_accepted": true,
+    "backup_created": true,
+    "verify_dual_hash": true,
+    "restore_begin_ok": true,
+    "restore_committed": true,
+    "obs_readback": true,
+    "b01_b06_negatives": true
+  },
+  "notes": "Product S5 backup verify + RestoreSession on case machine; OBS readback via pipe query + scene filter settings.",
+  "f04_result": "pass",
+  "isolation_pass": false,
+  "f05": "not_run",
+  "dll_sha256": "2d538574edf5aa20b67b417887aeb636ad43ebcbdeda709ff01591857d4a8f4b",
+  "obs_pid": 22484,
+  "obs_exit_code": 0
+}
