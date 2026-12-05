@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-BT709-OETF-01",
+  "role": "qa",
+  "implementation_context": "cursor-author.p2-ref-bt709-oetf-01",
+  "context": "cursor-qa.p2-ref-bt709-oetf-01.q55",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-BT709-OETF-01-qa.md; bt709_oetf.py BT.709-6 published constants L>=0.018 power branch clip+clipped_flag reject negative non-finite decode no linear clamp; QA verify_bt709_oetf.py 16/16 P2-REF-BT709-OETF-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-BT709-OETF-01-qa.md; bt709-oetf-v0.1.json black white grey18 breakpoint round-trip working_chain; QA verify decode=10 encode=6 working_domain_chained=3 round_trip=5 max_abs_error=0 P2-REF-BT709-OETF-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-BT709-OETF-01-qa.md; checks.json verify_bt709_oetf.py portable; QA portable CI pass P2-REF-BT709-OETF-01-qa-portable-ci-run.txt; QA unittest 219 OK P2-REF-BT709-OETF-01-qa-unittest-run.txt UTF-8; README docs/04 docs/05 honest; no contracts in origin/main diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-BT709-OETF-01-qa.md; JSON transfer published vs out_of_range_input INFERENCE s_cinetone camera_rendered_look_no_published_inverse_not_in_this_stage not_bt1886 not_s_cinetone_inverse; QA verifier stage_status synthetic_cpu not camera hdmi not p2 gate P2-REF-BT709-OETF-01-qa-verify-run.txt"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-BT709-OETF-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-bt709-oetf-01",
+  "context": "cursor-review.p2-ref-bt709-oetf-01.r55",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-BT709-OETF-01-independent-review.md; bt709_oetf.py BT.709-6 published constants; L>=0.018 power branch at equality; clip INFERENCE clipped_flag; validate rejects negative/non-finite; decode_bt709_rgb does not clamp linear superrange"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-BT709-OETF-01-independent-review.md; bt709-oetf-v0.1.json black/white/grey18 breakpoint pm1e-8 clip round-trip and 3 working_chain; reviewer verify_bt709_oetf.py 16/16 decode=10 encode=6 working_domain_chained=3 round_trip=5 max_abs_error=0"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-BT709-OETF-01-independent-review.md; checks.json verify_bt709_oetf.py portable; reviewer unittest 219 OK portable CI pass; README docs/04 docs/05 honest boundaries not P2 gate not isolation_pass; no contracts in origin/main..8676e92 diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-BT709-OETF-01-independent-review.md; JSON transfer published vs out_of_range_input INFERENCE; transfer.s_cinetone camera_rendered_look_no_published_inverse_not_in_this_stage; not_bt1886 not_s_cinetone_inverse; verifier stage_status synthetic_cpu not camera hdmi not p2 gate"
+    }
+  ]
+}

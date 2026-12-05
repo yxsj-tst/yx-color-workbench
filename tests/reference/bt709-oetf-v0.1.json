@@ -1,0 +1,237 @@
+{
+  "schema": "yx-color-workbench.bt709-oetf.v0.1",
+  "status": "synthetic_cpu_reference_not_camera_hdmi_obs",
+  "policy": "bt709-oetf/v0.1",
+  "transfer": {
+    "source": "ITU-R BT.709-6 scene-linear OETF and inverse OETF (per-channel RGB)",
+    "forward_oetf": "L < 0.018 → V = 4.5*L (linear); L >= 0.018 → V = 1.099*L^0.45 - 0.099 (power; equality at 0.018 uses power)",
+    "inverse_oetf": "V_cut = 4.5*0.018 = 0.081; V < V_cut → L = V/4.5; V >= V_cut → L = ((V+0.099)/1.099)^(1/0.45)",
+    "not_bt1886_display_eotf": true,
+    "not_limited_range_ycbcr": true,
+    "not_s_cinetone_inverse": true,
+    "s_cinetone": "camera_rendered_look_no_published_inverse_not_in_this_stage",
+    "out_of_range_input": "values_gt_1_clip_before_curve_with_clipped_flag (project INFERENCE, not ITU text)",
+    "linear_superrange_after_inverse": "not_clamped_at_decode_stage",
+    "slog2_slog3": "separate_policies_slog2-normalize_v0.1_slog3-normalize_v0.1"
+  },
+  "tolerance_max_abs": 1e-12,
+  "vectors": [
+    {
+      "id": "decode_black",
+      "bt709_signal_rgb": [0.0, 0.0, 0.0],
+      "scene_linear_rgb": [0.0, 0.0, 0.0],
+      "clipped_flag": false,
+      "bt709_signal_round_trip": [0.0, 0.0, 0.0]
+    },
+    {
+      "id": "decode_white",
+      "bt709_signal_rgb": [1.0, 1.0, 1.0],
+      "scene_linear_rgb": [1.0, 1.0, 1.0],
+      "clipped_flag": false,
+      "bt709_signal_round_trip": [1.0, 1.0, 1.0]
+    },
+    {
+      "id": "decode_grey18",
+      "bt709_signal_rgb": [
+        0.4090077288641504,
+        0.4090077288641504,
+        0.4090077288641504
+      ],
+      "scene_linear_rgb": [
+        0.1799999999999999,
+        0.1799999999999999,
+        0.1799999999999999
+      ],
+      "clipped_flag": false,
+      "bt709_signal_round_trip": [
+        0.4090077288641504,
+        0.4090077288641504,
+        0.4090077288641504
+      ]
+    },
+    {
+      "id": "decode_breakpoint_power_signal",
+      "bt709_signal_rgb": [
+        0.08124794403514046,
+        0.08124794403514046,
+        0.08124794403514046
+      ],
+      "scene_linear_rgb": [
+        0.017999999999999995,
+        0.017999999999999995,
+        0.017999999999999995
+      ],
+      "clipped_flag": false
+    },
+    {
+      "id": "decode_linear_branch_below_vcut",
+      "bt709_signal_rgb": [
+        0.08099995499999998,
+        0.08099995499999998,
+        0.08099995499999998
+      ],
+      "scene_linear_rgb": [
+        0.017999989999999997,
+        0.017999989999999997,
+        0.017999989999999997
+      ],
+      "clipped_flag": false
+    },
+    {
+      "id": "decode_vcut_minus_1e8",
+      "bt709_signal_rgb": [
+        0.08099999,
+        0.08099999,
+        0.08099999
+      ],
+      "scene_linear_rgb": [
+        0.017999997777777776,
+        0.017999997777777776,
+        0.017999997777777776
+      ],
+      "clipped_flag": false
+    },
+    {
+      "id": "clip_decode_signal_gt1",
+      "bt709_signal_rgb": [1.1, 0.4090077288641504, 0.4090077288641504],
+      "bt709_signal_rgb_used": [1.0, 0.4090077288641504, 0.4090077288641504],
+      "scene_linear_rgb": [1.0, 0.1799999999999999, 0.1799999999999999],
+      "clipped_flag": true
+    },
+    {
+      "id": "encode_white",
+      "stage": "encode",
+      "scene_linear_rgb": [1.0, 1.0, 1.0],
+      "bt709_signal_rgb": [1.0, 1.0, 1.0],
+      "clipped_flag": false,
+      "bt709_signal_round_trip": [1.0, 1.0, 1.0]
+    },
+    {
+      "id": "encode_grey18",
+      "stage": "encode",
+      "scene_linear_rgb": [0.18, 0.18, 0.18],
+      "bt709_signal_rgb": [
+        0.4090077288641504,
+        0.4090077288641504,
+        0.4090077288641504
+      ],
+      "clipped_flag": false,
+      "bt709_signal_round_trip": [
+        0.4090077288641504,
+        0.4090077288641504,
+        0.4090077288641504
+      ]
+    },
+    {
+      "id": "encode_breakpoint_power_l",
+      "stage": "encode",
+      "scene_linear_rgb": [0.018, 0.018, 0.018],
+      "bt709_signal_rgb": [
+        0.08124794403514046,
+        0.08124794403514046,
+        0.08124794403514046
+      ],
+      "clipped_flag": false
+    },
+    {
+      "id": "encode_breakpoint_left_linear",
+      "stage": "encode",
+      "scene_linear_rgb": [
+        0.017999989999999997,
+        0.017999989999999997,
+        0.017999989999999997
+      ],
+      "bt709_signal_rgb": [
+        0.08099995499999998,
+        0.08099995499999998,
+        0.08099995499999998
+      ],
+      "clipped_flag": false
+    },
+    {
+      "id": "encode_breakpoint_right_power",
+      "stage": "encode",
+      "scene_linear_rgb": [
+        0.01800001,
+        0.01800001,
+        0.01800001
+      ],
+      "bt709_signal_rgb": [
+        0.08124798909711958,
+        0.08124798909711958,
+        0.08124798909711958
+      ],
+      "clipped_flag": false
+    },
+    {
+      "id": "clip_encode_scene_gt1",
+      "stage": "encode",
+      "scene_linear_rgb": [1.2, 0.18, 0.18],
+      "scene_linear_rgb_used": [1.0, 0.18, 0.18],
+      "bt709_signal_rgb": [1.0, 0.4090077288641504, 0.4090077288641504],
+      "clipped_flag": true
+    },
+    {
+      "id": "chain_rec709_grey18",
+      "bt709_signal_rgb": [
+        0.4090077288641504,
+        0.4090077288641504,
+        0.4090077288641504
+      ],
+      "scene_linear_rgb": [
+        0.1799999999999999,
+        0.1799999999999999,
+        0.1799999999999999
+      ],
+      "clipped_flag": false,
+      "stage": "working_chain",
+      "primary_space": "BT.709-D65",
+      "working_rgb": [
+        0.17999999999999997,
+        0.18000000000000002,
+        0.18
+      ]
+    },
+    {
+      "id": "chain_rec709_mixed",
+      "bt709_signal_rgb": [
+        0.4336736212880552,
+        0.7055150899221212,
+        0.9491098963971183
+      ],
+      "scene_linear_rgb": [
+        0.19999999999999993,
+        0.5,
+        0.9000000000000002
+      ],
+      "clipped_flag": false,
+      "stage": "working_chain",
+      "primary_space": "BT.709-D65",
+      "working_rgb": [
+        0.32910405749455707,
+        0.48381573941905415,
+        0.8533206696365047
+      ]
+    },
+    {
+      "id": "chain_rec709_blue_primary",
+      "bt709_signal_rgb": [0.0, 0.0, 1.0],
+      "scene_linear_rgb": [0.0, 0.0, 1.0],
+      "clipped_flag": false,
+      "stage": "working_chain",
+      "primary_space": "BT.709-D65",
+      "working_rgb": [
+        0.04331306568741722,
+        0.01136231556630916,
+        0.8955952532476239
+      ]
+    }
+  ],
+  "invalid_bt709_vectors": [
+    {
+      "id": "negative_channel",
+      "rgb": [-0.01, 0.4, 0.4],
+      "expected_error": "invalid_bt709_signal"
+    }
+  ]
+}
