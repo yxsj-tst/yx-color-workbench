@@ -19,6 +19,6 @@
   - `python tools/run_s4p_crossproc_dxgi.py` → stand-in status=pass，marker_ok=true
   - `python -m unittest discover -s product/tests -q` → 176 tests OK
 - 独立review：`cursor-review.p7-ui-s7-obs-module-load.r35`；对象 tip `ec885d6`；结论 **reviewed** / **pass**（open_findings=0）；`docs/engineering/tasks/P7-UI-S7-independent-review.md`、`docs/engineering/evidence/P7-UI-S7-review.json`
-- QA记录/版本/结论：待办
+- QA记录/版本/结论：独立 QA `cursor-qa.p7-ui-s7-obs-module-load.q35`；对象 tip 含 review 文档；结论 **pass**（open_findings=0）；`docs/engineering/tasks/P7-UI-S7-qa.md`、`docs/engineering/evidence/P7-UI-S7-qa.json`
 - 合并/发布授权：未授权
 - 未验证项与交接：F01–F05；客户安装；OBS 33 未在本刀复跑（仅 30）。

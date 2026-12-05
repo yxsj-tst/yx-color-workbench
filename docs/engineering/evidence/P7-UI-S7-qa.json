@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-UI-S7",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-ui-s7-obs-module-load",
+  "context": "cursor-qa.p7-ui-s7-obs-module-load.q35",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-UI-S7-qa.md; obs producer exit 0 module_ready=true frame_count=1 qt_qpa_platform=windows; author summary restored"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-UI-S7-qa.md; consume pass bytes=230400 marker_ok=false; producer wired=false"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-UI-S7-qa.md; ui_live obs_producer+wired true isolation_pass false source=obs"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-UI-S7-qa.md; 176 unittest OK; crossproc marker_ok=true; no contracts/ in diff"
+    }
+  ]
+}
