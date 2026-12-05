@@ -13,7 +13,7 @@
   - AC-02：固定 JSON 含中性近零差 / soft 差异色 / 边界向量 + 非法 HLG 拒绝；可选并列 limited RGB 码差。
   - AC-03：portable validator；`product/tests` 绿；docs/README 诚实；stage-trace 登记；无 `contracts/`。
   - AC-04：verifier 末行 `stage_status=synthetic_cpu_method_b_hard_soft_delta_not_appearance_gate_not_obs_not_p2_gate`。
-- 分支/Issue/PR：`codex/p2-ref-method-b-hard-soft-delta-01` · PR pending
+- 分支/Issue/PR：`codex/p2-ref-method-b-hard-soft-delta-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/69 · tip 9ef9550
 - 实施上下文：`cursor-author.p2-ref-method-b-hard-soft-delta-01`
 - 作者测试：
   - `python -B tools/verify_method_b_hard_soft_delta.py` → 7/7，`invalid_hlg_rejections=1`，`max_abs_error=0`
