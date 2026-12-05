@@ -13,7 +13,7 @@
   - AC-02：固定 JSON 登记 8 个已有 stage（range-expand、bt709-oetf、slog2/3-normalize、alpha-policy、sdr-output-quant-limited、color-superwhite、scinetone-look）；20 probe 覆盖 reject / clip+flag / preserve / passthrough alpha；verifier 只调既有 API。
   - AC-03：`checks.json` portable validator；`product/tests` 绿；`docs/04`/`docs/05`/`docs/08`/README 诚实；无 `contracts/`；README **不**标 P2 Gate 通过。
   - AC-04：JSON `synthetic_cpu_out_of_range_registry_not_hardware_not_p2_gate`；verifier 末行 `stage_status=synthetic_cpu_out_of_range_registry_not_p2_gate_not_hardware`；stage-trace 登记 `out_of_range` 与 `out_of_range_registry` path。
-- 分支/Issue/PR：`codex/p2-ref-out-of-range-01` · （PR 待开）· tip （提交后填）
+- 分支/Issue/PR：`codex/p2-ref-out-of-range-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/61 · tip `a3d35ee`
 - 实施上下文：`cursor-author.p2-ref-out-of-range-01`
 - 作者测试：
   - `python -B tools/verify_out_of_range.py` → 20/20 probe（8 stage），`reject_probes=7`，`clip_expect_probes=8`，`max_abs_error=2.22e-15`
