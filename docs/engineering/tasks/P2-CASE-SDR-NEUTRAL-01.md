@@ -13,7 +13,7 @@
   - AC-02：已有非测试 portable `obs64` 则拒绝；OBS 30 portable 一次运行：`signal_confirmed`、中性 `rec709_sdr`、commit 接受且 pipe+scene 读回一致。
   - AC-03：摘要必填 `p2_gate=false`、`hlg_log_hardware=false`、`sdr_obs_case_evidence=true`、`isolation_pass=false`；合成源 `fixture_id=p2-case-sdr-neutral-01-v0` 固定入 summary。
   - AC-04：`tools/verify_p2_case_sdr_neutral_evidence.py` 对作者 summary 通过；portable CI + `product/tests` 绿；无 `contracts/` 改动；README/规划 Gate **不**标 P2 已关。
-- 分支/Issue/PR：`codex/p2-case-sdr-neutral-01` · （PR 开后填入）· tip 以 PR head 为准
+- 分支/Issue/PR：`codex/p2-case-sdr-neutral-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/49 · tip `99ca582`
 - 实施上下文：`cursor-author.p2-case-sdr-neutral-01`
 - 作者测试：
   - 设备摸底：`python tools/run_p2_case_sdr_neutral_obs30.py --run author --write-inventory` → `capture_absent=True`；`docs/engineering/evidence/P2-CASE-SDR-NEUTRAL-01-device-inventory.json`
