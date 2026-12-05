@@ -1,7 +1,7 @@
 {
   "schema": "yx-cwb.p7-isol-f01-authorized-probe.v1",
   "generated_by": "tools/export_p7_isol_f01_result.py",
-  "release_sha": "3ae477ac67c76ef68d5dd0074d553f609f586190",
+  "release_sha": "b618c25355efa4b8d716a20605cf2594b8d9e9fd",
   "run_summary": {
     "schema": "yx-cwb.p7-isol-f01-run.v0",
     "run_id": "f01a5",
@@ -150,7 +150,7 @@
         "reason": "ok",
         "portable_ci_ok": true,
         "windows_ci_ok": true,
-        "release_sha": "3ae477ac67c76ef68d5dd0074d553f609f586190"
+        "release_sha": "b618c25355efa4b8d716a20605cf2594b8d9e9fd"
       },
       "E02": {
         "result": "pass",
