@@ -23,5 +23,5 @@
   - 证据：`docs/engineering/evidence/P2-REF-SCINETONE-INPUT-CHAIN-01-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU look 终点链；无工作域；无硬件；P2 Gate / isolation / F05 未动
 - 独立review：pass · tip `70e2839` · `cursor-review.p2-ref-scinetone-input-chain-01.r72` · `docs/engineering/tasks/P2-REF-SCINETONE-INPUT-CHAIN-01-independent-review.md` · `docs/engineering/evidence/P2-REF-SCINETONE-INPUT-CHAIN-01-review.json` · open findings=0
-- QA记录/版本/结论：pending
+- QA记录/版本/结论：独立 QA `cursor-qa.p2-ref-scinetone-input-chain-01.q72`；tip `49bd2ea`；`P2-REF-SCINETONE-INPUT-CHAIN-01-qa.md`；evidence `P2-REF-SCINETONE-INPUT-CHAIN-01-qa.json`；decision=pass，`open_findings=0`；审查 `P2-REF-SCINETONE-INPUT-CHAIN-01-review.json` 未改。
 - 合并/发布授权：pending
