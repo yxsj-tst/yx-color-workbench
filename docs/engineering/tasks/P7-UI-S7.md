@@ -1,6 +1,6 @@
 # P7-UI-S7 OBS 模块实际加载 + UI live 消费
 
-状态：ready_for_review
+状态：merged
 
 - 用户/问题与可观察目标：修 portable OBS 在 Cursor/agent 环境下无法启动（Qt platform）的问题，使 S4P 模块进入 `module_ready` 并发布 CWBP+DXGI；C 区可消费 OBS 映射像素。诚实升级 `shared_texture_obs_producer` / `shared_texture_wired`；`isolation_pass` 仍 false。
 - 范围与非目标：
@@ -12,13 +12,9 @@
 - AC-02：consumer 打开 OBS 共享纹理，bytes>0；摘要诚实记录。
 - AC-03：UI/bridge 可消费 live mapping；`shared_texture_obs_producer=true` 仅在 live 路径；`shared_texture_wired` 仅当 obs_producer∧pixels；`isolation_pass=false`。
 - AC-04：无 `contracts/`；产品单测绿；crossproc stand-in 回归仍 pass。
-- 分支/Issue/PR：`codex/p7-ui-s7-obs-module-load`
-- 作者测试与原始输出：
-  - `python tools/run_s4p_obs_producer.py 30` → status=pass，module_ready=true，frame_count=1，consume.status=pass，bytes=230400，marker_ok=false，obs_producer=true；证据 `docs/engineering/evidence/P7-UI-S7-obs-producer-summary.json`
-  - `python tools/run_s4p_obs_ui_live.py 30` → status=pass，shared_texture_wired=true，shared_texture_obs_producer=true，isolation_pass=false；证据 `docs/engineering/evidence/P7-UI-S7-obs-ui-live-summary.json`
-  - `python tools/run_s4p_crossproc_dxgi.py` → stand-in status=pass，marker_ok=true
-  - `python -m unittest discover -s product/tests -q` → 176 tests OK
-- 独立review：`cursor-review.p7-ui-s7-obs-module-load.r35`；对象 tip `ec885d6`；结论 **reviewed** / **pass**（open_findings=0）；`docs/engineering/tasks/P7-UI-S7-independent-review.md`、`docs/engineering/evidence/P7-UI-S7-review.json`
-- QA记录/版本/结论：独立 QA `cursor-qa.p7-ui-s7-obs-module-load.q35`；对象 tip 含 review 文档；结论 **pass**（open_findings=0）；`docs/engineering/tasks/P7-UI-S7-qa.md`、`docs/engineering/evidence/P7-UI-S7-qa.json`
-- 合并/发布授权：未授权
-- 未验证项与交接：F01–F05；客户安装；OBS 33 未在本刀复跑（仅 30）。
+- 分支/Issue/PR：`codex/p7-ui-s7-obs-module-load` · https://github.com/yxsj-tst/yx-color-workbench/pull/35
+- 作者测试与原始输出：见 `P7-UI-S7-verification.txt`（OBS producer/UI-live pass；产品 **176** OK；stand-in crossproc pass）
+- 独立review：reviewed（P7-UI-S7-independent-review.md；evidence P7-UI-S7-review.json；cursor-review.p7-ui-s7-obs-module-load.r35；open_findings=0）。
+- QA记录/版本/结论：QA pass（P7-UI-S7-qa.md；evidence P7-UI-S7-qa.json；cursor-qa.p7-ui-s7-obs-module-load.q35；open_findings=0）。
+- 合并/发布授权：已合并 PR #35 → `main`（`6dc113e`，2026-12-05）；本机 OBS→UI live `shared_texture_obs_producer`/`shared_texture_wired` pass；**不构成** `isolation_pass` / F01–F05 / 客户安装
+- 未验证项与交接：F01–F05 仍 not_run；`isolation_pass` 仍 false；OBS 33 未在本刀复跑；客户安装另授权。
