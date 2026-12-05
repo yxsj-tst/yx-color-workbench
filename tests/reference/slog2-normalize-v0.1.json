@@ -1,0 +1,270 @@
+{
+  "schema": "yx-color-workbench.slog2-normalize.v0.1",
+  "status": "synthetic_cpu_reference_not_camera_hdmi_obs",
+  "policy": "slog2-normalize/v0.1",
+  "transfer": {
+    "source": "Sony S-Log2 Technical Paper V1.0 (published IRE-base conversion; Reflection = IRE_scene * 0.9)",
+    "input": "normalized_full_range_slog2_code_per_channel",
+    "input_domain": [
+      0.0,
+      1.0
+    ],
+    "code_to_ire": "(code*1023 - 64) / 876 (published CV/IRE mapping, Black=64, WV=876)",
+    "not_legal_range_ycbcr": true,
+    "output": "scene_linear_reflection_per_channel_in_encoding_gamut",
+    "out_of_range_code": "clip_each_channel_to_1.0_before_decode_with_clipped_flag (project policy)",
+    "linear_superrange": "not_clamped_at_decode_stage",
+    "slog3": "separate_policy_slog3-normalize_v0.1"
+  },
+  "tolerance_max_abs": 1e-11,
+  "published_anchor_checks": [
+    {
+      "id": "anchor_knee_reflectance_zero",
+      "slog2_code": 0.08825129151344577,
+      "expected_reflection": 0.0
+    },
+    {
+      "id": "anchor_18pct_encode",
+      "slog2_code": 0.33953252463377426,
+      "expected_reflection": 0.18
+    },
+    {
+      "id": "anchor_grey18_sony_table_cv347",
+      "slog2_code": 0.3391984359726295,
+      "expected_reflection": 0.1795275549071088
+    },
+    {
+      "id": "anchor_white90_sony_table_cv582",
+      "slog2_code": 0.5689149560117303,
+      "expected_reflection": 0.899791512454114
+    }
+  ],
+  "vectors": [
+    {
+      "id": "published_black_cv90",
+      "slog2_rgb": [
+        0.08797653958944282,
+        0.08797653958944282,
+        0.08797653958944282
+      ],
+      "scene_linear_rgb": [
+        -8.160132142887993e-05,
+        -8.160132142887993e-05,
+        -8.160132142887993e-05
+      ],
+      "clipped_flag": false,
+      "slog2_rgb_round_trip": [
+        0.08797653958944282,
+        0.08797653958944282,
+        0.08797653958944282
+      ]
+    },
+    {
+      "id": "published_grey18_cv347",
+      "slog2_rgb": [
+        0.3391984359726295,
+        0.3391984359726295,
+        0.3391984359726295
+      ],
+      "scene_linear_rgb": [
+        0.1795275549071088,
+        0.1795275549071088,
+        0.1795275549071088
+      ],
+      "clipped_flag": false,
+      "slog2_rgb_round_trip": [
+        0.3391984359726295,
+        0.3391984359726295,
+        0.3391984359726295
+      ]
+    },
+    {
+      "id": "published_table_white_cv582",
+      "slog2_rgb": [
+        0.5689149560117303,
+        0.5689149560117303,
+        0.5689149560117303
+      ],
+      "scene_linear_rgb": [
+        0.899791512454114,
+        0.899791512454114,
+        0.899791512454114
+      ],
+      "clipped_flag": false,
+      "slog2_rgb_round_trip": [
+        0.5689149560117303,
+        0.5689149560117303,
+        0.5689149560117303
+      ]
+    },
+    {
+      "id": "knee_linear_segment",
+      "slog2_rgb": [
+        0.08825129151344577,
+        0.08825129151344577,
+        0.08825129151344577
+      ],
+      "scene_linear_rgb": [
+        -2.6470761066969947e-18,
+        -2.6470761066969947e-18,
+        -2.6470761066969947e-18
+      ],
+      "clipped_flag": false,
+      "slog2_rgb_round_trip": [
+        0.08825129151344577,
+        0.08825129151344577,
+        0.08825129151344577
+      ]
+    },
+    {
+      "id": "linear_toe",
+      "slog2_rgb": [
+        0.10426254335837692,
+        0.10426254335837692,
+        0.10426254335837692
+      ],
+      "scene_linear_rgb": [
+        0.005,
+        0.005,
+        0.005
+      ],
+      "clipped_flag": false,
+      "slog2_rgb_round_trip": [
+        0.10426254335837692,
+        0.10426254335837692,
+        0.10426254335837692
+      ]
+    },
+    {
+      "id": "superrange_reflection_200pct",
+      "slog2_rgb": [
+        0.692917017795187,
+        0.692917017795187,
+        0.692917017795187
+      ],
+      "scene_linear_rgb": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "clipped_flag": false,
+      "slog2_rgb_round_trip": [
+        0.692917017795187,
+        0.692917017795187,
+        0.692917017795187
+      ]
+    },
+    {
+      "id": "clip_superwhite_code",
+      "slog2_rgb": [
+        1.05,
+        0.5,
+        0.41
+      ],
+      "scene_linear_rgb": [
+        13.758274097347453,
+        0.5696886363914268,
+        0.30516583963152344
+      ],
+      "clipped_flag": true,
+      "slog2_rgb_used": [
+        1.0,
+        0.5,
+        0.41
+      ]
+    },
+    {
+      "id": "colored_in_gamut",
+      "slog2_rgb": [
+        0.35307465833331964,
+        0.4807300124524243,
+        0.5689503568370721
+      ],
+      "scene_linear_rgb": [
+        0.2,
+        0.5,
+        0.9
+      ],
+      "clipped_flag": false,
+      "slog2_rgb_round_trip": [
+        0.35307465833331964,
+        0.4807300124524243,
+        0.5689503568370721
+      ]
+    },
+    {
+      "id": "chain_sgamut3_neutral18",
+      "slog2_rgb": [
+        0.33953252463377426,
+        0.33953252463377426,
+        0.33953252463377426
+      ],
+      "scene_linear_rgb": [
+        0.18,
+        0.18,
+        0.18
+      ],
+      "clipped_flag": false,
+      "stage": "working_chain",
+      "primary_space": "S-Gamut3-D65",
+      "working_rgb": [
+        0.17999999999999983,
+        0.17999999999999997,
+        0.17999999999999988
+      ]
+    },
+    {
+      "id": "chain_sgamut3_mixed",
+      "slog2_rgb": [
+        0.35307465833331964,
+        0.4807300124524243,
+        0.5689503568370721
+      ],
+      "scene_linear_rgb": [
+        0.2,
+        0.5,
+        0.9
+      ],
+      "clipped_flag": false,
+      "stage": "working_chain",
+      "primary_space": "S-Gamut3-D65",
+      "working_rgb": [
+        0.14073296155250523,
+        0.44888905698108655,
+        0.9165868271941118
+      ]
+    },
+    {
+      "id": "chain_sgamut3cine_mixed",
+      "slog2_rgb": [
+        0.35307465833331964,
+        0.4807300124524243,
+        0.5689503568370721
+      ],
+      "scene_linear_rgb": [
+        0.2,
+        0.5,
+        0.9
+      ],
+      "clipped_flag": false,
+      "stage": "working_chain",
+      "primary_space": "S-Gamut3.Cine-D65",
+      "working_rgb": [
+        0.180154367796528,
+        0.43084533679012804,
+        0.9439967419583711
+      ]
+    }
+  ],
+  "invalid_slog2_vectors": [
+    {
+      "id": "negative_channel",
+      "slog2_rgb": [
+        -0.01,
+        0.4,
+        0.4
+      ],
+      "expected_error": "invalid_slog2_signal"
+    }
+  ]
+}

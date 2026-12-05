@@ -13,7 +13,7 @@
     "output": "scene_linear_reflection_per_channel_in_encoding_gamut",
     "out_of_range_code": "clip_each_channel_to_1.0_before_decode_with_clipped_flag (project policy)",
     "linear_superrange": "not_clamped_at_decode_stage",
-    "slog2": "not_in_scope_v0.1"
+    "slog2": "separate_policy_slog2-normalize_v0.1"
   },
   "tolerance_max_abs": 1e-11,
   "published_anchor_checks": [

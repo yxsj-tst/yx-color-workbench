@@ -1,0 +1,8 @@
+﻿slog2_normalize_vectors: count=11, passed=11, failed=0
+working_domain_chained=3
+encode_round_trip_vectors=7
+invalid_slog2_rejections=1
+published_anchor_checks=4
+max_abs_error=2.2204460492503131e-15
+stage_status=synthetic_cpu_reference_sony_published_curve_not_camera_hdmi_not_p2_gate
+policy=slog2-normalize/v0.1

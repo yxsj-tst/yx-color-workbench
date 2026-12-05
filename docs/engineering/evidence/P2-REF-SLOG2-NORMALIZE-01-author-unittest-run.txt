@@ -1,0 +1,10 @@
+﻿python : ----------------------------------------------------------------------
+At line:1 char:374
++ ... y-run.txt"; python -B -m unittest discover -s product/tests -p test_* ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (---------------...---------------:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Ran 207 tests in 1.130s
+
+OK
