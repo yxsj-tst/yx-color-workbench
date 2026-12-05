@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-SLOG2-INPUT-CHAIN-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-slog2-input-chain-01",
+  "context": "cursor-review.p2-ref-slog2-input-chain-01.r65",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG2-INPUT-CHAIN-01-independent-review.md; slog2_input_chain.py POLICY_ID slog2-input-chain/v0.1 run_slog2_input_chain_v01 normalize_slog2_v01 load_to_working_matrix apply_primary_matrix default S-Gamut3-D65 optional S-Gamut3.Cine-D65 test_slog2_input_chain"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG2-INPUT-CHAIN-01-independent-review.md; slog2-input-chain-v0.1.json 6 vectors published black grey18 white clip colored sg3cine grey18 plus invalid_vectors negative_channel; reviewer verify_slog2_input_chain.py 6/6 invalid_chain_input_rejections=1 max_abs_error=0 P2-REF-SLOG2-INPUT-CHAIN-01-independent-review-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG2-INPUT-CHAIN-01-independent-review.md; checks.json verify_slog2_input_chain.py portable; author four author-*-run.txt UTF-8 no FF FE; reviewer unittest 293 OK P2-REF-SLOG2-INPUT-CHAIN-01-independent-review-unittest-run.txt; reviewer portable CI pass ci_suite=portable passed P2-REF-SLOG2-INPUT-CHAIN-01-independent-review-portable-ci-run.txt; README docs/04 docs/05 honest not P2 gate not isolation_pass not hardware not F05; no contracts diff origin/main..b12b204; stage-trace 20 stages 17 edges 14 paths slog2_input_chain slog2_input_chain_executable P2-REF-SLOG2-INPUT-CHAIN-01-independent-review-stage-trace-verify-run.txt"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG2-INPUT-CHAIN-01-independent-review.md; JSON synthetic_cpu_slog2_input_chain_not_camera_hdmi_not_p2_gate honesty flags; verifier stage_status synthetic_cpu_slog2_input_chain_not_camera_hdmi_not_p2_gate"
+    }
+  ]
+}
