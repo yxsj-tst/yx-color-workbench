@@ -1,4 +1,4 @@
-"""Qt 调色控件：一级校正、CDL、输入解释、输出限幅、LUT。值归 bridge/S2。"""
+"""Qt 调色控件：色轮、一级校正、CDL、输入解释、输出限幅、LUT。值归 bridge/S2。"""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .color_wheel import WheelPanel
+
 
 def _spin(minimum: float, maximum: float, step: float, decimals: int = 3) -> QDoubleSpinBox:
     box = QDoubleSpinBox()
@@ -30,8 +32,7 @@ def _rgb_row(boxes: list[QDoubleSpinBox]) -> QWidget:
     layout.setContentsMargins(0, 0, 0, 0)
     layout.setSpacing(6)
     for label, box in zip(("R", "G", "B"), boxes):
-        tag = QLabel(label)
-        layout.addWidget(tag)
+        layout.addWidget(QLabel(label))
         layout.addWidget(box, 1)
     return row
 
@@ -44,7 +45,7 @@ def _page(form: QFormLayout) -> QWidget:
 
 
 class GradeControlsPanel(QWidget):
-    """一级校正 + CDL + 输入 + 输出 + LUT。只发编辑信号，不做 S2 数学。"""
+    """色轮 + 一级 + CDL + 输入 + 输出 + LUT。只发编辑信号，不做 S2 数学。"""
 
     primary_changed = Signal(str, float)
     cdl_saturation_changed = Signal(float)
@@ -52,6 +53,7 @@ class GradeControlsPanel(QWidget):
     lut_changed = Signal(bool, float)
     input_changed = Signal(str, float)
     output_changed = Signal(str, float)
+    wheel_changed = Signal(str, object)
     reset_requested = Signal()
     commit_requested = Signal()
 
@@ -70,8 +72,11 @@ class GradeControlsPanel(QWidget):
         layout.addWidget(self.status)
         layout.addWidget(self.hash_label)
 
+        self.wheels = WheelPanel()
+        self.wheels.wheels_changed.connect(self._emit_wheel)
         self.tabs = QTabWidget()
         self.tabs.setObjectName("gradeTabs")
+        self.tabs.addTab(self.wheels, "色轮")
         layout.addWidget(self.tabs, 1)
 
         # 一级校正
@@ -190,17 +195,13 @@ class GradeControlsPanel(QWidget):
             ("gamma", self.in_gamma),
             ("gain", self.in_gain),
         ):
-            box.valueChanged.connect(
-                lambda value, k=key: self._emit_input(k, value)
-            )
+            box.valueChanged.connect(lambda value, k=key: self._emit_input(k, value))
         for key, box in (
             ("black", self.out_black),
             ("white", self.out_white),
             ("softclip", self.out_softclip),
         ):
-            box.valueChanged.connect(
-                lambda value, k=key: self._emit_output(k, value)
-            )
+            box.valueChanged.connect(lambda value, k=key: self._emit_output(k, value))
         self.lut_enabled.toggled.connect(self._emit_lut)
         self.lut_intensity.valueChanged.connect(self._emit_lut_intensity)
         self.reset_btn.clicked.connect(self.reset_requested.emit)
@@ -220,6 +221,11 @@ class GradeControlsPanel(QWidget):
         if self._syncing:
             return
         self.cdl_vector_changed.emit(key, int(channel), float(value))
+
+    def _emit_wheel(self, key: str, values) -> None:
+        if self._syncing:
+            return
+        self.wheel_changed.emit(str(key), tuple(float(v) for v in values))
 
     def _emit_input(self, key: str, value: float) -> None:
         if self._syncing:
@@ -250,6 +256,8 @@ class GradeControlsPanel(QWidget):
             self.wb.setValue(float(primary["wb_temp_offset"]))
             self.contrast.setValue(float(primary["contrast"]))
             self.saturation.setValue(float(primary["saturation"]))
+            for key in ("offset", "power", "slope"):
+                self.wheels.set_value(key, state["cdl"][key])
             for channel in range(3):
                 self.cdl_slope[channel].setValue(float(state["cdl"]["slope"][channel]))
                 self.cdl_offset[channel].setValue(float(state["cdl"]["offset"][channel]))
@@ -265,6 +273,7 @@ class GradeControlsPanel(QWidget):
             self.lut_enabled.setChecked(bool(state["lut"]["enabled"]))
             self.lut_intensity.setValue(float(state["lut"]["intensity"]))
             widgets = [
+                self.wheels,
                 self.exposure,
                 self.wb,
                 self.contrast,
@@ -302,3 +311,7 @@ class GradeControlsPanel(QWidget):
             self.setVisible(editable)
         finally:
             self._syncing = False
+
+
+def grade_commit_hash(grade_vm: dict) -> str:
+    return str(grade_vm["content_hash"])

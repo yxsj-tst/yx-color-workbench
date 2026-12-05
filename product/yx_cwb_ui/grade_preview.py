@@ -1,4 +1,4 @@
-"""本地静帧调色预览控件。只读 grade_state，不连接 OBS/相机。"""
+"""本地静帧调色预览控件：原图/调色、分屏对比、直方图/波形/矢量示波器。"""
 
 from __future__ import annotations
 
@@ -8,16 +8,25 @@ from pathlib import Path
 from PySide6.QtCore import QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
-from .grade_render import luma_histogram, preview_scale, qimage_to_array, render_qimage
+from .grade_render import (
+    array_to_qimage,
+    luma_histogram,
+    preview_scale,
+    qimage_to_array,
+    render_qimage,
+)
+from .scopes import vectorscope_image, waveform_image
 
 
 class HistogramView(QWidget):
@@ -26,8 +35,6 @@ class HistogramView(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("gradeHistogram")
-        self.setMinimumHeight(56)
-        self.setMaximumHeight(72)
         self._values = None
 
     def values(self):
@@ -76,20 +83,53 @@ class GradeImagePreview(QWidget):
         self._state: dict | None = None
         self._mode = "raw"
         self._shown: QImage | None = None
+        self._shown_array = None
         self._last_render_ms = 0.0
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+
         image_column = QVBoxLayout()
         image_column.setSpacing(6)
         self.image_label = QLabel("加载一张图片开始调色\n（不连接 OBS / 相机）")
         self.image_label.setObjectName("gradePreviewImage")
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.image_label.setMinimumSize(480, 300)
+        self.image_label.setMinimumSize(480, 290)
         self.image_label.setScaledContents(False)
-        self.histogram = HistogramView()
         image_column.addWidget(self.image_label, 1)
-        image_column.addWidget(self.histogram)
+
+        scope_row = QHBoxLayout()
+        scope_row.addWidget(QLabel("示波器"))
+        self.scope_mode = QComboBox()
+        self.scope_mode.setObjectName("scopeMode")
+        self.scope_mode.addItem("直方图", "histogram")
+        self.scope_mode.addItem("波形", "waveform")
+        self.scope_mode.addItem("矢量", "vectorscope")
+        self.scope_mode.currentIndexChanged.connect(self._update_scope)
+        self.split_compare = QCheckBox("分屏对比")
+        self.split_compare.setObjectName("chkSplitCompare")
+        self.split_compare.setToolTip("左半边原图、右半边调色")
+        self.split_compare.toggled.connect(self._on_split_toggled)
+        scope_row.addWidget(self.scope_mode)
+        scope_row.addWidget(self.split_compare)
+        scope_row.addStretch(1)
+        image_column.addLayout(scope_row)
+
+        self.scope_stack = QStackedWidget()
+        self.scope_stack.setObjectName("scopeStack")
+        self.scope_stack.setMinimumHeight(84)
+        self.scope_stack.setMaximumHeight(110)
+        self.histogram = HistogramView()
+        self.waveform_view = QLabel("波形")
+        self.waveform_view.setObjectName("waveformView")
+        self.waveform_view.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.vector_view = QLabel("矢量")
+        self.vector_view.setObjectName("vectorscopeView")
+        self.vector_view.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.scope_stack.addWidget(self.histogram)
+        self.scope_stack.addWidget(self.waveform_view)
+        self.scope_stack.addWidget(self.vector_view)
+        image_column.addWidget(self.scope_stack)
         layout.addLayout(image_column, 3)
 
         controls = QVBoxLayout()
@@ -152,6 +192,7 @@ class GradeImagePreview(QWidget):
     def clear(self) -> None:
         self._source = None
         self._shown = None
+        self._shown_array = None
         self.histogram.reset()
         self.image_label.setPixmap(QPixmap())
         self.image_label.setText("加载一张图片开始调色\n（不连接 OBS / 相机）")
@@ -179,6 +220,9 @@ class GradeImagePreview(QWidget):
         if mode in ("raw", "graded"):
             self.set_mode(str(mode))
 
+    def _on_split_toggled(self, _checked: bool) -> None:
+        self._schedule()
+
     def _schedule(self) -> None:
         if self._source is not None:
             self._timer.start()
@@ -188,21 +232,58 @@ class GradeImagePreview(QWidget):
             return
         started = time.perf_counter()
         preview = preview_scale(self._source, self.MAX_PREVIEW_EDGE)
+        split = bool(self.split_compare.isChecked()) and self._mode == "graded"
         if self._mode == "graded" and self._state is not None:
-            shown = render_qimage(preview, self._state, "graded")
+            graded = render_qimage(preview, self._state, "graded")
+            if split:
+                raw_array = qimage_to_array(preview)
+                graded_array = qimage_to_array(graded)
+                midpoint = graded_array.shape[1] // 2
+                graded_array[:, :midpoint] = raw_array[:, :midpoint]
+                shown = array_to_qimage(graded_array)
+            else:
+                shown = graded
         else:
             shown = preview
         self._shown = shown
+        self._shown_array = qimage_to_array(shown)
         self._last_render_ms = (time.perf_counter() - started) * 1000.0
-        self.histogram.set_values(luma_histogram(qimage_to_array(shown)))
+        self._update_scope()
         self._update_pixmap()
         source = self._source
         mode_text = "调色" if self._mode == "graded" else "原图"
+        split_text = " · 分屏" if split else ""
         self._set_status(
             f"源图 {source.width()}×{source.height()} · 预览 "
-            f"{shown.width()}×{shown.height()} · {mode_text} · "
+            f"{shown.width()}×{shown.height()} · {mode_text}{split_text} · "
             f"{self._last_render_ms:.1f} ms"
         )
+
+    def _update_scope(self, _index: int | None = None) -> None:
+        mode = self.scope_mode.currentData()
+        self.scope_stack.setCurrentIndex({"histogram": 0, "waveform": 1, "vectorscope": 2}[mode])
+        if self._shown_array is None:
+            return
+        if mode == "histogram":
+            self.histogram.set_values(luma_histogram(self._shown_array))
+        elif mode == "waveform":
+            image = waveform_image(self._shown_array)
+            self.waveform_view.setPixmap(
+                QPixmap.fromImage(image).scaled(
+                    self.scope_stack.size(),
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            )
+        else:
+            image = vectorscope_image(self._shown_array)
+            self.vector_view.setPixmap(
+                QPixmap.fromImage(image).scaled(
+                    self.scope_stack.size(),
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            )
 
     def _update_pixmap(self) -> None:
         if self._shown is None:
@@ -259,4 +340,4 @@ class GradeImagePreview(QWidget):
         self.status_changed.emit(text)
 
 
-__all__ = ["GradeImagePreview"]
+__all__ = ["GradeImagePreview", "HistogramView"]

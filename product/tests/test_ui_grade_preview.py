@@ -24,6 +24,7 @@ from yx_cwb_ui.bridge import WorkbenchUiBridge  # noqa: E402
 from yx_cwb_ui.grade_preview import GradeImagePreview  # noqa: E402
 from yx_cwb_ui.grade_render import (  # noqa: E402
     array_to_qimage,
+    preview_scale,
     qimage_to_array,
     render_qimage,
 )
@@ -161,10 +162,10 @@ class GradePreviewWindowTests(unittest.TestCase):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)
         window.refresh()
-        self.assertEqual(window.grade_panel.tabs.count(), 5)
+        self.assertEqual(window.grade_panel.tabs.count(), 6)
         self.assertEqual(
-            [window.grade_panel.tabs.tabText(i) for i in range(5)],
-            ["一级", "CDL", "输入", "输出", "LUT"],
+            [window.grade_panel.tabs.tabText(i) for i in range(6)],
+            ["色轮", "一级", "CDL", "输入", "输出", "LUT"],
         )
         window.grade_panel.cdl_slope[0].setValue(1.2)
         self.assertAlmostEqual(
@@ -183,6 +184,54 @@ class GradePreviewWindowTests(unittest.TestCase):
             float(window.bridge.grade_snapshot()["state"]["output"]["softclip"]),
             0.1,
             places=3,
+        )
+
+    def test_color_wheel_edits_cdl(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        window.grade_panel.wheels.lumas["offset"].setValue(40)
+        offset = window.bridge.grade_snapshot()["state"]["cdl"]["offset"]
+        self.assertTrue(any(abs(float(value)) > 0.01 for value in offset))
+        window.refresh()
+        panel_values = window.grade_panel.wheels.values_for("offset")
+        self.assertEqual(len(panel_values), 3)
+
+    def test_scopes_and_split_compare(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "source.png"
+            _gradient_image(320, 200).save(str(path))
+            window.grade_preview.load_image(path)
+        state = window.bridge.grade_snapshot()["state"]
+        state["primary"]["exposure_ev"] = 0.5
+        window.grade_preview.set_grade_state(state)
+        window.grade_preview.set_mode("graded")
+        window.grade_preview.render_now()
+        self.assertEqual(len(window.grade_preview.histogram.values()), 128)
+
+        window.grade_preview.scope_mode.setCurrentIndex(
+            window.grade_preview.scope_mode.findData("waveform")
+        )
+        self.assertIsNotNone(window.grade_preview.waveform_view.pixmap())
+        window.grade_preview.scope_mode.setCurrentIndex(
+            window.grade_preview.scope_mode.findData("vectorscope")
+        )
+        self.assertIsNotNone(window.grade_preview.vector_view.pixmap())
+
+        window.grade_preview.split_compare.setChecked(True)
+        window.grade_preview.render_now()
+        shown = qimage_to_array(window.grade_preview.shown_image())
+        raw = qimage_to_array(preview_scale(window.grade_preview.source, 720))
+        midpoint = shown.shape[1] // 2
+        self.assertLessEqual(
+            float(np.abs(shown[:, :midpoint] - raw[:, :midpoint]).max()),
+            1.0 / 255.0 + 1e-9,
+        )
+        self.assertGreater(
+            float(np.abs(shown[:, midpoint:] - raw[:, midpoint:]).mean()), 0.01
         )
 
 

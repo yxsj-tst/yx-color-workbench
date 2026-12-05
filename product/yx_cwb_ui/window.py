@@ -126,6 +126,7 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.primary_changed.connect(self._on_primary)
         self.grade_panel.cdl_saturation_changed.connect(self._on_cdl_sat)
         self.grade_panel.cdl_vector_changed.connect(self._on_cdl_vector)
+        self.grade_panel.wheel_changed.connect(self._on_wheel)
         self.grade_panel.input_changed.connect(self._on_input)
         self.grade_panel.output_changed.connect(self._on_output)
         self.grade_panel.lut_changed.connect(self._on_lut)
@@ -457,6 +458,14 @@ class WorkbenchMainWindow(QMainWindow):
     def _on_cdl_vector(self, key: str, channel: int, value: float) -> None:
         try:
             self._bridge.update_cdl_vector(str(key), int(channel), float(value))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_wheel(self, key: str, values) -> None:
+        try:
+            for channel, value in enumerate(values):
+                self._bridge.update_cdl_vector(str(key), int(channel), float(value))
         except Exception:
             pass
         self.refresh()
