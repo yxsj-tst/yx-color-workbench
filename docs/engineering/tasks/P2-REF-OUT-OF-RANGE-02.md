@@ -22,6 +22,6 @@
   - `python -B tools/verify_stage_trace.py` → 25 stages，17 edges，19 paths
   - 证据：`docs/engineering/evidence/P2-REF-OUT-OF-RANGE-02-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU registry + probe only；无硬件；P2 Gate / isolation / F05 未动；仍非全 stage 穷尽
-- 独立review：pending
+- 独立review：pass（`cursor-review.p2-ref-out-of-range-02.r71` · tip `4e8793b` · `docs/engineering/tasks/P2-REF-OUT-OF-RANGE-02-independent-review.md` · `docs/engineering/evidence/P2-REF-OUT-OF-RANGE-02-review.json`）
 - QA记录/版本/结论：pending
 - 合并/发布授权：pending

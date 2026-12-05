@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-OUT-OF-RANGE-02",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-out-of-range-02",
+  "context": "cursor-review.p2-ref-out-of-range-02.r71",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-OUT-OF-RANGE-02-independent-review.md; out_of_range.py reject_invalid_mode in VALID_BEHAVIORS; out-of-range-v0.1.json delivery_premultiply and display_over stage blocks; verify_out_of_range.py delivery_prepare_* calls prepare_delivery_rgba_v01 display_over_* calls composite_over_v01 only; test_out_of_range.py delivery_premultiply display_over stage ids and probe replay"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-OUT-OF-RANGE-02-independent-review.md; 9 new probes delivery 4 display 5; total 10 stages 29 probes; reviewer verify_out_of_range.py stages=10 count=29 reject_probes=13 clip_expect_probes=8 P2-REF-OUT-OF-RANGE-02-independent-review-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-OUT-OF-RANGE-02-independent-review.md; checks.json already lists verify_out_of_range.py portable; author author-*-run.txt UTF-8 no FF FE BOM; reviewer portable CI pass P2-REF-OUT-OF-RANGE-02-independent-review-portable-ci-run.txt; unittest 313 OK P2-REF-OUT-OF-RANGE-02-independent-review-unittest-run.txt; README docs/04 docs/05 honest; no contracts diff origin/main..4e8793b"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-OUT-OF-RANGE-02-independent-review.md; JSON status and honesty p2_gate hardware_chain isolation_pass invents_color_math false; verifier last line stage_status=synthetic_cpu_out_of_range_registry_not_p2_gate_not_hardware; reviewer verify_stage_trace.py 25 stages 17 edges 19 paths P2-REF-OUT-OF-RANGE-02-independent-review-stage-trace-verify-run.txt"
+    }
+  ]
+}
