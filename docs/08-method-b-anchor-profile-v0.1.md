@@ -83,6 +83,16 @@ python -B tools/verify_sdr_output_quant_limited.py
 
 该阶段只证明码值打包自洽；**不**关闭 P2 Gate、**不**代表 OBS/采集卡 limited 链路已测、**不**含抖动或 Y′CbCr。
 
+### 可执行 CPU 链：HLG → anchor → limited RGB（v0.1）
+
+并列编排策略 `method-b-sdr-chain/v0.1`（`tools/method_b_sdr_chain.py`、`tests/reference/method-b-sdr-chain-v0.1.json`）将 **本 profile 的 `pipeline`（只读）** 与 `sdr-output-quant-limited/v0.1` 串为一条可复现合成 CPU 链；固定向量覆盖 anchor 6 锚点与 quant 码值；非法负 HLG 在 pipeline 入口拒绝（`invalid_hlg_signal`）。可选从同一 `sdr_signal` **并列**打包 Y′CbCr，**不**在 RGB quant 之后串链。
+
+```powershell
+python -B tools/verify_method_b_sdr_chain.py
+```
+
+该链只证明 CPU double-reference 串联自洽；**不**关闭 P2 Gate、**不**代表 OBS 编码或平台 delivery。
+
 ### 后续独立阶段：BT.709 limited 8-bit Y′CbCr（v0.1）
 
 在 **同一** `sdr_signal`（full-range normalized inverse-BT.1886 R′G′B′）之后，项目另建并列 **合成 CPU reference** `sdr-output-ycbcr-limited/v0.1`，按 BT.709 数字 Y′CbCr 惯例把信号打成 studio/legal **8-bit Y′CbCr 码值**（不是 OBS 编码器、不是平台交付证明）：

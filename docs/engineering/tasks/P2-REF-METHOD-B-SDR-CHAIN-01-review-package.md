@@ -1,0 +1,22 @@
+# P2-REF-METHOD-B-SDR-CHAIN-01 独立审查包（作者交付）
+
+- 任务：`P2-REF-METHOD-B-SDR-CHAIN-01`
+- 实施上下文：`cursor-author.p2-ref-method-b-sdr-chain-01`
+- 分支：`codex/p2-ref-method-b-sdr-chain-01`
+- Policy：`method-b-sdr-chain/v0.1`
+- 诚实边界：**不**关闭 P2 Gate；**不**声称 `isolation_pass`、硬件链、OBS 编码或平台 delivery；**不**触 F05/客户安装。
+- AC 摘要：
+  - 编排 `run_method_b_sdr_chain_v01` 只读 Method B anchor `pipeline` + `sdr_output_quant_limited.pack_limited_rgb`；可选并列 Y′CbCr。
+  - 固定向量 6 锚点 + 1 非法 HLG；传播 `clipped_flag`。
+  - portable CI、`product/tests`、stage-trace、诚实文档；无 `contracts/` 变更。
+  - verifier `stage_status=synthetic_cpu_method_b_sdr_chain_not_obs_encode_not_platform_not_p2_gate`。
+- 作者证据（UTF-8）：
+  - `docs/engineering/evidence/P2-REF-METHOD-B-SDR-CHAIN-01-author-verify-run.txt`
+  - `docs/engineering/evidence/P2-REF-METHOD-B-SDR-CHAIN-01-author-unittest-run.txt`
+  - `docs/engineering/evidence/P2-REF-METHOD-B-SDR-CHAIN-01-author-portable-ci-run.txt`
+  - `docs/engineering/evidence/P2-REF-METHOD-B-SDR-CHAIN-01-author-stage-trace-verify-run.txt`
+- 验收命令：
+  - `python -B tools/verify_method_b_sdr_chain.py`
+  - `python -B tools/verify_stage_trace.py`
+  - `python -m unittest discover -s product/tests -p test_*.py`
+  - `python -B tools/ci/run_checks.py --suite portable`

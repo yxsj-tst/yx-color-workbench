@@ -1,0 +1,6 @@
+method_b_sdr_chain_vectors: count=6, passed=6, failed=0
+invalid_hlg_rejections=1
+parallel_ycbcr_vectors=6
+max_abs_error=0
+stage_status=synthetic_cpu_method_b_sdr_chain_not_obs_encode_not_platform_not_p2_gate
+policy=method-b-sdr-chain/v0.1
