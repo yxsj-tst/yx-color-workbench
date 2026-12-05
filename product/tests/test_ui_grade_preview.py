@@ -264,6 +264,44 @@ class GradePreviewWindowTests(unittest.TestCase):
         self.assertAlmostEqual(layers[1]["qualifier"]["hue_center"], 210.0, places=2)
         self.assertAlmostEqual(layers[0]["qualifier"]["hue_center"], 0.0, places=2)
 
+    def test_push_to_obs_bakes_and_calls_client(self):
+        from unittest.mock import patch
+
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        calls = {}
+
+        def fake(cube, **kwargs):
+            calls["cube"] = Path(cube)
+            calls.update(kwargs)
+            return {"source": "YX LUT Source", "filter": "YX Grade LUT", "filter_kind": "clut_filter"}
+
+        with patch("yx_cwb_ui.grade_preview.push_lut_to_obs", fake):
+            result = window.grade_preview.push_to_obs(
+                host="127.0.0.1", port=4455, password="pw", source="YX LUT Source", filter="YX Grade LUT"
+            )
+        self.assertEqual(result["source"], "YX LUT Source")
+        self.assertTrue(calls["cube"].is_file())
+        self.assertGreater(calls["cube"].stat().st_size, 1000)
+        self.assertEqual(calls["source_name"], "YX LUT Source")
+        self.assertEqual(calls["filter_name"], "YX Grade LUT")
+        self.assertEqual(calls["password"], "pw")
+        self.assertEqual(calls["port"], 4455)
+
+    def test_push_to_obs_requires_grade_state(self):
+        from yx_cwb_ui.grade_preview import GradeImagePreview
+
+        preview = GradeImagePreview()
+        with self.assertRaises(ValueError):
+            preview.push_to_obs()
+
+    def test_obs_push_controls_exist(self):
+        window = create_main_window(WorkbenchUiBridge())
+        self.assertEqual(window.grade_preview.obs_host.text(), "127.0.0.1")
+        self.assertEqual(window.grade_preview.obs_port.value(), 4455)
+        self.assertTrue(hasattr(window.grade_preview, "obs_push_btn"))
+
     def test_window_drag_updates_secondary_window(self):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)

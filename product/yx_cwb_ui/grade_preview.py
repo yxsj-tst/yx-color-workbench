@@ -3,25 +3,31 @@
 from __future__ import annotations
 
 import colorsys
+import tempfile
 import time
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QRectF, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFileDialog,
+    QFormLayout,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QPushButton,
+    QSpinBox,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from .grade_lut import DEFAULT_GRID, bake_grade_lut, read_cube, write_cube
+from .obs_push import push_lut_to_obs
 from .grade_render import (
     array_to_qimage,
     luma_histogram,
@@ -76,6 +82,22 @@ class HistogramView(QWidget):
                 QRectF(index * bar_width, height - bar_height, max(1.0, bar_width), bar_height)
             )
         painter.end()
+
+
+class ObsPushWorker(QThread):
+    completed = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, preview, params: dict, parent=None) -> None:
+        super().__init__(parent)
+        self._preview = preview
+        self._params = params
+
+    def run(self) -> None:  # noqa: D102 - QThread override
+        try:
+            self.completed.emit(self._preview.push_to_obs(**self._params))
+        except Exception as error:
+            self.failed.emit(str(error))
 
 
 class GradeImagePreview(QWidget):
@@ -202,6 +224,42 @@ class GradeImagePreview(QWidget):
         ):
             controls.addWidget(button)
 
+        self.obs_group = QGroupBox("推送到 OBS")
+        obs_form = QFormLayout(self.obs_group)
+        address_row = QWidget()
+        address_layout = QHBoxLayout(address_row)
+        address_layout.setContentsMargins(0, 0, 0, 0)
+        self.obs_host = QLineEdit("127.0.0.1")
+        self.obs_host.setObjectName("obsHost")
+        self.obs_port = QSpinBox()
+        self.obs_port.setObjectName("obsPort")
+        self.obs_port.setRange(1, 65535)
+        self.obs_port.setValue(4455)
+        address_layout.addWidget(self.obs_host, 2)
+        address_layout.addWidget(QLabel(":"))
+        address_layout.addWidget(self.obs_port, 1)
+        self.obs_password = QLineEdit()
+        self.obs_password.setObjectName("obsPassword")
+        self.obs_password.setEchoMode(QLineEdit.EchoMode.Password)
+        self.obs_password.setPlaceholderText("WebSocket 密码（无则留空）")
+        self.obs_source = QLineEdit()
+        self.obs_source.setObjectName("obsSource")
+        self.obs_source.setPlaceholderText("源名（留空=自动找）")
+        self.obs_filter = QLineEdit()
+        self.obs_filter.setObjectName("obsFilter")
+        self.obs_filter.setPlaceholderText("滤镜名（留空=第一个 LUT）")
+        self.obs_push_btn = QPushButton("推送到 OBS")
+        self.obs_push_btn.setObjectName("btnPushToObs")
+        self.obs_push_btn.setToolTip("烘焙当前调色为 65³ LUT，并写入 OBS 的“应用 LUT”滤镜")
+        self.obs_push_btn.clicked.connect(self._on_obs_push_clicked)
+        obs_form.addRow("地址", address_row)
+        obs_form.addRow("密码", self.obs_password)
+        obs_form.addRow("源", self.obs_source)
+        obs_form.addRow("滤镜", self.obs_filter)
+        obs_form.addRow(self.obs_push_btn)
+        controls.addWidget(self.obs_group)
+        self._obs_worker = None
+
         self.status = QLabel("尚无图片")
         self.status.setObjectName("gradePreviewStatus")
         self.status.setWordWrap(True)
@@ -277,6 +335,55 @@ class GradeImagePreview(QWidget):
         if self._hold_mode == "graded":
             self.set_mode("graded")
         self._hold_mode = None
+
+    def push_to_obs(
+        self,
+        *,
+        host: str = "127.0.0.1",
+        port: int = 4455,
+        password: str = "",
+        source: str = "",
+        filter: str = "",
+        size: int = 65,
+    ) -> dict:
+        if self._state is None:
+            raise ValueError("还没有调色参数")
+        cube = Path(tempfile.gettempdir()) / "yx-cwb-obs-push.cube"
+        write_cube(bake_grade_lut(self._state, size), cube, title="YX Color Workbench OBS push")
+        return push_lut_to_obs(
+            cube,
+            host=host,
+            port=int(port),
+            password=password,
+            source_name=source or None,
+            filter_name=filter or None,
+        )
+
+    def _on_obs_push_clicked(self) -> None:
+        if self._state is None:
+            self._set_status("还没有调色参数")
+            return
+        params = {
+            "host": self.obs_host.text().strip() or "127.0.0.1",
+            "port": int(self.obs_port.value()),
+            "password": self.obs_password.text(),
+            "source": self.obs_source.text().strip(),
+            "filter": self.obs_filter.text().strip(),
+        }
+        self.obs_push_btn.setEnabled(False)
+        self._set_status("正在推送 LUT 到 OBS…")
+        worker = ObsPushWorker(self, params, self)
+        worker.completed.connect(self._on_obs_push_done)
+        worker.failed.connect(self._on_obs_push_failed)
+        worker.finished.connect(lambda: self.obs_push_btn.setEnabled(True))
+        self._obs_worker = worker
+        worker.start()
+
+    def _on_obs_push_done(self, result) -> None:
+        self._set_status(f"已推送 LUT：{result['source']} / {result['filter']}")
+
+    def _on_obs_push_failed(self, message: str) -> None:
+        self._set_status(f"推送失败：{message}")
 
     def set_pick_mode(self, enabled: bool) -> None:
         self._pick_mode = bool(enabled)
