@@ -13,7 +13,7 @@
   - AC-02：固定向量 JSON + verifier；straight 直通、clip `>1`、非法负值、premultiply 中灰×0.5、unpremultiply 往返、zero-alpha；非有限由单元测试覆盖。
   - AC-03：`checks.json` portable validator；`product/tests` 绿；`docs/04`/`docs/05`/`docs/08`/README 诚实；无 `contracts/`；README **不**标 P2 Gate 通过。
   - AC-04：JSON `synthetic_cpu_alpha_policy_not_display_compositing_not_hardware`；verifier 末行 `stage_status=synthetic_cpu_alpha_policy_passthrough_not_compositing_not_p2_gate_not_hardware`；stage-trace 登记 `alpha_policy` 与 `alpha_orthogonal` path。
-- 分支/Issue/PR：`codex/p2-ref-alpha-policy-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/60 · tip `31cae91`
+- 分支/Issue/PR：`codex/p2-ref-alpha-policy-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/60 · tip `9245f61`
 - 实施上下文：`cursor-author.p2-ref-alpha-policy-01`
 - 作者测试：
   - `python -B tools/verify_alpha_policy.py` → 6/6 vectors，`clip_vectors=2`，`zero_alpha_vectors=1`，`invalid_alpha_rejections=1`，`max_abs_error=1.11e-16`
@@ -22,7 +22,7 @@
   - `python -B tools/verify_stage_trace.py` → 14 stages，16 edges
   - 证据：`docs/engineering/evidence/P2-REF-ALPHA-POLICY-01-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU only；无 OBS 预乘交付/显示合成；P2 Gate / isolation / F05 未动
-- 独立review：`cursor-review.p2-ref-alpha-policy-01.r60`；changes_requested tip `b2f2916`；`P2-REF-ALPHA-POLICY-01-independent-review.md`；evidence `P2-REF-ALPHA-POLICY-01-review.json`；decision=changes_requested，open_findings=1（UTF-16 作者 portable-ci 证据致 `run_checks.py --suite portable` 卫生失败；AC-01/02/04 pass，AC-03 fail）。
+- 独立review：`cursor-review.p2-ref-alpha-policy-01.r60b`（re-review）；tip `9245f61`；`P2-REF-ALPHA-POLICY-01-independent-review.md`；evidence `P2-REF-ALPHA-POLICY-01-review.json`；decision=pass，open_findings=0（作者 portable-ci 证据 UTF-8；审查者 portable CI / unittest / verifier 绿；AC-01–04 pass）。前序 `r60` @ `b2f2916`：changes_requested（UTF-16 证据阻塞 AC-03）。
 - QA记录/版本/结论：pending
 - 合并/发布授权：pending
 - 未验证项与交接：显示合成与交付预乘；OBS RGBA 预览链；P2 Gate 全项；`isolation_pass`；F05。

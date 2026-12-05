@@ -1,4 +1,4 @@
-﻿stage_trace_registry: stages=15, edges=17, forbidden_edges=4
+stage_trace_registry: stages=15, edges=17, forbidden_edges=4
 stage_trace_paths: count=9
 legal_edge_samples=3
 illegal_edge_rejections=4
