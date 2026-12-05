@@ -1,6 +1,6 @@
 # P7-ISOL-F03-PATH 案例机 F03 预览 F04 语义
 
-状态：in_progress
+状态：merged（PR #45 → `main` @ `034e9e6`，2026-12-05）
 
 - 用户/问题与可观察目标：在本机案例机上证明 docs/119 §2.1.3（A2 F03）：经 `WorkbenchUiBridge` + `UiPreviewSession`/S4 观察无帧/心跳超时/重连/关闭语义；OBS 侧 grade 不因预览重连或关闭而复位；预览关闭不得触发原生 grade submit。
 - 范围与非目标：
@@ -15,8 +15,8 @@
   - AC-05：`close_preview_session` → `unbound`；grade hash 不变；事件日志 `updates` 计数相对 close 前不增（无预览关闭触发的原生写）。
   - AC-06：runbook 导出 F03 pass/fail + F01/F02 携带；F04–F05 `not_run`；`isolation_pass=false`。
   - AC-07：无 `contracts/` 改动；portable CI + 产品单测绿。
-- 分支/Issue/PR：`codex/p7-isol-f03-preview-lifecycle` · https://github.com/yxsj-tst/yx-color-workbench/pull/45 · tip `d66b3e4`
-- 合并/发布授权：待 PR 审查；**不构成** `isolation_pass`；F04–F05 仍 not_run。
+- 分支/Issue/PR：`codex/p7-isol-f03-preview-lifecycle` · https://github.com/yxsj-tst/yx-color-workbench/pull/45 · tip `20a0c7c`；merge commit `034e9e6`
+- 合并/发布授权：已合并 PR #45 → `main`（`034e9e6`，2026-12-05）；**不构成** `isolation_pass`；F04–F05 仍 not_run。
 - 作者测试：
   - 构建：`powershell -NoProfile -File tools/build_cwb_grade_command_gpu_probe.ps1` → DLL SHA256 `2D538574EDF5AA20B67B417887AEB636AD43EBCBDEDA709FF01591857D4A8F4B`。
   - 案例机：`python tools/run_p7_isol_f03_preview_lifecycle.py --run f03a1` → `f03=pass`（no_frame/heartbeat_timeout/reconnect_token/close_unbound 各 phase 见 `phase-results.json`）；`isolation_pass=false`；证据 `docs/engineering/evidence/p7-isol-f03-f03a1/summary.json`、`events.json`（UTF-8）。
