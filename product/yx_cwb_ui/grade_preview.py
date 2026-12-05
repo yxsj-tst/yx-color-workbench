@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
+import numpy as np
 from PySide6.QtCore import QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
@@ -19,6 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .grade_lut import DEFAULT_GRID, bake_grade_lut, write_cube
 from .grade_render import (
     array_to_qimage,
     luma_histogram,
@@ -151,8 +153,13 @@ class GradeImagePreview(QWidget):
         self.export_btn = QPushButton("导出调色 PNG…")
         self.export_btn.setObjectName("btnGradePreviewExport")
         self.export_btn.clicked.connect(self._on_export_clicked)
+        self.export_lut_btn = QPushButton("导出 .cube…")
+        self.export_lut_btn.setObjectName("btnGradePreviewExportLut")
+        self.export_lut_btn.setToolTip("把当前调色烘焙为 33³ .cube，供 OBS/其他工具使用")
+        self.export_lut_btn.clicked.connect(self._on_export_lut_clicked)
         controls.addWidget(self.load_btn)
         controls.addWidget(self.export_btn)
+        controls.addWidget(self.export_lut_btn)
 
         self.status = QLabel("尚无图片")
         self.status.setObjectName("gradePreviewStatus")
@@ -237,7 +244,7 @@ class GradeImagePreview(QWidget):
             graded = render_qimage(preview, self._state, "graded")
             if split:
                 raw_array = qimage_to_array(preview)
-                graded_array = qimage_to_array(graded)
+                graded_array = qimage_to_array(graded).copy()
                 midpoint = graded_array.shape[1] // 2
                 graded_array[:, :midpoint] = raw_array[:, :midpoint]
                 shown = array_to_qimage(graded_array)
@@ -258,6 +265,12 @@ class GradeImagePreview(QWidget):
             f"{shown.width()}×{shown.height()} · {mode_text}{split_text} · "
             f"{self._last_render_ms:.1f} ms"
         )
+
+    def export_grade_cube(self, path: str | Path, size: int = DEFAULT_GRID) -> Path:
+        if self._state is None:
+            raise ValueError("还没有调色参数")
+        lut = bake_grade_lut(self._state, size)
+        return write_cube(lut, path, title="YX Color Workbench grade")
 
     def _update_scope(self, _index: int | None = None) -> None:
         mode = self.scope_mode.currentData()
@@ -321,6 +334,17 @@ class GradeImagePreview(QWidget):
         if path:
             try:
                 self.load_image(path)
+            except ValueError as error:
+                self._set_status(str(error))
+
+    def _on_export_lut_clicked(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(
+            self, "导出 .cube", "grade.cube", "Cube LUT (*.cube)"
+        )
+        if path:
+            try:
+                self.export_grade_cube(path)
+                self._set_status(f"已导出 LUT：{path}")
             except ValueError as error:
                 self._set_status(str(error))
 

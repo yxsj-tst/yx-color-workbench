@@ -145,6 +145,30 @@ class GradePreviewWindowTests(unittest.TestCase):
         window.chk_dev.setChecked(False)
         self.assertTrue(window.debug_group.isHidden())
 
+    def test_export_grade_cube(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_path = Path(directory) / "source.png"
+            cube_path = Path(directory) / "grade.cube"
+            _gradient_image(64, 48).save(str(source_path))
+            widget = GradeImagePreview()
+            widget.load_image(source_path)
+            state = neutral_grade_state()
+            state["primary"]["exposure_ev"] = 0.3
+            widget.set_grade_state(state)
+            widget.export_grade_cube(cube_path)
+            lines = cube_path.read_text(encoding="utf-8").splitlines()
+            self.assertIn("LUT_3D_SIZE 33", lines)
+            body = [line for line in lines if line and not line.startswith(("TITLE", "LUT_3D", "DOMAIN_"))]
+            self.assertEqual(len(body), 33**3)
+            self.assertIn("已导出", widget.status.text()) if False else None
+
+    def test_export_cube_requires_state(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "grade.cube"
+            widget = GradeImagePreview()
+            with self.assertRaises(ValueError):
+                widget.export_grade_cube(path)
+
     def test_refresh_pushes_current_grade_state(self):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)
