@@ -13,7 +13,7 @@
   - AC-02：固定向量 JSON + verifier；含 8-bit full 黑/白、8-bit narrow 16/235/255、10-bit narrow 64/940/1023（1023≈1.0947488584474885）、below-black 标志、partial 别名；非法向量由 verifier + 单元测试覆盖。
   - AC-03：`tools/ci/checks.json` portable_validators；`product/tests` 绿；`docs/04`/`docs/05`/README 诚实边界；无 `contracts/`；README **不**标 P2 Gate 通过。
   - AC-04：JSON 标注 RGB-only、非 delivery pack；下游顺序仅文档说明；verifier 末行诚实 `stage_status`（含 `not_delivery_pack`）；**S-Cinetone** 仍无逆曲线、本阶段不伪造。
-- 分支/Issue/PR：`codex/p2-ref-range-expand-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/56 · tip `46480b6`
+- 分支/Issue/PR：`codex/p2-ref-range-expand-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/56 · tip `62a7bb5`
 - 实施上下文：`cursor-author.p2-ref-range-expand-01`
 - 作者测试：
   - `python -B tools/verify_range_expand.py` → 7/7 vectors，`invalid_range_expand_rejections=3`，`max_abs_error=0`
