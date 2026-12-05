@@ -13,7 +13,7 @@
   - AC-02：固定 JSON 含 color-superwhite/v0 六向量 + 非法 HLG 拒绝；并列 Y′CbCr。
   - AC-03：portable validator；`product/tests` 绿；docs/README 诚实；stage-trace 登记；无 `contracts/`。
   - AC-04：verifier 末行 `stage_status=synthetic_cpu_color_superwhite_sdr_chain_not_obs_encode_not_platform_not_p2_gate`。
-- 分支/Issue/PR：`codex/p2-ref-color-superwhite-sdr-chain-01`
+- 分支/Issue/PR：`codex/p2-ref-color-superwhite-sdr-chain-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/67 · tip `5a104e4`
 - 实施上下文：`cursor-author.p2-ref-color-superwhite-sdr-chain-01`
 - 作者测试：
   - `python -B tools/verify_color_superwhite_sdr_chain.py` → 6/6，`invalid_hlg_rejections=1`，`parallel_ycbcr_vectors=6`，`max_abs_error=0`
