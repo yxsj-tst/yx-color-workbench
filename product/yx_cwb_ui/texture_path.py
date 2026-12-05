@@ -14,6 +14,7 @@ from yx_cwb_s4t import (
     SOURCE_CROSSPROC,
     SOURCE_LOCAL_DXGI,
     SOURCE_MOCK,
+    SOURCE_OBS,
     SharedTextureGate,
 )
 
@@ -86,11 +87,12 @@ class UiTexturePath:
 
     @property
     def crossproc_ok(self) -> bool:
-        return bool(
-            self._last_crossproc is not None
-            and self._last_crossproc.get("status") == "pass"
-            and self._last_crossproc.get("marker_ok") is True
-        )
+        if self._last_crossproc is None or self._last_crossproc.get("status") != "pass":
+            return False
+        # Stand-in path requires marker; OBS live path only needs opened pixels.
+        if self._last_crossproc.get("standin_producer") is True:
+            return self._last_crossproc.get("marker_ok") is True
+        return self.pixels_bgra8 is not None or int(self._last_crossproc.get("bytes") or 0) > 0
 
     @property
     def pixels_bgra8(self) -> tuple[bytes, int, int] | None:
@@ -100,13 +102,16 @@ class UiTexturePath:
 
     def snapshot(self) -> dict:
         avail = self._gate.availability()
+        has_pixels = self.pixels_bgra8 is not None
+        obs_live = bool(self._obs_producer_live)
         return {
             **avail,
             "gate_wired": True,
             "local_dxgi_ok": self.local_dxgi_ok,
             "crossproc_ok": self.crossproc_ok,
-            "has_pixels": self.pixels_bgra8 is not None,
-            "obs_producer": bool(self._obs_producer_live),
+            "has_pixels": has_pixels,
+            "obs_producer": obs_live,
+            "shared_texture_wired": bool(obs_live and has_pixels and self.crossproc_ok),
             "last_probe": None if self._last_probe is None else dict(self._last_probe),
             "last_crossproc": None if self._last_crossproc is None else dict(self._last_crossproc),
         }
@@ -140,6 +145,7 @@ class UiTexturePath:
         self._pixels = None
         self._pixel_width = 0
         self._pixel_height = 0
+        self._obs_producer_live = False
 
     def run_local_dxgi_probe(
         self,
@@ -266,11 +272,15 @@ class UiTexturePath:
         session_token: int,
         out_dir: Path | None = None,
         start_standin_producer: bool = True,
+        require_marker: bool | None = None,
+        mark_obs_live: bool = False,
         width: int = 64,
         height: int = 36,
         producer_seconds: int = 8,
     ) -> dict:
         """Consume CWBP mapping via crossproc DXGI consumer; optional stand-in producer."""
+        if require_marker is None:
+            require_marker = bool(start_standin_producer)
         consumer = self._crossproc_consumer
         if not consumer.is_file():
             self._last_crossproc = {
@@ -372,11 +382,13 @@ class UiTexturePath:
 
         report = dict(report)
         report["exit"] = completed.returncode
-        report["obs_producer"] = False
+        report["obs_producer"] = bool(mark_obs_live)
         report["standin_producer"] = bool(start_standin_producer)
         self._last_crossproc = report
 
-        if report.get("status") != "pass" or report.get("marker_ok") is not True:
+        if report.get("status") != "pass":
+            return self.snapshot()
+        if require_marker and report.get("marker_ok") is not True:
             return self.snapshot()
 
         try:
@@ -417,18 +429,21 @@ class UiTexturePath:
             handle_key = handle_raw
 
         self.clear()
+        source = SOURCE_OBS if mark_obs_live else SOURCE_CROSSPROC
         self._gate.publish(
             handle_key=handle_key,
             session_token=session_token,
             width=w,
             height=h,
             format_code=FORMAT_BGRA8_UNORM,
-            source=SOURCE_CROSSPROC,
+            source=source,
         )
         self._gate.bind_consumer(session_token=session_token, handle_key=handle_key)
         self._pixels = pixels
         self._pixel_width = w
         self._pixel_height = h
+        if mark_obs_live:
+            self._obs_producer_live = True
         return self.snapshot()
 
 

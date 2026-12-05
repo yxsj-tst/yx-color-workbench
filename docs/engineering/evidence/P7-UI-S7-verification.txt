@@ -1,0 +1,21 @@
+P7-UI-S7 author verification (2026-12-04)
+
+Commands:
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_s4p_crossproc_dxgi.ps1
+  python tools/run_s4p_obs_producer.py 30
+  python tools/run_s4p_obs_ui_live.py 30
+  python tools/run_s4p_crossproc_dxgi.py
+  python -m unittest discover -s product/tests -q
+
+Results:
+  - OBS producer: status=pass; module_ready=true; frame_count=1; consume.status=pass; bytes=230400; marker_ok=false; obs_producer=true; qt_scrub=true; QT_QPA_PLATFORM=windows
+  - UI live: status=pass; shared_texture_obs_producer=true; shared_texture_wired=true; isolation_pass=false; source=obs; 320x180
+  - crossproc stand-in: status=pass; marker_ok=true; obs_producer=false
+  - product tests: Ran 176 tests OK
+
+Evidence:
+  docs/engineering/evidence/P7-UI-S7-obs-producer-summary.json
+  docs/engineering/evidence/P7-UI-S7-obs-ui-live-summary.json
+
+Not claimed:
+  isolation_pass; F01-F05; customer install; OBS 33 re-run this knife

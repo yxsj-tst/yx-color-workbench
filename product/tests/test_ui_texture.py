@@ -97,6 +97,23 @@ class TextureBridgeTests(unittest.TestCase):
         self.assertFalse(vm["claims"]["shared_texture_obs_producer"])
         self.assertFalse(vm["claims"]["shared_texture_wired"])
 
+    def test_obs_wired_claim_needs_live_pixels(self):
+        path = UiTexturePath()
+        path.mark_obs_producer(True)
+        snap = path.snapshot()
+        self.assertTrue(snap["obs_producer"])
+        self.assertFalse(snap["has_pixels"])
+        self.assertFalse(snap["shared_texture_wired"])
+        bridge = WorkbenchUiBridge(texture_path=path)
+        bridge.set_connection(connected=True)
+        bridge.open_preview_session(now_ms=40, with_frame=True)
+        vm = bridge.view_model()
+        self.assertTrue(vm["claims"]["shared_texture_obs_producer"])
+        self.assertFalse(vm["claims"]["shared_texture_wired"])
+        self.assertFalse(vm["claims"]["isolation_pass"])
+        bridge.close_preview_session()
+        self.assertFalse(bridge.view_model()["claims"]["shared_texture_obs_producer"])
+
 
 if __name__ == "__main__":
     unittest.main()

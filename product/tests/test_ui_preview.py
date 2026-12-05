@@ -30,6 +30,7 @@ class PreviewSessionBridgeTests(unittest.TestCase):
         self.assertIn("S4 session + S4T gate + crossproc DXGI", vm["C_preview"]["placeholder"])
         self.assertTrue(vm["claims"]["preview_session_wired"])
         self.assertFalse(vm["claims"]["shared_texture_wired"])
+        self.assertFalse(vm["claims"]["shared_texture_obs_producer"])
 
     def test_disconnected_overrides_s4_live(self):
         bridge = WorkbenchUiBridge()

@@ -2,7 +2,7 @@
 
 一个从零定义的 OBS 直播调色工作台，先服务内部调试团队，再部署到客户设备。
 
-**当前阶段：P7 进行中；S1–S6 + A1–A4 已合入；ADR 0008 已接受；UI-S1..S6 已合入（跨进程 CWBP+DXGI 本机 pass；OBS 共享纹理模块已编译但隔离加载 not_run；`shared_texture_wired`/`isolation_pass` 仍 false）。** 下一优先是 OBS 模块实际加载与 UI live 消费、真机 E2E、签名供应商选定/采购（另授权）与客户安装另授权；未跑通不得记 `isolation_pass`。F04/F05 等仍是隔离原型证据，不是客户交付物。这里是新项目仓库，不是 `yx-grade` 或 `yx-grade-v2` 的续版。旧仓库和历史研究只作为可追溯的资料、经验和反例，不作为代码、契约、色彩算法或界面的默认基线。客户安装另授权；P2 真机未关。
+**当前阶段：P7 进行中；S1–S6 + A1–A4 已合入；ADR 0008 已接受；UI-S1..S6 已合入；UI-S7 进行中（portable OBS Qt scrub → `module_ready`；OBS→UI live 本机 `shared_texture_obs_producer`/`shared_texture_wired` pass；`isolation_pass` 仍 false）。** 下一优先是真机 E2E、签名供应商选定/采购（另授权）与客户安装另授权；未跑通不得记 `isolation_pass`。F04/F05 等仍是隔离原型证据，不是客户交付物。这里是新项目仓库，不是 `yx-grade` 或 `yx-grade-v2` 的续版。旧仓库和历史研究只作为可追溯的资料、经验和反例，不作为代码、契约、色彩算法或界面的默认基线。客户安装另授权；P2 真机未关。
 
 ## 已确认的产品边界
 
@@ -22,7 +22,7 @@
 - P4 技术原型：**2026-12-03 有条件通过**（[F06 签收](docs/95-f06-consolidated-signoff.md)）。F01–F04 范围内有条件通过；F05 为 W1b 有条件（正式 T2 未验证通过，失败事实保留）。不等于 P2 关闭或产品发布。
 - P5：**2026-12-03 有条件通过**（路径 α；[docs/110](docs/110-p5-workbench-specification.md) §11；走查 [docs/114](docs/114-p5-walkthrough-results-2026-12-03.md)；F/备份→P6；无真实 OBS）。
 - P6：**2026-12-03 通过**（[docs/116](docs/116-p6-engineering-and-delivery-specification.md) §11；[docs/117](docs/117-delivery-backup-format-v0.md) accepted）。
-- P7：**2026-12-03 批准**（[docs/119](docs/119-p7-implementation-approval-pack.md) §7）。S1–S6 + A1–A4 已合入；ADR 0008 已接受；UI-S1..S6 已合入（PR #33 → `d7227a0`；crossproc 本机 pass，OBS 隔离加载 not_run）；F01–F05 仍 not_run、无 isolation_pass；签名候选已登记但未选定/未采购；客户安装另授权。
+- P7：**2026-12-03 批准**（[docs/119](docs/119-p7-implementation-approval-pack.md) §7）。S1–S6 + A1–A4 已合入；ADR 0008 已接受；UI-S1..S6 已合入（PR #33 → `d7227a0`）；UI-S7 进行中（OBS Qt scrub + live consume；本机 producer/UI-live pass，`isolation_pass` 仍 false）；F01–F05 仍 not_run、无 isolation_pass；签名候选已登记但未选定/未采购；客户安装另授权。
 
 详见：
 

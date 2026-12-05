@@ -17,10 +17,12 @@ import uuid
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from obs_launch_env import scrub_and_bind_obs_qt  # noqa: E402
 PRIVATE = REPO / "review" / "runtime-private"
 PLUGIN = PRIVATE / "s4p-obs-shared-producer.dll"
 CONSUMER = PRIVATE / "s4p-crossproc-dxgi-consumer.exe"
-SUMMARY = REPO / "docs" / "engineering" / "evidence" / "P7-UI-S6-obs-producer-summary.json"
+SUMMARY = REPO / "docs" / "engineering" / "evidence" / "P7-UI-S7-obs-producer-summary.json"
 VERSIONS = {"30": PRIVATE, "33": PRIVATE / "obs-33.0.3"}
 
 
@@ -150,11 +152,12 @@ def main() -> int:
         return 2
     if obs_running():
         summary = {
-            "schema": "yx-cwb.p7-ui-s6.obs-producer.summary.v1",
+            "schema": "yx-cwb.p7-ui-s7.obs-producer.summary.v1",
             "status": "not_run",
             "reason": "obs64_already_running",
             "obs_producer": False,
             "shared_texture_wired": False,
+            "qt_scrub": True,
         }
         SUMMARY.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(summary, indent=2))
@@ -164,12 +167,13 @@ def main() -> int:
     exe = host / "bin/64bit/obs64.exe"
     if not exe.is_file():
         summary = {
-            "schema": "yx-cwb.p7-ui-s6.obs-producer.summary.v1",
+            "schema": "yx-cwb.p7-ui-s7.obs-producer.summary.v1",
             "status": "not_run",
             "reason": "obs_exe_missing",
             "path": str(exe),
             "obs_producer": False,
             "shared_texture_wired": False,
+            "qt_scrub": True,
         }
         SUMMARY.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(summary, indent=2))
@@ -184,7 +188,7 @@ def main() -> int:
     collection = write_collection(host, collection_name)
     before = sha(collection)
 
-    env = {k: v for k, v in os.environ.items() if not k.startswith("YX_")}
+    env = scrub_and_bind_obs_qt(exe.parent)
     env.update(
         YX_S4P_ISOLATED="1",
         YX_S4P_FEED=str(feed),
@@ -254,11 +258,11 @@ def main() -> int:
         ready
         and frames_ok
         and consume is not None
-        and consume.get("status") in ("pass", "fail")
+        and consume.get("status") == "pass"
         and int(consume.get("bytes") or 0) > 0
     )
     summary = {
-        "schema": "yx-cwb.p7-ui-s6.obs-producer.summary.v1",
+        "schema": "yx-cwb.p7-ui-s7.obs-producer.summary.v1",
         "status": "pass" if open_ok else ("not_run" if not ready else "fail"),
         "version": version,
         "module_ready": ready,
@@ -271,9 +275,11 @@ def main() -> int:
         "consume": consume,
         "obs_producer": open_ok,
         "shared_texture_wired": False,
+        "qt_scrub": True,
+        "qt_qpa_platform": env.get("QT_QPA_PLATFORM"),
         "note": (
             "OBS producer published CWBP+DXGI and consumer opened shared resource; "
-            "UI wired claim stays false until C-region consumes live OBS session."
+            "UI wired claim still requires C-region live consume (see UI-S7 bridge path)."
             if open_ok
             else "OBS isolation incomplete; do not claim obs producer live."
         ),
