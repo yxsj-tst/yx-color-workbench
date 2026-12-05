@@ -13,7 +13,7 @@
   - AC-02：固定向量 JSON + verifier；含黑/白/18% 灰、breakpoint ±1e-8、逆 OETF 向量集、往返、非法与 clip；串联 BT.709-D65→BT.2020（≥3）。
   - AC-03：`tools/ci/checks.json` portable_validators；`product/tests` 绿；`docs/04`/`docs/05`/README 诚实边界；无 `contracts/`；README **不**标 P2 Gate 通过。
   - AC-04：JSON 标注 published vs INFERENCE；`transfer.s_cinetone=camera_rendered_look_no_published_inverse_not_in_this_stage`；verifier 末行诚实 stage_status。
-- 分支/Issue/PR：`codex/p2-ref-bt709-oetf-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/55 · tip `8b80efb`
+- 分支/Issue/PR：`codex/p2-ref-bt709-oetf-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/55 · tip `f02a945`
 - 实施上下文：`cursor-author.p2-ref-bt709-oetf-01`
 - 作者测试：
   - `python -B tools/verify_bt709_oetf.py` → 16/16 vectors，decode=10，encode=6，`working_domain_chained=3`，`encode_decode_round_trip=5`，`max_abs_error=0`
