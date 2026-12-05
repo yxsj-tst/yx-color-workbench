@@ -9,11 +9,34 @@ from pathlib import Path
 
 from yx_cwb_s1 import request_codec, result_codec
 from yx_cwb_s1.command_schemas import RESULT_SCHEMA
-from yx_cwb_s1.write_gate import WriteGateInput
+from yx_cwb_s1.command_schemas import RESULT_SCHEMA
+from yx_cwb_s1.write_gate import WriteGateInput, evaluate_write_gate
 
 _TOOLS = Path(__file__).resolve().parents[2] / "tools"
 if str(_TOOLS) not in sys.path:
     sys.path.insert(0, str(_TOOLS))
+
+
+def gate_rejected_grade_submit(*, binding: dict[str, str], gate_reason: str) -> dict:
+    """S1-shaped submit rejection when the shell write gate is closed."""
+    base = {
+        "schema": RESULT_SCHEMA,
+        "operation": "submit",
+        "request_id": str(uuid.uuid4()),
+        "command_id": f"gate_reject_{uuid.uuid4().hex[:8]}",
+        "requested_binding": copy.deepcopy(binding),
+        "request_status": "rejected",
+        "outcome": "rejected",
+        "execution_status": "rejected",
+        "persistence_status": "not_applicable",
+        "persistence_scope": "none",
+        "reason": gate_reason,
+        "request_hash": None,
+        "result": None,
+        "observed": None,
+        "write_gate": "blocked",
+    }
+    return result_codec.decode(result_codec.encode(base))
 
 
 def _pipe_reply_to_result(*, message: dict, reply: dict) -> dict:
@@ -80,6 +103,12 @@ class RuntimeWritePath:
         self._hello: dict | None = None
         self._nonce = 0
         self._last_submit: dict | None = None
+        self._write_gate = WriteGateInput(
+            connected=False,
+            target_confirmed=False,
+            signal_confirmed=False,
+            grading_stage_active=False,
+        )
         self.connected = False
 
     @property
@@ -91,8 +120,7 @@ class RuntimeWritePath:
         return copy.deepcopy(self._last_submit)
 
     def sync_gate(self, gate: WriteGateInput) -> None:
-        """Gate is enforced in WorkbenchUiBridge; native permit is session ordinal."""
-        _ = gate
+        self._write_gate = gate
 
     def connect_write_session(self) -> None:
         from c02_native_command_client import Client
@@ -127,6 +155,13 @@ class RuntimeWritePath:
     ) -> dict:
         _ = session_can_read
         _ = session_can_write
+        gate = evaluate_write_gate(self._write_gate)
+        if not gate.allowed:
+            rejected = gate_rejected_grade_submit(
+                binding=self.binding, gate_reason=gate.reason
+            )
+            self._last_submit = rejected
+            return copy.deepcopy(rejected)
         if not self.connected or self._client is None or self._hello is None:
             raise RuntimeError("runtime write path not connected")
         self._nonce += 1
@@ -157,4 +192,4 @@ class RuntimeWritePath:
         return copy.deepcopy(self._last_submit)
 
 
-__all__ = ["RuntimeWritePath"]
+__all__ = ["RuntimeWritePath", "gate_rejected_grade_submit"]

@@ -10,7 +10,7 @@ from yx_cwb_s3.shell import WorkbenchShell
 
 from .protocol import ProtocolError, as_bool, require
 from .preview_session import UiPreviewSession
-from .runtime_path import RuntimeWritePath
+from .runtime_path import RuntimeWritePath, gate_rejected_grade_submit
 from .s1_path import UiWritePath
 from .texture_path import UiTexturePath
 
@@ -331,6 +331,13 @@ class WorkbenchUiBridge:
 
     def commit_grade_to_obs(self) -> dict:
         self._path.sync_gate(self._write_gate_input())
+        write = self.snapshot()["can_write_obs"]
+        if not write["allowed"]:
+            self._last_commit = gate_rejected_grade_submit(
+                binding=self._path.binding,
+                gate_reason=str(write["reason"]),
+            )
+            return copy.deepcopy(self._last_commit)
         state = validate_grade_state(self._grade)
         self._last_commit = self._path.submit_grade_state_hash(
             grade_state_sha256=content_hash(state),
