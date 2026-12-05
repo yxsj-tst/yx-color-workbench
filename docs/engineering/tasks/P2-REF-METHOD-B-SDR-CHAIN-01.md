@@ -23,6 +23,6 @@
   - 证据：`docs/engineering/evidence/P2-REF-METHOD-B-SDR-CHAIN-01-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU 单条 HLG→limited RGB 链；无硬件；P2 Gate / isolation / F05 未动
 - 独立review：`cursor-review.p2-ref-method-b-sdr-chain-01.r63`；reviewed tip `98fc4f9`；`P2-REF-METHOD-B-SDR-CHAIN-01-independent-review.md`；evidence `P2-REF-METHOD-B-SDR-CHAIN-01-review.json`；decision=pass，open_findings=0（作者四份 `author-*-run.txt` UTF-8；审查者 portable CI / unittest / verifier / stage-trace 绿；AC-01–04 pass）。
-- QA记录/版本/结论：pending
+- QA记录/版本/结论：独立 QA `cursor-qa.p2-ref-method-b-sdr-chain-01.q63`；tip `c94492d`；`P2-REF-METHOD-B-SDR-CHAIN-01-qa.md`；evidence `P2-REF-METHOD-B-SDR-CHAIN-01-qa.json`；decision=pass，`open_findings=0`；审查 `P2-REF-METHOD-B-SDR-CHAIN-01-review.json` 未改。
 - 合并/发布授权：pending
 - 未验证项与交接：其余输入/输出 CPU 链仍 open；OBS/平台编码；P2 Gate 全项；`isolation_pass`；F05。
