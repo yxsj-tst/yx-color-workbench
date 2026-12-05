@@ -13,7 +13,7 @@
   - AC-02：固定 JSON 含 published 黑/18% 灰/白、clip>1、混合码、S-Gamut3.Cine 灰；非法负值拒绝；中间量与 `working_rgb` 双精度录入；传播 `clipped_flag`。
   - AC-03：`checks.json` portable validator；`product/tests` 绿；`docs/04`/`docs/05`/README 诚实；stage-trace 登记 `slog3_input_chain` 与 executable path；无 `contracts/`。
   - AC-04：verifier 末行 `stage_status=synthetic_cpu_slog3_input_chain_not_camera_hdmi_not_p2_gate`；JSON `status` 同语义。
-- 分支/Issue/PR：`codex/p2-ref-slog3-input-chain-01`
+- 分支/Issue/PR：`codex/p2-ref-slog3-input-chain-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/64 · tip `46f5bed`
 - 实施上下文：`cursor-author.p2-ref-slog3-input-chain-01`
 - 作者测试：
   - `python -B tools/verify_slog3_input_chain.py` → 6/6 vectors，`invalid_chain_input_rejections=1`，`max_abs_error=0`
