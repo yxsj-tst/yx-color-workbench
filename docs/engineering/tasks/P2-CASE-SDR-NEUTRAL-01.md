@@ -22,7 +22,7 @@
   - 单测：`python -m unittest discover -s product/tests -p test_*.py` → **186** OK
   - portable：`python -B tools/ci/run_checks.py --suite portable` → pass（`OBS_runtime_device_delivery=not_run`）
   - 限制：合成 GPU 源非相机/采集；无 HLG/Log；不关闭 P2 Gate / isolation
-- 独立review记录/版本/结论：pending
+- 独立review：`cursor-review.p2-case-sdr-neutral-01.r49`；reviewed tip `103e770`；`P2-CASE-SDR-NEUTRAL-01-independent-review.md`；evidence `P2-CASE-SDR-NEUTRAL-01-review.json`；decision=pass，open_findings=0。
 - QA记录/版本/结论：pending
 - 合并/发布授权：pending
 - 未验证项与交接：P2 Gate 全项；HLG/Log/采集真链；量化输出 CPU 链；外观 Gate；`isolation_pass`；F05。
