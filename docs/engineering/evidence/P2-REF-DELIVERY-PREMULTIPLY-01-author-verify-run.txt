@@ -1,0 +1,5 @@
+delivery_premultiply_vectors: count=6, passed=6, failed=0
+invalid_delivery_rejections=2
+max_abs_error=0
+stage_status=synthetic_cpu_delivery_premultiply_not_display_over_not_obs_not_p2_gate
+policy=delivery-premultiply/v0.1
