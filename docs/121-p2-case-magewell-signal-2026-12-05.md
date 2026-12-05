@@ -40,3 +40,6 @@ python -B tools/verify_p2_case_magewell_signal_evidence.py <对应摘要路径>
 - `fix3` 结果：6 帧、单帧 `12,441,600` 字节、2 对全零、3 对非零；`YDIF` 逐对 `2.32809 / 0 / 2.32911 / 0 / 2.32951`，`YDIF_max=2.32951`、`UDIF_max=0.671404`、`VDIF_max=0.698897`；`changing_frames=true`。摘要 `docs/engineering/evidence/P2-CASE-MAGEWELL-SIGNAL-01-fix3-summary.json`，SHA-256 `58033fe9a1d40dc0fd508a89140be34853e0f722d00b727150eb4bb8b20e7e06`。
 - 仍未确认：接口字段 `tv, bt470bg/bt709/unknown` 不证明上游 HDMI 的 transfer/primaries/matrix；相机型号/固件/PP/HDMI 菜单未记录（用户口头说明暂用 Sony α6400，但设备侧未确认，摘要 `camera_model_confirmed=false`）；未启动 OBS；`p2_gate=false`、`isolation_pass=false`。
 - 复现命令：`python -B tools/run_p2_case_magewell_signal_probe.py --run <新标签>`。无参数运行 `python -B tools/verify_p2_case_magewell_signal_evidence.py` 只校验 `git ls-files` 中的已提交摘要；`--include-untracked` 才包含工作区未跟踪文件。verifier 在 `python -O` 下拒绝运行。
+## 合并（2026-12-05）
+
+PR #73 已合并为 `07230c3e96ed2aa9989b33a7b02cefcb491e6f8e`（2026-12-05T22:07:24Z，main CI 通过）；任务卡状态与签收引用由 `P2-CASE-MAGEWELL-SIGNAL-01-MERGED-DOCS` 更新。P2 Gate 仍未关闭，`p2_gate=false`、`isolation_pass=false`。
