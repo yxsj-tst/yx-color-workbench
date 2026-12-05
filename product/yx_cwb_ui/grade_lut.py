@@ -19,7 +19,7 @@ GRID_SIZES = (17, 33, 65)
 DEFAULT_GRID = 33
 
 
-def bake_grade_lut(state: dict, size: int = DEFAULT_GRID) -> np.ndarray:
+def bake_grade_lut(state: dict, size: int = DEFAULT_GRID, lut=None) -> np.ndarray:
     """Bake one validated grade into (size, size, size, 3) float32, R fastest."""
     if size not in GRID_SIZES:
         raise ValueError(f"grid size must be one of {GRID_SIZES}")
@@ -27,7 +27,7 @@ def bake_grade_lut(state: dict, size: int = DEFAULT_GRID) -> np.ndarray:
     axis = np.linspace(0.0, 1.0, size, dtype=np.float64)
     red, green, blue = np.meshgrid(axis, axis, axis, indexing="ij")
     lattice = np.stack([red, green, blue], axis=-1).reshape(-1, 3)
-    graded = apply_grade_array(lattice.reshape(-1, 1, 3), state).reshape(-1, 3)
+    graded = apply_grade_array(lattice.reshape(-1, 1, 3), state, lut).reshape(-1, 3)
     return np.clip(graded, 0.0, 1.0).astype(np.float32).reshape(size, size, size, 3)
 
 
@@ -96,10 +96,10 @@ def write_cube(lut: np.ndarray, path: str | Path, title: str | None = None) -> P
     return target
 
 
-def lut_error(state: dict, pixels: np.ndarray, size: int = DEFAULT_GRID) -> float:
+def lut_error(state: dict, pixels: np.ndarray, size: int = DEFAULT_GRID, lut=None) -> float:
     """Max abs difference between direct chain and baked-LUT sampling."""
-    direct = apply_grade_array(pixels, state)
-    sampled = sample_grade_lut(bake_grade_lut(state, size), pixels)
+    direct = apply_grade_array(pixels, state, lut)
+    sampled = sample_grade_lut(bake_grade_lut(state, size, lut), pixels)
     return float(np.abs(direct - sampled).max())
 
 

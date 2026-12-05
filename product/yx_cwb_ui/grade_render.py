@@ -14,7 +14,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 
 from yx_cwb_s2.apply import apply_grade_state
-from yx_cwb_s2.grade_state import validate_grade_state
+from yx_cwb_s2.grade_state import SCHEMA_V1, validate_grade_state
 
 _LUMA = np.array([0.2126, 0.7152, 0.0722], dtype=np.float64)
 _WORK_LIMIT = 1_000_000.0
@@ -46,7 +46,50 @@ def _soft_toward_lo(values: np.ndarray, lo: float, soft: float) -> np.ndarray:
     return np.where(values >= knee, values, shaped)
 
 
-def apply_grade_array(rgb: np.ndarray, state: dict) -> np.ndarray:
+def _apply_curve_array(values: np.ndarray, points) -> np.ndarray:
+    xs = np.array([point[0] for point in points], dtype=np.float64)
+    ys = np.array([point[1] for point in points], dtype=np.float64)
+    return np.interp(np.clip(values, 0.0, 1.0), xs, ys)
+
+
+def _sample_lut_array(lut, size: int, rgb: np.ndarray) -> np.ndarray:
+    if isinstance(lut, dict):
+        if int(lut.get("size", size)) != size:
+            raise ValueError("lut data size mismatch")
+        data = lut["data"]
+    else:
+        data = lut
+    table = np.asarray(data, dtype=np.float64)
+    if table.size != size**3 * 3:
+        raise ValueError("lut data length does not match size")
+    grid = table.reshape(size, size, size, 3)  # cube order: [blue, green, red]
+    scaled = np.clip(rgb, 0.0, 1.0) * (size - 1)
+    lower = np.floor(scaled).astype(np.int64)
+    upper = np.minimum(lower + 1, size - 1)
+    frac = scaled - lower
+    blue0, green0, red0 = lower[..., 2], lower[..., 1], lower[..., 0]
+    blue1, green1, red1 = upper[..., 2], upper[..., 1], upper[..., 0]
+    fr = frac[..., 0:1]
+    fg = frac[..., 1:2]
+    fb = frac[..., 2:3]
+    c000 = grid[blue0, green0, red0]
+    c100 = grid[blue0, green0, red1]
+    c010 = grid[blue0, green1, red0]
+    c110 = grid[blue0, green1, red1]
+    c001 = grid[blue1, green0, red0]
+    c101 = grid[blue1, green0, red1]
+    c011 = grid[blue1, green1, red0]
+    c111 = grid[blue1, green1, red1]
+    c00 = c000 * (1.0 - fr) + c100 * fr
+    c10 = c010 * (1.0 - fr) + c110 * fr
+    c01 = c001 * (1.0 - fr) + c101 * fr
+    c11 = c011 * (1.0 - fr) + c111 * fr
+    c0 = c00 * (1.0 - fg) + c10 * fg
+    c1 = c01 * (1.0 - fg) + c11 * fg
+    return c0 * (1.0 - fb) + c1 * fb
+
+
+def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     """Apply a validated grade_state to an (h, w, 3) float array; returns a new array."""
     pixels = np.asarray(rgb, dtype=np.float64)
     if pixels.ndim != 3 or pixels.shape[2] != 3:
@@ -78,6 +121,14 @@ def apply_grade_array(rgb: np.ndarray, state: dict) -> np.ndarray:
     out = y[..., None] + primary["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
+    if grade["schema"] == SCHEMA_V1:
+        out = _apply_curve_array(out, grade["curve"]["master"])
+        for channel, key in enumerate(("r", "g", "b")):
+            out[..., channel] = _apply_curve_array(
+                out[..., channel], grade["curve"][key]
+            )
+        out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
+
     cdl = grade["cdl"]
     slope = np.array(cdl["slope"], dtype=np.float64)
     offset = np.array(cdl["offset"], dtype=np.float64)
@@ -91,10 +142,15 @@ def apply_grade_array(rgb: np.ndarray, state: dict) -> np.ndarray:
     out = y[..., None] + cdl["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    lut = grade["lut"]
-    if lut["enabled"] and lut["intensity"] > 0.0:
-        t = float(lut["intensity"])
-        looked = 0.5 + 0.92 * (out - 0.5)
+    lut_state = grade["lut"]
+    if lut_state["enabled"] and lut_state["intensity"] > 0.0:
+        t = float(lut_state["intensity"])
+        if grade["schema"] == SCHEMA_V1:
+            if lut is None:
+                raise ValueError("enabled v1 LUT requires lut data")
+            looked = _sample_lut_array(lut, int(lut_state["size"]), out)
+        else:
+            looked = 0.5 + 0.92 * (out - 0.5)
         out = (1.0 - t) * out + t * looked
         out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 

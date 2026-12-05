@@ -1,15 +1,21 @@
-"""Deterministic float-RGB apply chain for grade_state.v0. No OBS/GPU."""
+"""Deterministic float-RGB apply chain for grade_state v0 and v1. No OBS/GPU.
+
+v0 keeps the historical placeholder LUT.  v1 adds master/RGB curves and a real
+3D LUT supplied by the caller as ``{"size": n, "data": [r,g,b, ...]}`` ordered
+red-fastest (the .cube order).
+"""
 
 from __future__ import annotations
 
 import math
 from typing import Sequence
 
-from .grade_state import validate_grade_state
-from .protocol import require
+from .grade_state import SCHEMA_V1, validate_grade_state
+from .protocol import ProtocolError, require
 
 # Rec.709 luma coefficients (scene-referred linear approximation for sat pivots).
 _LUMA = (0.2126, 0.7152, 0.0722)
+_WORK_LIMIT = 1_000_000.0
 
 
 def _as_pixels(rgb: Sequence[Sequence[float]]) -> list[list[float]]:
@@ -34,9 +40,6 @@ def _sat(pixel: list[float], amount: float) -> None:
         pixel[c] = y + amount * (pixel[c] - y)
 
 
-_WORK_LIMIT = 1_000_000.0
-
-
 def _finite_work(value: float) -> float:
     if not math.isfinite(value):
         return math.copysign(_WORK_LIMIT, 1.0 if value == 0.0 else value)
@@ -50,7 +53,6 @@ def _finite_work(value: float) -> float:
 def _pow_safe(value: float, power: float) -> float:
     try:
         if value < 0.0:
-            # ASC CDL power is defined on the shaped signal; keep sign for negatives.
             result = -((-value) ** power)
         else:
             result = value**power
@@ -60,7 +62,6 @@ def _pow_safe(value: float, power: float) -> float:
 
 
 def _soft_toward_hi(x: float, hi: float, soft: float) -> float:
-    """Asymptote to hi from below/above without exceeding hi."""
     knee = hi - soft
     if x <= knee:
         return x
@@ -69,7 +70,6 @@ def _soft_toward_hi(x: float, hi: float, soft: float) -> float:
 
 
 def _soft_toward_lo(x: float, lo: float, soft: float) -> float:
-    """Asymptote to lo without going below lo."""
     knee = lo + soft
     if x >= knee:
         return x
@@ -77,28 +77,24 @@ def _soft_toward_lo(x: float, lo: float, soft: float) -> float:
     return lo + soft * math.exp(-t / soft)
 
 
-def apply_grade_state(rgb: Sequence[Sequence[float]], state: dict) -> list[list[float]]:
-    """Apply validated grade_state to an iterable of RGB triples. Returns new pixels."""
-    gs = validate_grade_state(state)
-    pixels = _as_pixels(rgb)
+def _apply_input(pixels: list[list[float]], inp: dict) -> None:
+    if inp["profile"] != "rec709_sdr":
+        return
+    black = inp["black"]
+    white = inp["white"]
+    gamma = inp["gamma"]
+    gain = inp["gain"]
+    span = white - black
+    for pixel in pixels:
+        for c in range(3):
+            x = (pixel[c] - black) / span
+            x = max(0.0, x)
+            pixel[c] = _finite_work(gain * _pow_safe(x, 1.0 / gamma))
 
-    # Input min-set. unconfirmed → technical bypass (identity). rec709_sdr uses black/white/gamma/gain.
-    if gs["input"]["profile"] == "rec709_sdr":
-        black = gs["input"]["black"]
-        white = gs["input"]["white"]
-        gamma = gs["input"]["gamma"]
-        gain = gs["input"]["gain"]
-        span = white - black
-        for pixel in pixels:
-            for c in range(3):
-                x = (pixel[c] - black) / span
-                x = max(0.0, x)
-                pixel[c] = _finite_work(gain * _pow_safe(x, 1.0 / gamma))
 
-    primary = gs["primary"]
+def _apply_primary(pixels: list[list[float]], primary: dict) -> None:
     exposure = 2.0 ** primary["exposure_ev"]
     wb = primary["wb_temp_offset"]
-    # Simple warm/cool split: positive wb boosts R, cuts B.
     wb_r = 1.0 + wb
     wb_b = 1.0 - wb
     contrast = primary["contrast"]
@@ -112,7 +108,31 @@ def apply_grade_state(rgb: Sequence[Sequence[float]], state: dict) -> list[list[
         for c in range(3):
             pixel[c] = _finite_work(pixel[c])
 
-    cdl = gs["cdl"]
+
+def _curve_value(points: Sequence[Sequence[float]], value: float) -> float:
+    x = min(1.0, max(0.0, value))
+    for index in range(len(points) - 1):
+        x0, y0 = points[index]
+        x1, y1 = points[index + 1]
+        if x <= x1:
+            if x1 == x0:
+                return y1
+            t = (x - x0) / (x1 - x0)
+            return y0 + t * (y1 - y0)
+    return points[-1][1]
+
+
+def _apply_curves(pixels: list[list[float]], curve: dict) -> None:
+    master = curve["master"]
+    channels = (curve["r"], curve["g"], curve["b"])
+    for pixel in pixels:
+        for c in range(3):
+            pixel[c] = _finite_work(_curve_value(master, pixel[c]))
+        for c in range(3):
+            pixel[c] = _finite_work(_curve_value(channels[c], pixel[c]))
+
+
+def _apply_cdl(pixels: list[list[float]], cdl: dict) -> None:
     slope = cdl["slope"]
     offset = cdl["offset"]
     power = cdl["power"]
@@ -123,16 +143,65 @@ def apply_grade_state(rgb: Sequence[Sequence[float]], state: dict) -> list[list[
         for c in range(3):
             pixel[c] = _finite_work(pixel[c])
 
-    lut = gs["lut"]
-    if lut["enabled"] and lut["intensity"] > 0.0:
-        # Placeholder look: mild lift toward mid-gray; intensity blends vs identity.
-        t = lut["intensity"]
-        for pixel in pixels:
-            for c in range(3):
-                looked = 0.5 + 0.92 * (pixel[c] - 0.5)
-                pixel[c] = _finite_work((1.0 - t) * pixel[c] + t * looked)
 
-    out = gs["output"]
+def _sample_lut(data: Sequence[Sequence[float]], size: int, pixel: Sequence[float]) -> list[float]:
+    require(len(data) == size**3, "lut data length does not match size")
+    scaled = [min(1.0, max(0.0, float(value))) * (size - 1) for value in pixel]
+    lower = [int(math.floor(v)) for v in scaled]
+    upper = [min(v + 1, size - 1) for v in lower]
+    frac = [scaled[i] - lower[i] for i in range(3)]
+    red0, green0, blue0 = lower
+    red1, green1, blue1 = upper
+    fr, fg, fb = frac
+
+    def at(red: int, green: int, blue: int) -> Sequence[float]:
+        return data[(blue * size + green) * size + red]
+
+    c000, c100 = at(red0, green0, blue0), at(red1, green0, blue0)
+    c010, c110 = at(red0, green1, blue0), at(red1, green1, blue0)
+    c001, c101 = at(red0, green0, blue1), at(red1, green0, blue1)
+    c011, c111 = at(red0, green1, blue1), at(red1, green1, blue1)
+    result = []
+    for channel in range(3):
+        c00 = c000[channel] * (1 - fr) + c100[channel] * fr
+        c10 = c010[channel] * (1 - fr) + c110[channel] * fr
+        c01 = c001[channel] * (1 - fr) + c101[channel] * fr
+        c11 = c011[channel] * (1 - fr) + c111[channel] * fr
+        c0 = c00 * (1 - fg) + c10 * fg
+        c1 = c01 * (1 - fg) + c11 * fg
+        result.append(c0 * (1 - fb) + c1 * fb)
+    return result
+
+
+def _apply_lut_v0(pixels: list[list[float]], lut: dict) -> None:
+    if not lut["enabled"] or lut["intensity"] <= 0.0:
+        return
+    t = lut["intensity"]
+    for pixel in pixels:
+        for c in range(3):
+            looked = 0.5 + 0.92 * (pixel[c] - 0.5)
+            pixel[c] = _finite_work((1.0 - t) * pixel[c] + t * looked)
+
+
+def _apply_lut_v1(pixels: list[list[float]], lut: dict, data) -> None:
+    if not lut["enabled"] or lut["intensity"] <= 0.0:
+        return
+    if data is None:
+        raise ProtocolError("enabled v1 LUT requires lut data")
+    size = lut["size"]
+    if type(data) is dict:
+        require(int(data.get("size", -1)) == size, "lut data size mismatch")
+        table = data["data"]
+    else:
+        table = data
+    t = lut["intensity"]
+    for pixel in pixels:
+        looked = _sample_lut(table, size, pixel)
+        for c in range(3):
+            pixel[c] = _finite_work((1.0 - t) * pixel[c] + t * looked[c])
+
+
+def _apply_output(pixels: list[list[float]], out: dict) -> None:
     lo = out["black"]
     hi = out["white"]
     soft = out["softclip"]
@@ -143,9 +212,26 @@ def apply_grade_state(rgb: Sequence[Sequence[float]], state: dict) -> list[list[
                 x = _soft_toward_hi(x, hi, soft)
                 x = _soft_toward_lo(x, lo, soft)
             x = min(hi, max(lo, x))
-            # Absolute SDR display ceiling for first release.
             pixel[c] = min(1.0, max(0.0, x))
 
+
+def apply_grade_state(
+    rgb: Sequence[Sequence[float]], state: dict, lut=None
+) -> list[list[float]]:
+    """Apply a validated grade_state to RGB triples; returns new pixels."""
+    gs = validate_grade_state(state)
+    pixels = _as_pixels(rgb)
+
+    _apply_input(pixels, gs["input"])
+    _apply_primary(pixels, gs["primary"])
+    if gs["schema"] == SCHEMA_V1:
+        _apply_curves(pixels, gs["curve"])
+        _apply_cdl(pixels, gs["cdl"])
+        _apply_lut_v1(pixels, gs["lut"], lut)
+    else:
+        _apply_cdl(pixels, gs["cdl"])
+        _apply_lut_v0(pixels, gs["lut"])
+    _apply_output(pixels, gs["output"])
     return pixels
 
 
