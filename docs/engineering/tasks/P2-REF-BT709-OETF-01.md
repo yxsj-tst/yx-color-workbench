@@ -20,7 +20,7 @@
   - `python -m unittest discover -s product/tests -p test_*.py` → **219** OK
   - `python -B tools/ci/run_checks.py --suite portable` → pass（`OBS_runtime_device_delivery=not_run`）
   - 限制：合成 CPU only；无 HDMI/legal/OBS/相机真链；P2 Gate / isolation / F05 未动
-- 独立review：pending
+- 独立review：pass（tip `8676e92`；`cursor-review.p2-ref-bt709-oetf-01.r55`；`P2-REF-BT709-OETF-01-independent-review.md` + `P2-REF-BT709-OETF-01-review.json`；open findings=0）
 - QA记录/版本/结论：pending
 - 合并/发布授权：pending
 - 未验证项与交接：HDMI/legal 标签；相机→Magewell→OBS；S-Cinetone 真链；P2 Gate 全项；`isolation_pass`；F05。

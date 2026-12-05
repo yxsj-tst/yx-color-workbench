@@ -1,0 +1,16 @@
+# P2-REF-BT709-OETF-01 review
+
+- 对象commit或patch摘要/原始任务与设计：PR #55（https://github.com/yxsj-tst/yx-color-workbench/pull/55），分支 `codex/p2-ref-bt709-oetf-01`。审查 tip `8676e92fa9f95500e2c7065671b8106d89166013`（短号 `8676e92`）。提交历史：`8b80efb`（`bt709_oetf.py` / `verify_bt709_oetf.py` / 向量 JSON / `product/tests` / portable CI / 诚实文档与审查包）、`f02a945`（任务卡 PR 链接）、`8676e92`（任务卡 tip 同步）。`origin/main` = `8de27ff5184bc8fe1ca878a1490e050e4efda3e5`。`git diff origin/main...8676e92`：13 路径（README、`docs/04-evidence-and-open-questions.md`、`docs/05-working-domain-and-primary-conversion.md`、`product/tests/test_bt709_oetf.py`、`tests/reference/bt709-oetf-v0.1.json`、`tools/ci/checks.json`、`tools/bt709_oetf.py`、`tools/verify_bt709_oetf.py`、作者证据三份、任务卡与审查包）。**无 `contracts/`。** `tests/reference/working-domain-vectors.json` 与 `tools/verify_working_domain.py`**未**在本分支 diff 中改动；verifier 仅只读加载 `spaces[..].to_working_matrix` 做串联。
+- 执行者/上下文/独立性：**independent** · reviewer（非作者、非 QA）。
+  - `implementation_context` = `cursor-author.p2-ref-bt709-oetf-01`（与 `P2-REF-BT709-OETF-01-review-package.md` 一致）
+  - 本审查 `context` = `cursor-review.p2-ref-bt709-oetf-01.r55`
+  - 证据：`docs/engineering/evidence/P2-REF-BT709-OETF-01-review.json`
+- 检查范围（AC符合性/实现正确性）：
+  - **AC-01**：`tools/bt709_oetf.py` L10-16 ITU-R BT.709-6 公开常数（`LINEAR_BREAK=0.018`、`V_CUT=0.081`、`ALPHA=1.099`、`BETA=0.099`、`GAMMA=0.45`）；`scene_linear_to_bt709_signal` L53-55 `L >= LINEAR_BREAK` 走高幂支（`L=0.018` 等号走幂支）；`bt709_signal_to_scene_linear` L60-62 `V >= V_CUT` 逆幂支。`validate_bt709_rgb` 拒绝负与非有限；`clip_signal_rgb` / `clip_scene_linear_rgb` 对 `>1` clip+`clipped_flag`（项目 INFERENCE）；`decode_bt709_rgb` 不对 scene-linear 输出 clamp。
+  - **AC-02**：`tests/reference/bt709-oetf-v0.1.json` 含黑/白/18% 灰、`encode_breakpoint_power_l` 与 `±1e-8` 分支向量、clip decode/encode、3 条 `working_chain`（BT.709-D65→BT.2020）、5 条往返向量、`invalid_bt709_vectors` 1 条。审查者 `python -B tools/verify_bt709_oetf.py` → 16/16 vectors、decode=10、encode=6、`working_domain_chained=3`、`encode_decode_round_trip_vectors=5`、`max_abs_error=0`；`verify_breakpoint_branch_rules` 覆盖 `L≥0.018` 幂支与 `V_cut` 锚点。
+  - **AC-03**：`tools/ci/checks.json` portable 列表含 `verify_bt709_oetf.py`。审查者 `python -B tools/ci/run_checks.py --suite portable` → pass（`OBS_runtime_device_delivery=not_run`）。`python -m unittest discover -s product/tests -p test_*.py` → **219** OK。README L5/L20（P2 Gate 未关、合成向量≠真链、BT.709 OETF 非 BT.1886、S-Cinetone 无公开逆曲线）、`docs/04` L29、`docs/05` L43、verifier 末行 `stage_status=synthetic_cpu_reference_bt709_oetf_not_bt1886_not_cinetone_inverse_not_camera_hdmi_not_p2_gate`：**不**声称 P2 Gate 关闭、`isolation_pass`、相机/HDMI/OBS 硬件或 F05。JSON `status=synthetic_cpu_reference_not_camera_hdmi_obs`。
+  - **AC-04**：JSON `transfer.forward_oetf` / `inverse_oetf` 标 ITU published 分段；`out_of_range_input` 与 `linear_superrange_after_inverse` 区分 INFERENCE vs decode 不 clamp；`not_bt1886_display_eotf`、`not_limited_range_ycbcr`、`not_s_cinetone_inverse`；`transfer.s_cinetone=camera_rendered_look_no_published_inverse_not_in_this_stage`；模块头注释诚实标注 synthetic CPU。
+- 发现：无。open findings = 0。
+- 修复复核与版本：无待修复阻塞项。结论针对 tip `8676e92`。
+- 未检查/未测及原因：未跑 `windows` / native CI suite。未 OBS/相机/HDMI legal-range 实测；未 S-Cinetone 真链。未执行 QA、未发 GitHub PR 评论、未授权合并/发布。
+- 结论：**reviewed**（assessment `decision=pass`）。不代替 QA，也不构成 P2 Gate 关闭、Sony→Magewell→OBS 链路签收、`isolation_pass`、F05 或合并授权。
