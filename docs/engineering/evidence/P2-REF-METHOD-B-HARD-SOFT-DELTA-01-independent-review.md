@@ -1,0 +1,17 @@
+# P2-REF-METHOD-B-HARD-SOFT-DELTA-01 review
+
+- 对象commit或patch摘要/原始任务与设计：PR #69（https://github.com/yxsj-tst/yx-color-workbench/pull/69），分支 `codex/p2-ref-method-b-hard-soft-delta-01`。审查 tip `4d43e5e9e89601f327cfe8ba7ecf4f54a4c2cb3f`（短号 `4d43e5e`）。提交历史：`9ef9550`（编排/固定 JSON/verifier/`product/tests`/stage-trace/`checks.json`/诚实文档/作者证据）、`4d43e5e`（任务卡 PR URL）。`origin/main` = `8a927f417502fcd14b6f2892fe59075ee69f850e`。`git diff origin/main...4d43e5e`：14 路径、968 行新增；**无 `contracts/`**。
+- 执行者/上下文/独立性：**independent** · reviewer（非作者、非 QA）。
+  - `implementation_context` = `cursor-author.p2-ref-method-b-hard-soft-delta-01`
+  - 本审查 `context` = `cursor-review.p2-ref-method-b-hard-soft-delta-01.r69`
+  - 证据：`docs/engineering/evidence/P2-REF-METHOD-B-HARD-SOFT-DELTA-01-review.json`
+- 检查范围（AC符合性/实现正确性）：
+  - **诚实边界**：合成 CPU 编排 **同一 HLG 浮点 RGB** 上并行 **只读** Method B hard anchor `pipeline` 与 `gamut-soft-a5/v0` `pipeline`，记录 linear / `sdr_signal` 最大绝对差与 tone-mapped luma 匹配；可选并列 `pack_limited_rgb` 码差（`comparison_pack_not_serial_delivery`）。**不**外观 Gate、**不** OBS/平台、`appearance_gate=false`、honesty 各旗标 false；**不**关闭 P2 Gate / `isolation_pass` / F05。
+  - **AC-01**：`tools/method_b_hard_soft_delta.py` L58-110：`run_method_b_hard_soft_delta_v01` 经 `_load_hard_pipeline()` / `_load_soft_pipeline()` 只读调用既有 verifier `pipeline`；`include_limited_rgb` 时仅追加 `pack_limited_rgb`；结果含 `appearance_gate: False`（L91）及 `obs_encode`/`platform_delivery` false（L92-93）；无内联 tone/gamut 公式。
+  - **AC-02**：`tests/reference/method-b-hard-soft-delta-v0.1.json` **7** 条向量（含 `black`/`neutral_50` 近零差、`soft_differing_green` 显著 soft 差异、`red_boundary_clip` 边界）；每条含并列 `parallel_limited_rgb` 与 `published_soft_json_hard_soft_delta_max_abs` 交叉核对；`invalid_hlg_vectors` 1 条负通道 → `invalid_hlg_signal`（hard pipeline 入口，`verify_invalid_vectors` L78-90）。
+  - **AC-03**：`tools/ci/checks.json` portable 含 `verify_method_b_hard_soft_delta.py`。审查者 `python -B tools/verify_method_b_hard_soft_delta.py` → 7/7、`invalid_hlg_rejections=1`、`max_abs_error=0`（`...-independent-review-verify-run.txt`）。`python -m unittest discover -s product/tests -p test_*.py` → **308** OK（`...-independent-review-unittest-run.txt`）。`python -B tools/ci/run_checks.py --suite portable` → pass（`...-independent-review-portable-ci-run.txt`）。`python -B tools/verify_stage_trace.py` → 24 stages、17 edges、18 paths（`...-independent-review-stage-trace-verify-run.txt`）。`stage-trace-v0.1.json` 登记 `method_b_hard_soft_delta` 与 path `method_b_hard_soft_delta_executable`。README、`docs/04` L43、`docs/05` 诚实声明。作者四份 `P2-REF-METHOD-B-HARD-SOFT-DELTA-01-author-*-run.txt` 首字节 **非** UTF-16 BOM（`FF FE`）；读头 `72 65` / `73 74` / `2E 2E` / `6D 65`（UTF-8）。
+  - **AC-04**：verifier 末行 `stage_status=synthetic_cpu_method_b_hard_soft_delta_not_appearance_gate_not_obs_not_p2_gate`（`verify_method_b_hard_soft_delta.py` L130-132）；JSON `status` 同语义（L3）；`verify_honesty` 要求 `p2_gate`/`hardware_chain`/`appearance_gate`/`obs_encode`/`platform_delivery` false（L93-103）。
+- 发现：无。open findings = 0。
+- 修复复核与版本：无待修复阻塞项。结论针对 tip `4d43e5e`。
+- 未检查/未测及原因：未跑 `windows` / native CI suite。未 OBS 实测、未 GPU/设备链、未外观审定。未执行 QA、未发 GitHub PR 评论、未授权合并/发布。
+- 结论：**reviewed**（assessment `decision=pass`）。不代替 QA，也不构成 P2 Gate 关闭、外观 Gate、`isolation_pass`、OBS/平台签收或合并授权。

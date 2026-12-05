@@ -182,6 +182,17 @@
       "note": "Orchestrates read-only gamut-soft-a5/v0 pipeline and sdr-output-quant-limited only; optional parallel Y′CbCr from same sdr_signal; not appearance Gate."
     },
     {
+      "id": "method_b_hard_soft_delta",
+      "policy": "method-b-hard-soft-delta/v0.1",
+      "role": "other",
+      "in_domain": "BT.2100-HLG_normalized_float_rgb",
+      "out_domain": "hard_vs_soft_delta_linear_sdr_signal_optional_limited_rgb",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_method_b_hard_soft_delta.py",
+      "json": "tests/reference/method-b-hard-soft-delta-v0.1.json",
+      "note": "Executable hard vs soft comparison only; orchestrates read-only Method B anchor and gamut-soft-a5/v0; optional parallel limited RGB packs; not appearance Gate."
+    },
+    {
       "id": "gamut_soft_a5",
       "policy": "gamut-soft-a5/v0",
       "role": "gamut",
@@ -321,6 +332,12 @@
       "status": "active_synthetic",
       "stage_ids": ["method_b_soft_sdr_chain"],
       "note": "Single orchestrator runs gamut-soft-a5/v0 pipeline (read-only) then sdr-output-quant-limited; optional parallel Y′CbCr pack from same sdr_signal."
+    },
+    {
+      "id": "method_b_hard_soft_delta_executable",
+      "status": "active_synthetic",
+      "stage_ids": ["method_b_hard_soft_delta"],
+      "note": "Single orchestrator compares Method B hard anchor vs gamut-soft-a5/v0 on the same HLG input; optional limited RGB packs for both; comparison only, not appearance Gate."
     },
     {
       "id": "hlg_color_superwhite_sdr",

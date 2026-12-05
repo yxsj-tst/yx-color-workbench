@@ -1,0 +1,373 @@
+{
+  "schema": "yx-color-workbench.method-b-hard-soft-delta.v0.1",
+  "status": "synthetic_cpu_method_b_hard_soft_delta_not_appearance_gate_not_obs_not_p2_gate",
+  "policy": "method-b-hard-soft-delta/v0.1",
+  "honesty": {
+    "p2_gate": false,
+    "isolation_pass": false,
+    "hardware_chain": false,
+    "appearance_gate": false,
+    "obs_encode": false,
+    "platform_delivery": false,
+    "note": "Executable comparison of read-only Method B hard anchor vs gamut-soft-a5/v0; optional limited RGB packs for both; not appearance Gate / not OBS."
+  },
+  "hard_profile": {
+    "policy": "yx-method-b-anchor-profile-v0.1",
+    "json": "tests/reference/method-b-anchor-profile-v0.1.json"
+  },
+  "soft_profile": {
+    "policy": "gamut-soft-a5/v0",
+    "json": "tests/reference/method-b-gamut-soft-a5-v0.json"
+  },
+  "tolerance_max_abs": 1e-10,
+  "tone_luma_match_tolerance": 1e-10,
+  "vectors": [
+    {
+      "id": "black",
+      "hlg_rgb": [
+        0,
+        0,
+        0
+      ],
+      "hard_mapped_bt709_linear": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "soft_mapped_bt709_linear": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hard_sdr_signal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "soft_sdr_signal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hard_soft_delta_linear_max_abs": 0.0,
+      "hard_soft_delta_sdr_signal_max_abs": 0.0,
+      "tone_mapped_luma_match": 0.0,
+      "published_soft_json_hard_soft_delta_max_abs": 0.0,
+      "parallel_limited_rgb": {
+        "role": "comparison_pack_not_serial_delivery",
+        "hard_limited_rgb_codes": [
+          16,
+          16,
+          16
+        ],
+        "soft_limited_rgb_codes": [
+          16,
+          16,
+          16
+        ],
+        "hard_clipped_flag": false,
+        "soft_clipped_flag": false,
+        "hard_soft_code_delta_max_abs": 0
+      }
+    },
+    {
+      "id": "neutral_50",
+      "hlg_rgb": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "hard_mapped_bt709_linear": [
+        0.22507968856125557,
+        0.22507968856125524,
+        0.22507968856125543
+      ],
+      "soft_mapped_bt709_linear": [
+        0.22507968856125532,
+        0.22507968856125532,
+        0.22507968856125532
+      ],
+      "hard_sdr_signal": [
+        0.53720510035794,
+        0.5372051003579397,
+        0.5372051003579398
+      ],
+      "soft_sdr_signal": [
+        0.5372051003579397,
+        0.5372051003579397,
+        0.5372051003579397
+      ],
+      "hard_soft_delta_linear_max_abs": 2.498001805406602e-16,
+      "hard_soft_delta_sdr_signal_max_abs": 3.3306690738754696e-16,
+      "tone_mapped_luma_match": 0.0,
+      "published_soft_json_hard_soft_delta_max_abs": 2.498001805406602e-16,
+      "parallel_limited_rgb": {
+        "role": "comparison_pack_not_serial_delivery",
+        "hard_limited_rgb_codes": [
+          134,
+          134,
+          134
+        ],
+        "soft_limited_rgb_codes": [
+          134,
+          134,
+          134
+        ],
+        "hard_clipped_flag": false,
+        "soft_clipped_flag": false,
+        "hard_soft_code_delta_max_abs": 0
+      }
+    },
+    {
+      "id": "reference_white_75",
+      "hlg_rgb": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "hard_mapped_bt709_linear": [
+        0.6962998201252881,
+        0.6962998201252861,
+        0.6962998201252869
+      ],
+      "soft_mapped_bt709_linear": [
+        0.6962998201252866,
+        0.6962998201252866,
+        0.6962998201252866
+      ],
+      "hard_sdr_signal": [
+        0.8600000000000008,
+        0.8599999999999998,
+        0.8600000000000002
+      ],
+      "soft_sdr_signal": [
+        0.86,
+        0.86,
+        0.86
+      ],
+      "hard_soft_delta_linear_max_abs": 1.5543122344752192e-15,
+      "hard_soft_delta_sdr_signal_max_abs": 7.771561172376096e-16,
+      "tone_mapped_luma_match": 0.0,
+      "published_soft_json_hard_soft_delta_max_abs": 1.5543122344752192e-15,
+      "parallel_limited_rgb": {
+        "role": "comparison_pack_not_serial_delivery",
+        "hard_limited_rgb_codes": [
+          204,
+          204,
+          204
+        ],
+        "soft_limited_rgb_codes": [
+          204,
+          204,
+          204
+        ],
+        "hard_clipped_flag": false,
+        "soft_clipped_flag": false,
+        "hard_soft_code_delta_max_abs": 0
+      }
+    },
+    {
+      "id": "moderate_green_soft",
+      "hlg_rgb": [
+        0.25,
+        0.45,
+        0.25
+      ],
+      "hard_mapped_bt709_linear": [
+        0.0,
+        0.19001446129169536,
+        0.053790562018329685
+      ],
+      "soft_mapped_bt709_linear": [
+        0.007981380313499542,
+        0.18714467054198522,
+        0.05870012039743961
+      ],
+      "hard_sdr_signal": [
+        0.0,
+        0.5006041429631866,
+        0.29588812387389984
+      ],
+      "soft_sdr_signal": [
+        0.1336182672661438,
+        0.4974398914838632,
+        0.30685479447491115
+      ],
+      "hard_soft_delta_linear_max_abs": 0.007981380313499542,
+      "hard_soft_delta_sdr_signal_max_abs": 0.1336182672661438,
+      "tone_mapped_luma_match": 0.0,
+      "published_soft_json_hard_soft_delta_max_abs": 0.007981380313499542,
+      "parallel_limited_rgb": {
+        "role": "comparison_pack_not_serial_delivery",
+        "hard_limited_rgb_codes": [
+          16,
+          126,
+          81
+        ],
+        "soft_limited_rgb_codes": [
+          45,
+          125,
+          83
+        ],
+        "hard_clipped_flag": false,
+        "soft_clipped_flag": false,
+        "hard_soft_code_delta_max_abs": 29
+      }
+    },
+    {
+      "id": "yellow_soft",
+      "hlg_rgb": [
+        0.65,
+        0.65,
+        0.2
+      ],
+      "hard_mapped_bt709_linear": [
+        0.47283174453830495,
+        0.4472372665573859,
+        0.0
+      ],
+      "soft_mapped_bt709_linear": [
+        0.47161109476883295,
+        0.4466124511217451,
+        0.009786778775516192
+      ],
+      "hard_sdr_signal": [
+        0.7319157524062151,
+        0.7151395993722556,
+        0.0
+      ],
+      "soft_sdr_signal": [
+        0.7311278695899546,
+        0.7147231421394178,
+        0.14546769973542062
+      ],
+      "hard_soft_delta_linear_max_abs": 0.009786778775516192,
+      "hard_soft_delta_sdr_signal_max_abs": 0.14546769973542062,
+      "tone_mapped_luma_match": 0.0,
+      "published_soft_json_hard_soft_delta_max_abs": 0.009786778775516192,
+      "parallel_limited_rgb": {
+        "role": "comparison_pack_not_serial_delivery",
+        "hard_limited_rgb_codes": [
+          176,
+          173,
+          16
+        ],
+        "soft_limited_rgb_codes": [
+          176,
+          173,
+          48
+        ],
+        "hard_clipped_flag": false,
+        "soft_clipped_flag": false,
+        "hard_soft_code_delta_max_abs": 32
+      }
+    },
+    {
+      "id": "magenta_soft",
+      "hlg_rgb": [
+        0.65,
+        0.2,
+        0.65
+      ],
+      "hard_mapped_bt709_linear": [
+        0.6182400756996796,
+        0.0,
+        0.44322454841784137
+      ],
+      "soft_mapped_bt709_linear": [
+        0.600590281590202,
+        0.00634670836825019,
+        0.43236784440254217
+      ],
+      "hard_sdr_signal": [
+        0.8184311439429061,
+        0.0,
+        0.7124590693453322
+      ],
+      "soft_sdr_signal": [
+        0.8086134456233661,
+        0.12144935878620311,
+        0.7051349562102189
+      ],
+      "hard_soft_delta_linear_max_abs": 0.017649794109477646,
+      "hard_soft_delta_sdr_signal_max_abs": 0.12144935878620311,
+      "tone_mapped_luma_match": 0.0,
+      "published_soft_json_hard_soft_delta_max_abs": 0.017649794109477646,
+      "parallel_limited_rgb": {
+        "role": "comparison_pack_not_serial_delivery",
+        "hard_limited_rgb_codes": [
+          195,
+          16,
+          172
+        ],
+        "soft_limited_rgb_codes": [
+          193,
+          43,
+          170
+        ],
+        "hard_clipped_flag": false,
+        "soft_clipped_flag": false,
+        "hard_soft_code_delta_max_abs": 27
+      }
+    },
+    {
+      "id": "red_boundary_clip",
+      "hlg_rgb": [
+        1,
+        0.2,
+        0.1
+      ],
+      "hard_mapped_bt709_linear": [
+        1.0,
+        0.6182462053690638,
+        0.6385507244924734
+      ],
+      "soft_mapped_bt709_linear": [
+        1.0,
+        0.6184511484258013,
+        0.6387447671461939
+      ],
+      "hard_sdr_signal": [
+        1.0,
+        0.8184345249769737,
+        0.8295287022311805
+      ],
+      "soft_sdr_signal": [
+        1.0,
+        0.8185475572510869,
+        0.8296337250066753
+      ],
+      "hard_soft_delta_linear_max_abs": 0.00020494305673746105,
+      "hard_soft_delta_sdr_signal_max_abs": 0.0001130322741131895,
+      "tone_mapped_luma_match": 0.0,
+      "published_soft_json_hard_soft_delta_max_abs": 0.00020494305673746105,
+      "parallel_limited_rgb": {
+        "role": "comparison_pack_not_serial_delivery",
+        "hard_limited_rgb_codes": [
+          235,
+          195,
+          198
+        ],
+        "soft_limited_rgb_codes": [
+          235,
+          195,
+          198
+        ],
+        "hard_clipped_flag": false,
+        "soft_clipped_flag": false,
+        "hard_soft_code_delta_max_abs": 0
+      }
+    }
+  ],
+  "invalid_hlg_vectors": [
+    {
+      "id": "negative_channel",
+      "hlg_rgb": [
+        -0.1,
+        0.5,
+        0.5
+      ],
+      "expected_error": "invalid_hlg_signal"
+    }
+  ]
+}
