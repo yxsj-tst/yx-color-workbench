@@ -54,7 +54,78 @@ def vectorscope_image(rgb: np.ndarray, size: int = 160):
     return array_to_qimage(np.repeat(grid[:, :, None], 3, axis=2) * np.array([0.95, 0.75, 0.35]))
 
 
+def _channel_waveform(channel: np.ndarray, width: int, height: int) -> np.ndarray:
+    rows, columns = channel.shape
+    grid = np.zeros((height, width), dtype=np.float64)
+    column_index = np.minimum((np.arange(columns) * width // columns), width - 1)
+    column_index = np.broadcast_to(column_index, channel.shape)
+    row_index = np.minimum((np.clip(channel, 0.0, 1.0) * (height - 1)).astype(np.int64), height - 1)
+    np.add.at(grid, (row_index, column_index), 1.0)
+    peak = grid.max()
+    if peak > 0:
+        grid = np.log1p(grid) / np.log1p(peak)
+    return grid
+
+
+def parade_rgb(rgb: np.ndarray, width: int = 160, height: int = 128) -> np.ndarray:
+    """Separate R/G/B waveforms laid out side by side."""
+    values = np.asarray(rgb, dtype=np.float64)
+    if values.ndim != 3 or values.shape[2] != 3:
+        raise ValueError("rgb must have shape (h, w, 3)")
+    return np.stack(
+        [
+            _channel_waveform(values[..., 0], width, height),
+            _channel_waveform(values[..., 1], width, height),
+            _channel_waveform(values[..., 2], width, height),
+        ],
+        axis=1,
+    )
+
+
+def parade_image(rgb: np.ndarray, width: int = 160, height: int = 128):
+    grid = parade_rgb(rgb, width=width, height=height)
+    panel = np.zeros((height, width * 3, 3), dtype=np.float64)
+    tints = (
+        np.array([1.0, 0.25, 0.25]),
+        np.array([0.3, 1.0, 0.35]),
+        np.array([0.35, 0.55, 1.0]),
+    )
+    for channel, tint in enumerate(tints):
+        column = grid[:, channel, :]
+        panel[:, channel * width : (channel + 1) * width, :] = column[:, :, None] * tint
+    return array_to_qimage(panel)
+
+
+_FALSE_COLOR_BANDS = (
+    (0.02, (0.25, 0.0, 0.35)),
+    (0.08, (0.0, 0.2, 0.85)),
+    (0.20, (0.0, 0.8, 0.8)),
+    (0.35, (0.0, 0.7, 0.1)),
+    (0.55, (0.9, 0.9, 0.0)),
+    (0.80, (1.0, 0.45, 0.0)),
+    (0.95, (0.9, 0.0, 0.0)),
+)
+
+
+def false_color_image(rgb: np.ndarray):
+    """Approximate false colour: purple shadows, green/yellow mid, red/white highlights."""
+    values = np.asarray(rgb, dtype=np.float64)
+    if values.ndim != 3 or values.shape[2] != 3:
+        raise ValueError("rgb must have shape (h, w, 3)")
+    luma = np.clip(values @ _LUMA, 0.0, 1.0)
+    output = np.ones((*luma.shape, 3), dtype=np.float64)
+    assigned = np.zeros(luma.shape, dtype=bool)
+    for threshold, colour in _FALSE_COLOR_BANDS:
+        band = (~assigned) & (luma < threshold)
+        output[band] = colour
+        assigned = assigned | band
+    return array_to_qimage(output)
+
+
 __all__ = [
+    "false_color_image",
+    "parade_image",
+    "parade_rgb",
     "vectorscope_image",
     "vectorscope_rgb",
     "waveform_image",

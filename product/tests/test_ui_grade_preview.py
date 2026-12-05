@@ -285,6 +285,27 @@ class GradePreviewWindowTests(unittest.TestCase):
         self.assertTrue(panel.window_enabled.isChecked())
         self.assertTrue(window.grade_preview.window_edit)
 
+    def test_new_scopes_and_hold_compare(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "source.png"
+            _gradient_image(64, 48).save(str(path))
+            window.grade_preview.load_image(path)
+        window.grade_preview.set_grade_state(window.bridge.grade_snapshot()["state"])
+        window.grade_preview.set_mode("graded")
+        window.grade_preview.render_now()
+        combo = window.grade_preview.scope_mode
+        combo.setCurrentIndex(combo.findData("parade"))
+        self.assertEqual(window.grade_preview.scope_stack.currentIndex(), 3)
+        combo.setCurrentIndex(combo.findData("falsecolor"))
+        self.assertEqual(window.grade_preview.scope_stack.currentIndex(), 4)
+        window.grade_preview.hold_btn.pressed.emit()
+        self.assertEqual(window.grade_preview.mode, "raw")
+        window.grade_preview.hold_btn.released.emit()
+        self.assertEqual(window.grade_preview.mode, "graded")
+
     def test_mask_view_renders_with_secondary(self):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)

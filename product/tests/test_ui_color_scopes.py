@@ -18,7 +18,11 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from yx_cwb_ui.app import create_app  # noqa: E402
 from yx_cwb_ui.color_wheel import WheelPanel, _hue_rgb  # noqa: E402
+from yx_cwb_ui.grade_render import qimage_to_array  # noqa: E402
 from yx_cwb_ui.scopes import (  # noqa: E402
+    false_color_image,
+    parade_image,
+    parade_rgb,
     vectorscope_image,
     vectorscope_rgb,
     waveform_image,
@@ -88,6 +92,38 @@ class ScopeTests(unittest.TestCase):
         row, column = np.unravel_index(int(np.argmax(grid)), grid.shape)
         self.assertAlmostEqual(column / 63.0, 0.5, delta=0.05)
         self.assertAlmostEqual(row / 63.0, 0.5, delta=0.05)
+
+
+class ParadeAndFalseColorTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = create_app(["test_scope_parade"])
+
+    def test_parade_layout(self):
+        rng = np.random.default_rng(3)
+        rgb = rng.uniform(0.0, 1.0, size=(40, 60, 3))
+        grid = parade_rgb(rgb, width=80, height=64)
+        self.assertEqual(grid.shape, (64, 3, 80))
+        image = parade_image(rgb, width=80, height=64)
+        self.assertEqual(qimage_to_array(image).shape, (64, 240, 3))
+
+    def test_parade_red_panel_follows_red(self):
+        dark = np.zeros((32, 64, 3))
+        bright = np.zeros((32, 64, 3))
+        bright[..., 0] = 1.0
+        dark_grid = parade_rgb(dark, width=64, height=32)
+        bright_grid = parade_rgb(bright, width=64, height=32)
+        dark_row = int(np.argmax(dark_grid[:, 0, :].sum(axis=1)))
+        bright_row = int(np.argmax(bright_grid[:, 0, :].sum(axis=1)))
+        self.assertGreater(bright_row, dark_row)
+        self.assertEqual(int(np.argmax(bright_grid[:, 1, :].sum(axis=1))), 0)
+
+    def test_false_color_bands(self):
+        pixels = np.array([[[0.0, 0.0, 0.0], [1.0, 1.0, 1.0], [0.18, 0.18, 0.18]]])
+        out = qimage_to_array(false_color_image(pixels))
+        self.assertGreater(out[0, 0, 2], out[0, 0, 0])
+        np.testing.assert_allclose(out[0, 1], [1.0, 1.0, 1.0], atol=1e-6)
+        self.assertGreater(out[0, 2, 1], out[0, 2, 0])
 
 
 if __name__ == "__main__":

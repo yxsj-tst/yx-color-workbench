@@ -30,7 +30,12 @@ from .grade_render import (
     render_qimage,
     secondary_mask,
 )
-from .scopes import vectorscope_image, waveform_image
+from .scopes import (
+    false_color_image,
+    parade_image,
+    vectorscope_image,
+    waveform_image,
+)
 
 
 class HistogramView(QWidget):
@@ -118,6 +123,8 @@ class GradeImagePreview(QWidget):
         self.scope_mode.addItem("直方图", "histogram")
         self.scope_mode.addItem("波形", "waveform")
         self.scope_mode.addItem("矢量", "vectorscope")
+        self.scope_mode.addItem("RGB 波形", "parade")
+        self.scope_mode.addItem("伪色", "falsecolor")
         self.scope_mode.currentIndexChanged.connect(self._update_scope)
         self.split_compare = QCheckBox("分屏对比")
         self.split_compare.setObjectName("chkSplitCompare")
@@ -136,12 +143,20 @@ class GradeImagePreview(QWidget):
         self.waveform_view = QLabel("波形")
         self.waveform_view.setObjectName("waveformView")
         self.waveform_view.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.parade_view = QLabel("RGB 波形")
+        self.parade_view.setObjectName("paradeView")
+        self.parade_view.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.false_view = QLabel("伪色")
+        self.false_view.setObjectName("falseColorView")
+        self.false_view.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.vector_view = QLabel("矢量")
         self.vector_view.setObjectName("vectorscopeView")
         self.vector_view.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.scope_stack.addWidget(self.histogram)
         self.scope_stack.addWidget(self.waveform_view)
         self.scope_stack.addWidget(self.vector_view)
+        self.scope_stack.addWidget(self.parade_view)
+        self.scope_stack.addWidget(self.false_view)
         image_column.addWidget(self.scope_stack)
         layout.addLayout(image_column, 3)
 
@@ -172,11 +187,18 @@ class GradeImagePreview(QWidget):
         self.export_lut_btn.setObjectName("btnGradePreviewExportLut")
         self.export_lut_btn.setToolTip("把当前调色烘焙为 33³ .cube，供 OBS/其他工具使用")
         self.export_lut_btn.clicked.connect(self._on_export_lut_clicked)
+        self.hold_btn = QPushButton("按住看原图")
+        self.hold_btn.setObjectName("btnHoldCompare")
+        self.hold_btn.setToolTip("按住临时显示原图，松开回到调色")
+        self.hold_btn.pressed.connect(self._on_hold_pressed)
+        self.hold_btn.released.connect(self._on_hold_released)
+        self._hold_mode = None
         for button in (
             self.load_btn,
             self.export_btn,
             self.import_lut_btn,
             self.export_lut_btn,
+            self.hold_btn,
         ):
             controls.addWidget(button)
 
@@ -244,6 +266,17 @@ class GradeImagePreview(QWidget):
             return
         self._state = state
         self._schedule()
+
+    def _on_hold_pressed(self) -> None:
+        if self._source is None or self._mode != "graded":
+            return
+        self._hold_mode = "graded"
+        self.set_mode("raw")
+
+    def _on_hold_released(self) -> None:
+        if self._hold_mode == "graded":
+            self.set_mode("graded")
+        self._hold_mode = None
 
     def set_pick_mode(self, enabled: bool) -> None:
         self._pick_mode = bool(enabled)
@@ -397,7 +430,9 @@ class GradeImagePreview(QWidget):
 
     def _update_scope(self, _index: int | None = None) -> None:
         mode = self.scope_mode.currentData()
-        self.scope_stack.setCurrentIndex({"histogram": 0, "waveform": 1, "vectorscope": 2}[mode])
+        self.scope_stack.setCurrentIndex(
+            {"histogram": 0, "waveform": 1, "vectorscope": 2, "parade": 3, "falsecolor": 4}[mode]
+        )
         if self._shown_array is None:
             return
         if mode == "histogram":
@@ -405,6 +440,24 @@ class GradeImagePreview(QWidget):
         elif mode == "waveform":
             image = waveform_image(self._shown_array)
             self.waveform_view.setPixmap(
+                QPixmap.fromImage(image).scaled(
+                    self.scope_stack.size(),
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            )
+        elif mode == "parade":
+            image = parade_image(self._shown_array)
+            self.parade_view.setPixmap(
+                QPixmap.fromImage(image).scaled(
+                    self.scope_stack.size(),
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            )
+        elif mode == "falsecolor":
+            image = false_color_image(self._shown_array)
+            self.false_view.setPixmap(
                 QPixmap.fromImage(image).scaled(
                     self.scope_stack.size(),
                     Qt.AspectRatioMode.KeepAspectRatio,
