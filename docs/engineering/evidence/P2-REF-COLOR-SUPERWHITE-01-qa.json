@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-COLOR-SUPERWHITE-01",
+  "role": "qa",
+  "implementation_context": "cursor-author.p2-ref-color-superwhite-01",
+  "context": "cursor-qa.p2-ref-color-superwhite-01.q51",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-COLOR-SUPERWHITE-01-qa.md; color_superwhite.py L94-102 colored_superwhite vs neutral_or_in_range_gamut_hard_v0; verify_color_superwhite.py in_range check; QA verify 6/6 colored_superwhite_vectors=2 P2-REF-COLOR-SUPERWHITE-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-COLOR-SUPERWHITE-01-qa.md; color_superwhite.py L23-26 validate_hlg_rgb L105-108 policy chroma_reduced; color-superwhite-v0.json invalid_hlg; QA invalid_hlg_rejections=1 P2-REF-COLOR-SUPERWHITE-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-COLOR-SUPERWHITE-01-qa.md; color-superwhite-v0.json 6 vectors; QA verify max_abs_error=0; product/tests test_color_superwhite via 194 OK unittest P2-REF-COLOR-SUPERWHITE-01-qa-unittest-run.txt"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-COLOR-SUPERWHITE-01-qa.md; checks.json verify_color_superwhite.py; QA portable CI pass P2-REF-COLOR-SUPERWHITE-01-qa-portable-ci-run.txt UTF-8; QA unittest 194 OK; README docs/04 docs/08 docs/10 honest; no contracts in origin/main diff"
+    }
+  ]
+}

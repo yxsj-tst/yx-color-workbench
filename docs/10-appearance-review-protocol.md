@@ -30,7 +30,7 @@ python -B tools/verify_appearance_review_assets.py
 
 这些图由项目代码生成，不含第三方图片、人物或专有测试素材。PNG 保存的是 8-bit full-range RGB 中的 inverse-BT.1886 signal；普通 PNG 查看器、系统色彩管理和显示器状态不受本工具控制，因此只能做相对 A/B，不是平台最终画面证据。
 
-彩色 HLG 合成输入限制在 `[0,1]`。首次生成时发现，高饱和彩色 `HLG>1` 经 tone map 到 100 cd/m² 后仍保留色度，会超出 `gamut-hard/v0` 在目标峰值处仅剩白点的定义域并触发显式错误。当前只保留中性 `1.1` super-white；彩色 super-white 策略必须另立契约，不能为了出图静默裁剪。
+彩色 HLG 合成输入**仍**限制在 `[0,1]`（另保留中性 `1.1` super-white），以便现有 A/B 套件与历史盲测 key 可对照。项目已另立合成 CPU 契约 `color-superwhite/v0`（见 `tools/verify_color_superwhite.py`）：彩色 `HLG>1` 在 tone map 后沿 mapped-Y 中性轴去饱和或收成白，并拒绝非法 HLG；该策略**不是** ITU 规范、**不**等于本协议的外观批准，也**未**自动放宽本节输入域或关闭 hard/soft 外观 Gate。
 
 ## 盲测规则
 

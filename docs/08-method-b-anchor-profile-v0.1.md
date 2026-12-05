@@ -83,6 +83,21 @@ python -B tools/verify_sdr_output_quant_limited.py
 
 该阶段只证明码值打包自洽；**不**关闭 P2 Gate、**不**代表 OBS/采集卡 limited 链路已测、**不**含抖动或 Y′CbCr。
 
+## 彩色 super-white：`color-superwhite/v0`
+
+在 **同一** tone curve 与 BT.2020→BT.709 矩阵之后、`gamut-hard/v0` 之前或与之衔接的项目策略（非 ITU 授权）：
+
+- **HLG∈[0,1] 的彩色**：继续 `gamut-hard/v0` neutral-axis 压缩，输出与 `verify_method_b_anchor_profile.py` 一致。
+- **中性等亮 `HLG>1`**：沿用现有峰值→白路径。
+- **彩色且任一通道 `HLG>1`**：以 tone-mapped 亮度对应的 BT.709 linear 中性 `(Y,Y,Y)` 为锚，沿中性轴缩小色度直至落入 `[0,1]³`；若 mapped Y 触顶则输出 `(1,1,1)`。记录 `policy=color-superwhite/v0` 与 `chroma_reduced`。
+- **非有限或负 HLG**：拒绝（`invalid_hlg_signal`）。
+
+```powershell
+python -B tools/verify_color_superwhite.py
+```
+
+该策略只为合成 reference 与后续生成器扩展提供明确行为；**不**关闭 P2 Gate、**不**关闭外观审定、**不**声称 HLG 采集硬件已验证。
+
 ## 验证范围
 
 执行：

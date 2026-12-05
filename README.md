@@ -17,7 +17,7 @@
 
 - P0 产品范围：已确认。
 - P1 现场流程：已完成流程级定义。
-- P2 色彩契约：进行中（**Gate 未关**）。Y′CbCr→BT.2020 scene-linear、线性原色转换和 HLG display EOTF/OOTF 已有固定向量；hard baseline 6/6、Annex 5 soft-gamut 13/13 通过；Method B 浮点 `sdr_signal` 之后另有合成 **8-bit limited RGB** CPU reference（`verify_sdr_output_quant_limited.py`，非平台编码/Y′CbCr）。匿名合成 A/B 套件已建立；另从用户 OBS SDR 录像固定了 10 帧私有现场场景验证板，用于检查中性起点、调整余量和伪影，不规定固定人物效果。案例机已记录一次 OBS 30 portable SDR 合成源中性 `rec709_sdr` 写读证据（`P2-CASE-SDR-NEUTRAL-01`；采集/相机当日缺席）。原始 HLG 输入和 Sony→Magewell→OBS 真机链路仍未关闭。
+- P2 色彩契约：进行中（**Gate 未关**）。Y′CbCr→BT.2020 scene-linear、线性原色转换和 HLG display EOTF/OOTF 已有固定向量；hard baseline 6/6、Annex 5 soft-gamut 13/13 通过；Method B 浮点 `sdr_signal` 之后另有合成 **8-bit limited RGB** CPU reference（`verify_sdr_output_quant_limited.py`，非平台编码/Y′CbCr）与 **colored HLG super-white** 策略 `color-superwhite/v0`（`verify_color_superwhite.py`，非 ITU/非外观 Gate）。匿名合成 A/B 套件已建立；另从用户 OBS SDR 录像固定了 10 帧私有现场场景验证板，用于检查中性起点、调整余量和伪影，不规定固定人物效果。案例机已记录一次 OBS 30 portable SDR 合成源中性 `rec709_sdr` 写读证据（`P2-CASE-SDR-NEUTRAL-01`；采集/相机当日缺席）。原始 HLG 输入和 Sony→Magewell→OBS 真机链路仍未关闭。
 - P3 领域与状态模型：负责人已批准规划 Gate，四份 v0 领域契约冻结。P4 仍须验证 OBS 身份持久性、revision、原子事务、只读重连和输入变化检测。
 - P4 技术原型：**2026-12-03 有条件通过**（[F06 签收](docs/95-f06-consolidated-signoff.md)）。F01–F04 范围内有条件通过；F05 为 W1b 有条件（正式 T2 未验证通过，失败事实保留）。不等于 P2 关闭或产品发布。
 - P5：**2026-12-03 有条件通过**（路径 α；[docs/110](docs/110-p5-workbench-specification.md) §11；走查 [docs/114](docs/114-p5-walkthrough-results-2026-12-03.md)；F/备份→P6；无真实 OBS）。
