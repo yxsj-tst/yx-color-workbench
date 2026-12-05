@@ -23,6 +23,6 @@
   - 单测：`python -m unittest discover -s product/tests -p test_*.py` → **183** OK。
   - portable：`python -B tools/ci/run_checks.py --suite portable` → pass。
   - 限制：案例机 OBS 原生 pipe 本次仅一次 grade commit；client 漂移在 RestoreSession 内存完成，恢复后与种子 hash 一致故 OBS apply 跳过；B06 负例为 S5 会话探针非杀进程；未签/未装/F05/OBS33 未做。
-- 独立review：pending
+- 独立review：`cursor-review.p7-isol-f04-path.r47`；reviewed tip `4a9b2ab`；`P7-ISOL-F04-PATH-independent-review.md`；evidence `P7-ISOL-F04-PATH-review.json`；decision=pass，open_findings=0。
 - QA记录/版本/结论：pending
 - 未验证项与交接：F05；OBS33；签名/客户安装；P2 真机
