@@ -1,0 +1,203 @@
+repository_hygiene: files=1355, frozen_pins=7, passed
+> "C:\Program Files\Python312\python.exe" -B -m unittest discover -s tools/ci -p test_*.py
+> "C:\Program Files\Python312\python.exe" -B tools/verify_working_domain.py
+working_domain_vectors: count=9, passed=9, failed=0
+matrix_checks: count=4, passed=4, failed=0
+max_abs_error=4.4408920985006262e-16
+max_error_case=matrix.S-Gamut3.Cine-D65
+clamp_policy_check: negative_and_superrange_preserved
+> "C:\Program Files\Python312\python.exe" -B tools/verify_hlg_display_eotf.py
+hlg_display_eotf_vectors: count=6, passed=6, failed=0
+gamma_profiles: count=2, passed=2, failed=0
+max_abs_error=0
+range_policy_check: superwhite_preserved
+> "C:\Program Files\Python312\python.exe" -B tools/verify_method_b_anchor_profile.py
+method_b_anchor_vectors: count=6, passed=6, failed=0
+tone_curve_checks: anchors=3, monotonic_samples=10001, c1_joins=2
+gamut_mapped_vectors=2
+max_abs_error=5.6843418860808015e-14
+profile_status=project_owned_comparison_baseline_not_normative_ITU_method
+> "C:\Program Files\Python312\python.exe" -B tools/verify_method_b_gamut_soft_a5.py
+method_b_soft_a5_vectors: count=13, passed=13, failed=0
+soft_clip_checks: alpha_profiles=4, joins=2, values_and_first_derivatives=passed
+effective_gamut_checks: standards=2, luminance_planes=12, polygon_vertices_and_rays=passed
+randomized_domain_checks: seed=2407, samples=2000, finite_range_and_luminance=passed
+mapping_paths: compressed=6, identity_or_neutral=7
+max_abs_error=0
+profile_status=project_owned_annex5_comparison_not_normative_method_b
+> "C:\Program Files\Python312\python.exe" -B tools/verify_sdr_output_quant_limited.py
+sdr_output_quant_limited_vectors: count=14, passed=14, failed=0
+method_b_chained_vectors=6
+boundary_codes_checked=220
+round_trip_max_code_error_limit=1
+stage_status=synthetic_cpu_reference_not_p2_gate_not_platform_encode_not_ypcbcr
+> "C:\Program Files\Python312\python.exe" -B tools/verify_sdr_ycbcr_limited.py
+sdr_output_ycbcr_limited_vectors: count=16, passed=16, failed=0
+method_b_chained_vectors=6
+luma_boundary_codes_checked=220
+chroma_boundary_codes_checked=225
+round_trip_max_code_error_limit=1
+stage_status=synthetic_cpu_reference_bt709_limited_ycbcr_not_p2_gate_not_obs_encode_not_platform_delivery
+> "C:\Program Files\Python312\python.exe" -B tools/verify_color_superwhite.py
+color_superwhite_vectors: count=6, passed=6, failed=0
+colored_superwhite_vectors=2
+invalid_hlg_rejections=1
+max_abs_error=0
+policy_status=project_owned_not_normative_itu_not_appearance_gate_not_p2_gate
+> "C:\Program Files\Python312\python.exe" -B tools/verify_slog3_normalize.py
+slog3_normalize_vectors: count=11, passed=11, failed=0
+working_domain_chained=3
+encode_round_trip_vectors=7
+invalid_slog3_rejections=1
+published_anchor_checks=2
+max_abs_error=7.374309496377407e-15
+stage_status=synthetic_cpu_reference_sony_published_curve_not_camera_hdmi_not_p2_gate
+policy=slog3-normalize/v0.1
+> "C:\Program Files\Python312\python.exe" -B tools/verify_slog2_normalize.py
+slog2_normalize_vectors: count=11, passed=11, failed=0
+working_domain_chained=3
+encode_round_trip_vectors=7
+invalid_slog2_rejections=1
+published_anchor_checks=4
+max_abs_error=2.2204460492503131e-15
+stage_status=synthetic_cpu_reference_sony_published_curve_not_camera_hdmi_not_p2_gate
+policy=slog2-normalize/v0.1
+> "C:\Program Files\Python312\python.exe" -B tools/verify_bt709_oetf.py
+bt709_oetf_vectors: count=16, passed=16, failed=0
+decode_vectors=10
+encode_vectors=6
+working_domain_chained=3
+encode_decode_round_trip_vectors=5
+invalid_bt709_rejections=1
+max_abs_error=0
+stage_status=synthetic_cpu_reference_bt709_oetf_not_bt1886_not_cinetone_inverse_not_camera_hdmi_not_p2_gate
+policy=bt709-oetf/v0.1
+> "C:\Program Files\Python312\python.exe" -B tools/verify_range_expand.py
+range_expand_vectors: count=7, passed=7, failed=0
+invalid_range_expand_rejections=3
+max_abs_error=0
+stage_status=synthetic_cpu_reference_range_expand_not_camera_hdmi_not_p2_gate_not_delivery_pack
+policy=range-expand/v0.1
+> "C:\Program Files\Python312\python.exe" -B tools/verify_scinetone_look.py
+scinetone_look_vectors: count=4, passed=4, failed=0
+clip_vectors=1
+invalid_scinetone_rejections=1
+max_abs_error=0
+stage_status=synthetic_cpu_reference_scinetone_look_identity_no_published_inverse_not_camera_hdmi_not_p2_gate
+policy=scinetone-look/v0.1
+working_domain=not_applicable_no_published_inverse
+> "C:\Program Files\Python312\python.exe" -B tools/verify_stage_trace.py
+stage_trace_registry: stages=22, edges=17, forbidden_edges=4
+stage_trace_paths: count=16
+legal_edge_samples=3
+illegal_edge_rejections=4
+stage_status=synthetic_cpu_stage_trace_registry_not_p2_gate_not_hardware
+policy=stage-trace/v0.1
+> "C:\Program Files\Python312\python.exe" -B tools/verify_reference_white.py
+reference_white_vectors: count=5, passed=5, failed=0
+invalid_reference_white_rejections=1
+max_abs_error=0
+method_b_profile=yx-method-b-anchor-profile-v0.1
+hlg_display_gamma=1.03
+hlg_reference_white_display_luma_cd_m2=74.092293121243131
+stage_status=synthetic_cpu_reference_white_anchors_not_itu_unique_not_hardware_not_p2_gate
+policy=reference-white/v0.1
+> "C:\Program Files\Python312\python.exe" -B tools/verify_alpha_policy.py
+alpha_policy_vectors: count=6, passed=6, failed=0
+clip_vectors=2
+zero_alpha_vectors=1
+invalid_alpha_rejections=1
+max_abs_error=1.1102230246251565e-16
+stage_status=synthetic_cpu_alpha_policy_passthrough_not_compositing_not_p2_gate_not_hardware
+policy=alpha-policy/v0.1
+default_mode=straight
+> "C:\Program Files\Python312\python.exe" -B tools/verify_out_of_range.py
+out_of_range_probes: stages=8, count=20, passed=20, failed=0
+reject_probes=7, clip_expect_probes=8
+max_abs_error=2.220446049250313e-15
+stage_status=synthetic_cpu_out_of_range_registry_not_p2_gate_not_hardware
+policy=out-of-range/v0.1
+> "C:\Program Files\Python312\python.exe" -B tools/verify_rec709_input_chain.py
+rec709_input_chain_vectors: count=5, passed=5, failed=0
+invalid_chain_input_rejections=1
+max_abs_error=0
+stage_status=synthetic_cpu_rec709_input_chain_not_camera_hdmi_not_p2_gate
+policy=rec709-input-chain/v0.1
+> "C:\Program Files\Python312\python.exe" -B tools/verify_slog3_input_chain.py
+slog3_input_chain_vectors: count=6, passed=6, failed=0
+invalid_chain_input_rejections=1
+max_abs_error=0
+stage_status=synthetic_cpu_slog3_input_chain_not_camera_hdmi_not_p2_gate
+policy=slog3-input-chain/v0.1
+> "C:\Program Files\Python312\python.exe" -B tools/verify_slog2_input_chain.py
+slog2_input_chain_vectors: count=6, passed=6, failed=0
+invalid_chain_input_rejections=1
+max_abs_error=0
+stage_status=synthetic_cpu_slog2_input_chain_not_camera_hdmi_not_p2_gate
+policy=slog2-input-chain/v0.1
+> "C:\Program Files\Python312\python.exe" -B tools/verify_method_b_sdr_chain.py
+method_b_sdr_chain_vectors: count=6, passed=6, failed=0
+invalid_hlg_rejections=1
+parallel_ycbcr_vectors=6
+max_abs_error=0
+stage_status=synthetic_cpu_method_b_sdr_chain_not_obs_encode_not_platform_not_p2_gate
+policy=method-b-sdr-chain/v0.1
+> "C:\Program Files\Python312\python.exe" -B tools/verify_method_b_soft_sdr_chain.py
+method_b_soft_sdr_chain_vectors: count=7, passed=7, failed=0
+invalid_hlg_rejections=1
+parallel_ycbcr_vectors=7
+max_abs_error=0
+stage_status=synthetic_cpu_method_b_soft_sdr_chain_not_obs_encode_not_platform_not_p2_gate
+policy=method-b-soft-sdr-chain/v0.1
+> "C:\Program Files\Python312\python.exe" -B tools/verify_color_superwhite_sdr_chain.py
+color_superwhite_sdr_chain_vectors: count=6, passed=6, failed=0
+invalid_hlg_rejections=1
+parallel_ycbcr_vectors=6
+max_abs_error=0
+stage_status=synthetic_cpu_color_superwhite_sdr_chain_not_obs_encode_not_platform_not_p2_gate
+policy=color-superwhite-sdr-chain/v0.1
+> "C:\Program Files\Python312\python.exe" -B tools/verify_neutral_start_contract.py
+neutral_start_contract: principles=7, roles=3, pipeline_stages=8, passed
+state_machine: states=6, transitions=10, live_persistence_invariants=passed
+delivery_backup: required_fields=15, restore_steps=6, privacy_boundary=passed
+acceptance_scenarios=8
+contract_status=planning_verified_runtime_not_implemented
+> "C:\Program Files\Python312\python.exe" -B tools/verify_session_source_binding_contract.py
+binding_contract: identifiers=7, identity_tuples=3, entities=6, passed
+binding_state_machine: states=7, transitions=12, conflicts=7, passed
+restore_matching: exact_customer=true, guided_technician=true, mismatch_no_mutation=true
+acceptance_scenarios=12
+contract_status=planning_verified_runtime_not_implemented
+> "C:\Program Files\Python312\python.exe" -B tools/verify_checkpoint_undo_recovery_contract.py
+checkpoint_contract: principles=9, artifacts=6, passed
+transaction_contract: revision_guards=4, gesture_coalescing=passed, undo_redo=passed
+recovery_state_machine: states=7, transitions=14, no_auto_replay=passed
+retention_privacy: protected_checkpoints=passed, forbidden_fields=4
+acceptance_scenarios=14
+contract_status=planning_verified_runtime_not_implemented
+> "C:\Program Files\Python312\python.exe" -B tools/verify_version_compatibility_migration_contract.py
+version_contract: principles=9, axes=6, compatibility_classes=8, passed
+migration_chain: states=9, transitions=12, provenance_fields=10, immutable_original=passed
+upgrade_protocol: preflight_checks=5, major_write_block=passed, minor_negotiation=passed
+cross_contract: backup_fields=binding_mismatch=restore_point=passed
+acceptance_scenarios=16
+contract_status=planning_verified_runtime_not_implemented
+> "C:\Program Files\Python312\python.exe" -B tools/verify_p3_gate_review.py
+p3_cross_contract: contracts=4, shared_invariants=12, passed
+end_to_end_chain: stages=10, identity_checkpoint_restore_migration=consistent
+audit_findings: resolved=4, contract_blockers=0
+gate_criteria: passed=8, p4_validation_dependencies=5
+owner_decision=approved
+p3_gate_status=passed_planning_only_v0_frozen
+> "C:\Program Files\Python312\python.exe" -B tools/verify_appearance_review_assets.py
+appearance_assets: charts=3, candidates=2, png_files=6, hashes=passed
+blind_key: hard_and_soft_present=true, labels_distinct=true
+input_domain: coloured_hlg=0_to_1, neutral_superwhite=1.1
+authorization_slots: count=4, status=awaiting_authorized_file
+review_gate=synthetic_and_private_sdr_reference_ready_raw_hlg_not_available
+ci_suite=portable: passed; OBS_runtime_device_delivery=not_run
+.............................
+----------------------------------------------------------------------
+Ran 29 tests in 0.031s
+
+OK
