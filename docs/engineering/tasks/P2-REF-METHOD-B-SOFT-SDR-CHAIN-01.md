@@ -13,7 +13,7 @@
   - AC-02：固定 JSON 含中性/soft 差异/边界向量 + 非法 HLG 拒绝；并列 Y′CbCr。
   - AC-03：portable validator；`product/tests` 绿；docs/README 诚实；stage-trace 登记；无 `contracts/`。
   - AC-04：verifier 末行 `stage_status=synthetic_cpu_method_b_soft_sdr_chain_not_obs_encode_not_platform_not_p2_gate`。
-- 分支/Issue/PR：`codex/p2-ref-method-b-soft-sdr-chain-01`
+- 分支/Issue/PR：`codex/p2-ref-method-b-soft-sdr-chain-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/66 · tip `52fea3a`
 - 实施上下文：`cursor-author.p2-ref-method-b-soft-sdr-chain-01`
 - 作者测试：
   - `python -B tools/verify_method_b_soft_sdr_chain.py` → 7/7，`invalid_hlg_rejections=1`，`parallel_ycbcr_vectors=7`，`max_abs_error=0`
