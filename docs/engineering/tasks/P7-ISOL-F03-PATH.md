@@ -15,7 +15,7 @@
   - AC-05：`close_preview_session` → `unbound`；grade hash 不变；事件日志 `updates` 计数相对 close 前不增（无预览关闭触发的原生写）。
   - AC-06：runbook 导出 F03 pass/fail + F01/F02 携带；F04–F05 `not_run`；`isolation_pass=false`。
   - AC-07：无 `contracts/` 改动；portable CI + 产品单测绿。
-- 分支/Issue/PR：`codex/p7-isol-f03-preview-lifecycle`
+- 分支/Issue/PR：`codex/p7-isol-f03-preview-lifecycle` · https://github.com/yxsj-tst/yx-color-workbench/pull/45 · tip `3def991`
 - 合并/发布授权：待 PR 审查；**不构成** `isolation_pass`；F04–F05 仍 not_run。
 - 作者测试：
   - 构建：`powershell -NoProfile -File tools/build_cwb_grade_command_gpu_probe.ps1` → DLL SHA256 `2D538574EDF5AA20B67B417887AEB636AD43EBCBDEDA709FF01591857D4A8F4B`。
