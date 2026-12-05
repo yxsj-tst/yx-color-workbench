@@ -22,6 +22,6 @@
   - `python -B tools/verify_stage_trace.py` → 17 stages，17 edges，11 paths
   - 证据：`docs/engineering/evidence/P2-REF-REC709-INPUT-CHAIN-01-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU 单条 Rec.709 输入链；无硬件；P2 Gate / isolation / F05 未动
-- 独立review：pending
+- 独立review：`cursor-review.p2-ref-rec709-input-chain-01.r62`；reviewed tip `8c2d34c`；`P2-REF-REC709-INPUT-CHAIN-01-independent-review.md`；evidence `P2-REF-REC709-INPUT-CHAIN-01-review.json`；decision=changes_requested，open_findings=1（作者三份 `author-*-run.txt` UTF-16 LE 阻塞 portable CI 卫生扫描与 AC-03 UTF-8 要求；审查者 verifier/unittest/stage-trace 绿；AC-01/02/04 pass）。
 - QA记录/版本/结论：pending
 - 合并/发布授权：pending
