@@ -1,0 +1,223 @@
+{
+  "schema": "yx-color-workbench.color-superwhite-sdr-chain.v0.1",
+  "status": "synthetic_cpu_color_superwhite_sdr_chain_not_obs_encode_not_platform_not_p2_gate",
+  "policy": "color-superwhite-sdr-chain/v0.1",
+  "honesty": {
+    "p2_gate": false,
+    "isolation_pass": false,
+    "hardware_chain": false,
+    "obs_encode": false,
+    "platform_delivery": false,
+    "appearance_gate": false,
+    "note": "Executable orchestrator over read-only color-superwhite/v0 and sdr-output-quant-limited; optional parallel Y′CbCr; not appearance Gate."
+  },
+  "color_superwhite_profile": {
+    "policy": "color-superwhite/v0",
+    "json": "tests/reference/color-superwhite-v0.json"
+  },
+  "chain_order_serial": [
+    "color-superwhite/v0 (HLG normalized float → sdr_signal)",
+    "sdr-output-quant-limited/v0.1"
+  ],
+  "parallel_output_note": "sdr-output-ycbcr-limited/v0.1 may be emitted from the same sdr_signal; not chained after RGB quant.",
+  "tolerance_max_abs": 1e-10,
+  "vectors": [
+    {
+      "id": "neutral_superwhite_110",
+      "hlg_rgb": [
+        1.1,
+        1.1,
+        1.1
+      ],
+      "policy_path": "neutral_or_in_range_gamut_hard_v0",
+      "chroma_reduced": false,
+      "sdr_signal": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "limited_rgb_codes": [
+        235,
+        235,
+        235
+      ],
+      "clipped_flag": false,
+      "parallel_output": {
+        "sdr-output-ycbcr-limited/v0.1": {
+          "limited_ycbcr_codes": [
+            235,
+            128,
+            128
+          ],
+          "clipped_flag": false
+        }
+      }
+    },
+    {
+      "id": "saturated_red_superwhite",
+      "hlg_rgb": [
+        1.1,
+        0.0,
+        0.0
+      ],
+      "policy_path": "colored_superwhite_mapped_y_desaturation",
+      "chroma_reduced": true,
+      "sdr_signal": [
+        1.0,
+        0.8955749924911222,
+        0.902280010246191
+      ],
+      "limited_rgb_codes": [
+        235,
+        212,
+        214
+      ],
+      "clipped_flag": false,
+      "parallel_output": {
+        "sdr-output-ycbcr-limited/v0.1": {
+          "limited_ycbcr_codes": [
+            217,
+            126,
+            140
+          ],
+          "clipped_flag": false
+        }
+      }
+    },
+    {
+      "id": "saturated_blue_superwhite",
+      "hlg_rgb": [
+        1.1,
+        0.0,
+        1.0
+      ],
+      "policy_path": "colored_superwhite_mapped_y_desaturation",
+      "chroma_reduced": true,
+      "sdr_signal": [
+        1.0,
+        0.9129937332252742,
+        0.9520640863949315
+      ],
+      "limited_rgb_codes": [
+        235,
+        216,
+        225
+      ],
+      "clipped_flag": false,
+      "parallel_output": {
+        "sdr-output-ycbcr-limited/v0.1": {
+          "limited_ycbcr_codes": [
+            221,
+            130,
+            137
+          ],
+          "clipped_flag": false
+        }
+      }
+    },
+    {
+      "id": "in_range_color_unchanged",
+      "hlg_rgb": [
+        0.5,
+        0.75,
+        1.0
+      ],
+      "policy_path": "neutral_or_in_range_gamut_hard_v0",
+      "chroma_reduced": true,
+      "sdr_signal": [
+        0.7871489390142213,
+        0.862191404271559,
+        1.0
+      ],
+      "limited_rgb_codes": [
+        188,
+        205,
+        235
+      ],
+      "clipped_flag": false,
+      "parallel_output": {
+        "sdr-output-ycbcr-limited/v0.1": {
+          "limited_ycbcr_codes": [
+            204,
+            145,
+            118
+          ],
+          "clipped_flag": false
+        }
+      }
+    },
+    {
+      "id": "black",
+      "hlg_rgb": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "policy_path": "neutral_or_in_range_gamut_hard_v0",
+      "chroma_reduced": false,
+      "sdr_signal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "limited_rgb_codes": [
+        16,
+        16,
+        16
+      ],
+      "clipped_flag": false,
+      "parallel_output": {
+        "sdr-output-ycbcr-limited/v0.1": {
+          "limited_ycbcr_codes": [
+            16,
+            128,
+            128
+          ],
+          "clipped_flag": false
+        }
+      }
+    },
+    {
+      "id": "nominal_peak_white",
+      "hlg_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "policy_path": "neutral_or_in_range_gamut_hard_v0",
+      "chroma_reduced": false,
+      "sdr_signal": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "limited_rgb_codes": [
+        235,
+        235,
+        235
+      ],
+      "clipped_flag": false,
+      "parallel_output": {
+        "sdr-output-ycbcr-limited/v0.1": {
+          "limited_ycbcr_codes": [
+            235,
+            128,
+            128
+          ],
+          "clipped_flag": false
+        }
+      }
+    }
+  ],
+  "invalid_hlg_vectors": [
+    {
+      "id": "negative_channel",
+      "hlg_rgb": [
+        -0.1,
+        0.5,
+        0.5
+      ],
+      "expected_error": "invalid_hlg_signal"
+    }
+  ]
+}

@@ -22,6 +22,7 @@
     "verify_slog2_input_chain.py",
     "verify_method_b_sdr_chain.py",
     "verify_method_b_soft_sdr_chain.py",
+    "verify_color_superwhite_sdr_chain.py",
     "verify_neutral_start_contract.py",
     "verify_session_source_binding_contract.py",
     "verify_checkpoint_undo_recovery_contract.py",
