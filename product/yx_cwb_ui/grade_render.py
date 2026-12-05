@@ -15,6 +15,11 @@ from PySide6.QtGui import QImage
 
 from yx_cwb_s2.apply import apply_grade_state
 from yx_cwb_s2.grade_state import SCHEMA_V1, SCHEMA_V2, validate_grade_state
+from yx_cwb_s2.hlg import (
+    BT2020_LUMA,
+    RGB2020_TO_XYZ,
+    XYZ_TO_RGB709,
+)
 from yx_cwb_s2.input_transforms import S_GAMUT3_CINE_TO_BT709, S_GAMUT_TO_BT709
 
 _SLOG3_CUT_CODE = 171.2102946929 / 1023.0
@@ -209,6 +214,74 @@ def _apply_secondaries_array(out: np.ndarray, layers: list[dict]) -> np.ndarray:
     return out
 
 
+_HLG_A = 0.17883277
+_HLG_B = 1.0 - 4.0 * _HLG_A
+_HLG_C = 0.5 - _HLG_A * np.log(4.0 * _HLG_A)
+_MATRIX_2020_TO_XYZ = np.array(RGB2020_TO_XYZ, dtype=np.float64)
+_MATRIX_XYZ_TO_709 = np.array(XYZ_TO_RGB709, dtype=np.float64)
+_LUMA_709 = np.array([0.2126, 0.7152, 0.0722], dtype=np.float64)
+
+
+def _hermite_array(values, x0, x1, y0, y1, m0, m1):
+    width = x1 - x0
+    t = (values - x0) / width
+    t2 = t * t
+    t3 = t2 * t
+    return (
+        (2.0 * t3 - 3.0 * t2 + 1.0) * y0
+        + (t3 - 2.0 * t2 + t) * width * m0
+        + (-2.0 * t3 + 3.0 * t2) * y1
+        + (t3 - t2) * width * m1
+    )
+
+
+def _hlg_to_sdr_array(values: np.ndarray) -> np.ndarray:
+    code = np.clip(values, 0.0, 1.0)
+    scene = np.where(
+        code <= 0.5,
+        code * code / 3.0,
+        (np.exp((code - _HLG_C) / _HLG_A) + _HLG_B) / 12.0,
+    )
+    luma = scene @ np.array(BT2020_LUMA, dtype=np.float64)
+    gain = np.where(luma > 0.0, 291.0 * np.power(np.maximum(luma, 1e-12), 0.03), 0.0)
+    display = scene * gain[..., None]
+    xyz = display @ _MATRIX_2020_TO_XYZ.T
+    y = xyz[..., 1]
+    mapped = np.where(y <= 55.0, np.maximum(y, 0.0), 0.0)
+    seg1 = _hermite_array(
+        y, 55.0, 74.09229312124313, 55.0, 69.62998201252866, 1.0, 0.23676547429416755
+    )
+    mapped = np.where((y > 55.0) & (y <= 74.09229312124313), seg1, mapped)
+    seg2 = _hermite_array(
+        y,
+        74.09229312124313,
+        291.00000807316985,
+        69.62998201252866,
+        100.0,
+        0.23676547429416755,
+        0.0,
+    )
+    mapped = np.where((y > 74.09229312124313) & (y <= 291.00000807316985), seg2, mapped)
+    mapped = np.where(y > 291.00000807316985, 100.0, mapped)
+    scale = np.where(y > 0.0, mapped / np.maximum(y, 1e-12), 0.0)
+    raw = ((xyz * scale[..., None]) @ _MATRIX_XYZ_TO_709.T) / 100.0
+    inside = np.all((raw >= 0.0) & (raw <= 1.0), axis=-1)
+    neutral = raw @ _LUMA_709
+    bad = ~inside & ((neutral < 0.0) | (neutral > 1.0))
+    if np.any(bad):
+        raise ValueError("tone_mapped_luminance_outside_target_volume")
+    delta = raw - neutral[..., None]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        scale_pos = np.where(delta > 0.0, (1.0 - neutral[..., None]) / np.maximum(delta, 1e-12), np.inf)
+        scale_neg = np.where(delta < 0.0, -neutral[..., None] / np.minimum(delta, -1e-12), np.inf)
+    fit = np.minimum(1.0, np.minimum(scale_pos.min(-1), scale_neg.min(-1)))
+    mapped_rgb = np.where(inside[..., None], raw, neutral[..., None] + fit[..., None] * delta)
+    mapped_rgb = np.where(np.abs(mapped_rgb) <= 1e-12, 0.0, mapped_rgb)
+    mapped_rgb = np.where(np.abs(mapped_rgb - 1.0) <= 1e-12, 1.0, mapped_rgb)
+    mapped_rgb = np.clip(mapped_rgb, 0.0, 1.0)
+    return np.power(np.maximum(mapped_rgb, 0.0), 1.0 / 2.4)
+
+
 def _slog2_to_rec709_array(values: np.ndarray) -> np.ndarray:
     code = np.clip(values, 0.0, 1.0)
     ire = (code * 1023.0 - 64.0) / 876.0
@@ -257,7 +330,9 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = pixels.copy()
 
     profile = grade["input"]["profile"]
-    if profile == "slog2_sgamut":
+    if profile == "hlg_bt2100":
+        out = _hlg_to_sdr_array(out)
+    elif profile == "slog2_sgamut":
         out = _slog2_to_rec709_array(out)
     elif profile == "slog3_sgamut3_cine":
         out = _slog3_to_rec709_array(out)

@@ -25,6 +25,7 @@ INPUT_PROFILES = frozenset(
         "rec709_sdr",
         "slog2_sgamut",
         "slog3_sgamut3_cine",
+        "hlg_bt2100",
         "s_cinetone_look",
     }
 )

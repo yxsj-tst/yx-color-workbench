@@ -12,6 +12,7 @@ import math
 from typing import Sequence
 
 from .grade_state import SCHEMA_V1, SCHEMA_V2, validate_grade_state
+from .hlg import hlg_to_sdr_signal
 from .input_transforms import (
     neutralize_signal,
     slog2_to_rec709_display,
@@ -85,7 +86,10 @@ def _soft_toward_lo(x: float, lo: float, soft: float) -> float:
 
 def _apply_input(pixels: list[list[float]], inp: dict) -> None:
     profile = inp["profile"]
-    if profile == "slog2_sgamut":
+    if profile == "hlg_bt2100":
+        for pixel in pixels:
+            pixel[:] = hlg_to_sdr_signal(pixel)
+    elif profile == "slog2_sgamut":
         for pixel in pixels:
             pixel[:] = slog2_to_rec709_display(pixel)
     elif profile == "slog3_sgamut3_cine":

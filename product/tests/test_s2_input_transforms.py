@@ -116,12 +116,13 @@ class SLog3StateTests(unittest.TestCase):
             "rec709_sdr",
             "slog2_sgamut",
             "slog3_sgamut3_cine",
+            "hlg_bt2100",
             "s_cinetone_look",
         ):
             with self.subTest(profile=profile):
                 self.assertEqual(self._state(profile)["input"]["profile"], profile)
         with self.assertRaises(ProtocolError):
-            self._state("hlg_bt2100")
+            self._state("hlg_guess")
 
     def test_neutral_slog3_grade_produces_display_gray(self):
         state = self._state()
