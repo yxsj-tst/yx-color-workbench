@@ -13,7 +13,7 @@
   - AC-02：固定 JSON 含 Method B anchor 6 锚点 HLG → `sdr_signal` + limited RGB 码（重算）+ 1 条非法 HLG 拒绝；传播 quant `clipped_flag`。
   - AC-03：`checks.json` portable validator；`product/tests` 绿；`docs/04`/`docs/05`/`docs/08`/README 诚实；stage-trace 登记 `method_b_sdr_chain` 与 executable path；无 `contracts/`。
   - AC-04：verifier 末行 `stage_status=synthetic_cpu_method_b_sdr_chain_not_obs_encode_not_platform_not_p2_gate`；JSON `status` 同语义；`honesty.obs_encode` / `platform_delivery` 为 false。
-- 分支/Issue/PR：`codex/p2-ref-method-b-sdr-chain-01` · PR pending · tip pending
+- 分支/Issue/PR：`codex/p2-ref-method-b-sdr-chain-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/63 · tip `bee84f4`
 - 实施上下文：`cursor-author.p2-ref-method-b-sdr-chain-01`
 - 作者测试：
   - `python -B tools/verify_method_b_sdr_chain.py` → 6/6 vectors，`invalid_hlg_rejections=1`，`parallel_ycbcr_vectors=6`，`max_abs_error=0`
