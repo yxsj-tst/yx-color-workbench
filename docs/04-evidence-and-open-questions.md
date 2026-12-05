@@ -49,6 +49,7 @@
 - 已盘点 7 段用户在 OBS 中录制的本机素材，其中四段可覆盖单人肤色/暗部、多人舞台、不同服装、LED 与强蓝光现场条件；但所有文件均是 8-bit limited BT.709 OBS 输出，只能作为 SDR 现场场景样本，不能重新解释为 HLG 输入或用于关闭 hard/soft HLG 映射 Gate。
 - 已从三段干净录像固定 10 个代表时间点并生成 Git 忽略的私有 SDR 现场场景验证板；一段带分屏/色彩图的 4K 技术合成录像已排除。固定帧用于检查中性起点、调整余量和伪影风险，不定义统一人物肤色；最终人物观感由调试老师结合现场决定。
 - **案例机 OBS-only SDR 证据（2026-12-05，`P2-CASE-SDR-NEUTRAL-01`）**：本机 portable OBS 30 + 有文档的合成 SDR Rec.709 GPU 源（`fixture_id=p2-case-sdr-neutral-01-v0`），经产品桥确认信号、中性 `rec709_sdr` `grade_state` 运行时提交与 pipe/scene 读回；设备摸底当日 **无** Magewell/相机 PnP 匹配。摘要旗标 `sdr_obs_case_evidence=true`，`p2_gate=false`，`hlg_log_hardware=false`。这证明案例机上 OBS+产品 SDR 中性起点写读路径，**不**关闭 P2 Gate、**不**证明 Sony→Magewell→OBS 或 HLG/Log 硬件。
+- **案例机 Magewell 活跃输入证据（2026-12-05，`P2-CASE-MAGEWELL-SIGNAL-01`）**：后续设备接入时，PnP 确认 `USB Capture HDMI 4K Pro`（VID/PID `2935:0015`）Camera 接口与 USB 父节点在线；不启动 OBS 的 DirectShow 六帧窗口探针实际协商 `3840×2160 @ 59.94`、NV12、8-bit、tv/limited，窗口内存在非零 `YDIF/UDIF/VDIF`（6 帧、2 对完全相同的连续帧，逐对差值随摘要公开）；这只说明采集路径会出现重复帧，上游源率与重复原因未确认，因此 59.94 不能当作真实 60fps 源。DirectShow 色彩 metadata 原样为 `bt470bg/bt709/unknown`，**不据此解释 transfer/primaries**；相机型号、Picture Profile、HDMI InfoFrame、Sony→Magewell→OBS 均仍未确认。原始输出只在 Git 忽略目录，公开摘要不含帧、帧哈希、序列号或完整 PnP ID。该证据只升级“采集卡→Windows/DirectShow 活跃输入”，`p2_gate=false`、`isolation_pass=false`。
 
 ## P2 必须关闭的项目
 

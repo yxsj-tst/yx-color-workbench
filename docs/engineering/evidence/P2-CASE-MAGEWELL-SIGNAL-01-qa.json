@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-CASE-MAGEWELL-SIGNAL-01",
+  "role": "qa",
+  "implementation_context": "dsh-author.p2-case-magewell-signal-01",
+  "context": "dsh-qa.p2-case-magewell-signal-01.r1",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "qa2 摘要 device：status=OK、class=Camera、usb_vid=2935、usb_pid=0015、usb_parent_present=true；独立 Get-PnpDevice 复核 Camera 与 USB 父节点均 Status=OK/Present=True（完整 InstanceId 与序列号已脱敏，未进入 Git）；qa2 摘要字段扫描无序列号/instance_id/完整 InstanceId/frame_sha256。"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "qa2 摘要 stream：3840x2160、fps_requested=60000/1001、fps_reported=59.94、pixel_format=nv12、bit_depth=8、range=tv_limited、color_metadata_verbatim=\"tv, bt470bg/bt709/unknown\"、color_interpretation_confirmed=false；私有 ffmpeg 原始输入流同值，6 个 YBITDEPTH 样本均为 8；README/docs/04/docs/121 已撤回 30p 归因，未升级色彩解释。"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "真机 python -B tools/run_p2_case_magewell_signal_probe.py --run qa2 exit 0；schema v2、frames_read=6、frame_bytes=12441600、identical_consecutive_pairs=2、changing_frames=true；公开 pair_deltas 5 对 YDIF=2.32719/0/2.32718/0/2.32675，ydif_max=2.32719、udif_max=0.672413、vdif_max=0.699193，与私有 raw 六帧样本一致；verifier 反推最大值与全零对数=2；无图像/视频落盘，帧哈希仅存 Git 忽略目录；摘要 SHA-256 c4e2318155d55b207a1f13f9404670f2e54162519c20be291a1ca309697c61aa。"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "qa2 摘要 obs_started=false、camera_model_confirmed=false、picture_profile_confirmed=false、hdmi_infoframe_confirmed=false、sony_magewell_obs_chain=not_run、p2_gate=false、isolation_pass=false；默认 verifier 仅校验 3 份 git ls-files 已提交摘要（author/fix2/fix3）exit 0，显式 qa2 exit 0；定向 32 tests OK、全量 348 tests OK、portable suite passed；-O 下 verifier/探针导入即拒；新造 v0/v1、legacy 改字节/改名、敏感字段、pair_deltas 与最大值/计数不一致篡改均被拒。详见 docs/engineering/tasks/P2-CASE-MAGEWELL-SIGNAL-01-qa.md。"
+    }
+  ]
+}

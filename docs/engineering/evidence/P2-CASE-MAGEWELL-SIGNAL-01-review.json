@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-CASE-MAGEWELL-SIGNAL-01",
+  "role": "review",
+  "implementation_context": "dsh-author.p2-case-magewell-signal-01",
+  "context": "dsh-review.p2-case-magewell-signal-01.r1",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "fix3 摘要 device: status=OK, class=Camera, usb_vid=2935, usb_pid=0015, usb_parent_present=true；完整 InstanceId 仅在 Git 忽略的 review/runtime-private/p2-case-magewell-signal-fix3/pnp.json（git check-ignore 确认），未进 Git。父节点在线由 Parent 属性非空间接证明，未查询父设备 Status。"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "fix3 摘要+原始输出: 3840x2160、requested 60000/1001、reported 59.94、NV12、8-bit、tv_limited；color_metadata_verbatim='tv, bt470bg/bt709/unknown'，color_interpretation_confirmed=false；未升级为 transfer/primaries/matrix。"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "fix3 v2: 6 帧、单帧 12,441,600 字节、5 对 pair_deltas、2 对全零、3 对非零；ydif_max=2.32951、udif_max=0.671404、vdif_max=0.698897 由 verifier 从逐对值反推一致，identical_consecutive_pairs=2 与全零对数一致；公开摘要无帧哈希/像素；SHA-256 58033fe9a1d40dc0fd508a89140be34853e0f722d00b727150eb4bb8b20e7e06。AC 修订仍待负责人确认。"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "v0/v1 历史摘要按精确文件名+SHA-256+run_id pin；新两帧/只有最大值的 v0/v1 被拒；v2 由 _verify_pair_deltas 校验；无参数 verifier 只用 git ls-files 的 author/fix2/fix3（未跟踪 QA1 不在），--include-untracked 才包含未跟踪文件；verifier 在 python -O 下拒绝运行；全量 348 OK、定向 32 OK、portable pass。"
+    }
+  ]
+}
