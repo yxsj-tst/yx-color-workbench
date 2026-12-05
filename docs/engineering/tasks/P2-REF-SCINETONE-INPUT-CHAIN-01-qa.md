@@ -1,6 +1,6 @@
 # P2-REF-SCINETONE-INPUT-CHAIN-01 QA
 
-- 版本：QA 对象 tip `49bd2ea27c753627c76851bb83c6d4868c492875`（`49bd2ea`；含本 QA 提交；实现 tip `70e2839`、review `32ddbbf`）；PR [#72](https://github.com/yxsj-tst/yx-color-workbench/pull/72) 分支 `codex/p2-ref-scinetone-input-chain-01`；`origin/main...70e2839` diff **无 `contracts/`**。
+- 版本：QA 对象 tip `854e1869ed292a832a18b8f3dc143d50ca80906c`（`854e186`；含本 QA 提交；实现 tip `70e2839`、review `32ddbbf`）；PR [#72](https://github.com/yxsj-tst/yx-color-workbench/pull/72) 分支 `codex/p2-ref-scinetone-input-chain-01`；`origin/main...70e2839` diff **无 `contracts/`**。
 - 环境：本机 Windows 10.0.26300；Python 3.12。G0 合成 CPU reference；无 OBS / GPU / 设备。
 - 执行者/独立性：独立 QA。`implementation_context`=`cursor-author.p2-ref-scinetone-input-chain-01`（与审查包一致）；review `cursor-review.p2-ref-scinetone-input-chain-01.r72`（审查 tip `70e2839`）；本 QA `cursor-qa.p2-ref-scinetone-input-chain-01.q72`；`independence=independent`。不是作者，也不是独立 reviewer。未改 `product/` 实现，未 merge，未 attest，未发 GitHub PR 评论，未改 `P2-REF-SCINETONE-INPUT-CHAIN-01-review.json`（SHA256 `6b61184486271820e720384a6272de01a4dd84c5cd6577dba74c24e96508af0e`，与本 QA 开始前一致）。审查证据仍为 `decision=pass`、`open_findings=0`。
 
