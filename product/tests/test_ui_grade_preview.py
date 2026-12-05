@@ -289,6 +289,40 @@ class GradePreviewWindowTests(unittest.TestCase):
         self.assertEqual(calls["password"], "pw")
         self.assertEqual(calls["port"], 4455)
 
+    def test_obs_settings_persist_host_port_and_target(self):
+        from PySide6.QtCore import QSettings
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "obs.ini"
+            settings = QSettings(str(path), QSettings.Format.IniFormat)
+            preview = GradeImagePreview(settings=settings)
+            preview.obs_host.setText("192.168.1.10")
+            preview.obs_port.setValue(4456)
+            preview.obs_password.setText("secret")
+            preview._on_obs_targets_loaded(
+                [
+                    {"source": "A", "filter": "L1", "enabled": True},
+                    {"source": "B", "filter": "L2", "enabled": True},
+                ]
+            )
+            preview.obs_target.setCurrentIndex(1)
+            preview._save_obs_settings()
+
+            restored = GradeImagePreview(
+                settings=QSettings(str(path), QSettings.Format.IniFormat)
+            )
+            self.assertEqual(restored.obs_host.text(), "192.168.1.10")
+            self.assertEqual(restored.obs_port.value(), 4456)
+            restored._on_obs_targets_loaded(
+                [
+                    {"source": "A", "filter": "L1", "enabled": True},
+                    {"source": "B", "filter": "L2", "enabled": True},
+                ]
+            )
+            self.assertEqual(restored.obs_target.currentData(), ("B", "L2"))
+            self.assertEqual(restored.obs_password.text(), "")
+            self.assertNotIn("obs/password", settings.allKeys())
+
     def test_obs_targets_populate_combo(self):
         from yx_cwb_ui.grade_preview import GradeImagePreview
 

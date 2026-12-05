@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import QRectF, Qt, QThread, QTimer, Signal
+from PySide6.QtCore import QRectF, QSettings, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -125,9 +125,14 @@ class GradeImagePreview(QWidget):
 
     MAX_PREVIEW_EDGE = 720
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, settings: QSettings | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("gradeImagePreview")
+        self._settings = (
+            settings
+            if settings is not None
+            else QSettings("YXColorWorkbench", "GradePreview")
+        )
         self._source: QImage | None = None
         self._state: dict | None = None
         self._mode = "raw"
@@ -278,6 +283,8 @@ class GradeImagePreview(QWidget):
         self._obs_worker = None
         self._obs_list_worker = None
         self.obs_refresh_btn.clicked.connect(self._on_obs_refresh_clicked)
+        self.obs_target.currentIndexChanged.connect(self._on_obs_target_changed)
+        self._load_obs_settings()
 
         self.status = QLabel("尚无图片")
         self.status.setObjectName("gradePreviewStatus")
@@ -378,6 +385,35 @@ class GradeImagePreview(QWidget):
             filter_name=filter or None,
         )
 
+    def _load_obs_settings(self) -> None:
+        host = str(self._settings.value("obs/host", "127.0.0.1"))
+        port = int(self._settings.value("obs/port", 4455))
+        self.obs_host.setText(host)
+        self.obs_port.setValue(max(1, min(65535, port)))
+
+    def _save_obs_settings(self) -> None:
+        self._settings.setValue("obs/host", self.obs_host.text().strip() or "127.0.0.1")
+        self._settings.setValue("obs/port", int(self.obs_port.value()))
+        target = self.obs_target.currentData()
+        if target:
+            self._settings.setValue("obs/source", str(target[0]))
+            self._settings.setValue("obs/filter", str(target[1]))
+        self._settings.sync()
+
+    def _on_obs_target_changed(self, _index: int) -> None:
+        self._save_obs_settings()
+
+    def _restore_obs_target(self) -> None:
+        saved_source = str(self._settings.value("obs/source", ""))
+        saved_filter = str(self._settings.value("obs/filter", ""))
+        if not saved_source:
+            return
+        for index in range(self.obs_target.count()):
+            data = self.obs_target.itemData(index)
+            if data and data[0] == saved_source and data[1] == saved_filter:
+                self.obs_target.setCurrentIndex(index)
+                return
+
     def _on_obs_refresh_clicked(self) -> None:
         params = {
             "host": self.obs_host.text().strip() or "127.0.0.1",
@@ -394,11 +430,14 @@ class GradeImagePreview(QWidget):
         worker.start()
 
     def _on_obs_targets_loaded(self, targets) -> None:
+        self.obs_target.blockSignals(True)
         self.obs_target.clear()
         for target in targets:
             label = f"{target['source']} / {target['filter']}"
             self.obs_target.addItem(label, (target["source"], target["filter"]))
+        self.obs_target.blockSignals(False)
         if targets:
+            self._restore_obs_target()
             self._set_status(f"找到 {len(targets)} 个 OBS LUT 目标")
         else:
             self.obs_target.addItem("（没有带 LUT 滤镜的源）", None)
@@ -415,6 +454,7 @@ class GradeImagePreview(QWidget):
         if not target:
             self._set_status("先刷新并选择 OBS 目标；OBS 里要先给源添加“应用 LUT”滤镜")
             return
+        self._save_obs_settings()
         params = {
             "host": self.obs_host.text().strip() or "127.0.0.1",
             "port": int(self.obs_port.value()),
