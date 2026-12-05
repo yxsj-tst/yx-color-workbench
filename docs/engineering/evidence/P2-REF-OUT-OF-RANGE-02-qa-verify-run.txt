@@ -1,0 +1,5 @@
+out_of_range_probes: stages=10, count=29, passed=29, failed=0
+reject_probes=13, clip_expect_probes=8
+max_abs_error=2.220446049250313e-15
+stage_status=synthetic_cpu_out_of_range_registry_not_p2_gate_not_hardware
+policy=out-of-range/v0.1

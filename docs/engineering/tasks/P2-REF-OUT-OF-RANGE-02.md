@@ -23,5 +23,5 @@
   - 证据：`docs/engineering/evidence/P2-REF-OUT-OF-RANGE-02-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU registry + probe only；无硬件；P2 Gate / isolation / F05 未动；仍非全 stage 穷尽
 - 独立review：pass（`cursor-review.p2-ref-out-of-range-02.r71` · tip `4e8793b` · `docs/engineering/tasks/P2-REF-OUT-OF-RANGE-02-independent-review.md` · `docs/engineering/evidence/P2-REF-OUT-OF-RANGE-02-review.json`）
-- QA记录/版本/结论：pending
+- QA记录/版本/结论：pass（`cursor-qa.p2-ref-out-of-range-02.q71` · tip `f10a3f6` · `docs/engineering/tasks/P2-REF-OUT-OF-RANGE-02-qa.md` · `docs/engineering/evidence/P2-REF-OUT-OF-RANGE-02-qa.json`）
 - 合并/发布授权：pending
