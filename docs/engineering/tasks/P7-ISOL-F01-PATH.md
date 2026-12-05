@@ -1,6 +1,6 @@
 # P7-ISOL-F01-PATH 案例机 F01 grade→save→kill 路径
 
-状态：in_progress（作者实现中）
+状态：待审（作者测试完成）
 
 - 用户/问题与可观察目标：在本机案例机上打通 docs/119 §2.1.1（A2 F01）的**产品路径**：选定目标 → 确认信号 → 调节 CDL/一级 → 运行时提交 → 杀工作台进程 → OBS 保持最后提交。UI-S7/S8 只证明共享纹理，不构成 F01。
 - 范围与非目标：
@@ -14,7 +14,12 @@
   - AC-04：A2 runbook 记录 F01 为诚实 `pass`/`fail`；顶层 `isolation_pass=false`；F02–F05 仍 `not_run`。
   - AC-05：无 `contracts/` 改动；portable + product unittest 绿；claims 区分 `obs_grade_commit_wired` 与 `obs_connected_runtime`。
 - 分支/Issue/PR：`codex/p7-isol-f01-grade-save-kill-path`
-- 作者测试：待办
+- 作者测试：
+  - 构建：`powershell -NoProfile -File tools/build_cwb_grade_command_gpu_probe.ps1` → `cwb-grade-command-gpu.dll` SHA256 `2F569AED0F681B5FAA61007DFD63453F2D00CFE5B35E988547D5CAC6E7AF555A`。
+  - 案例机：`python tools/run_p7_isol_f01_grade_save_kill.py --run f01a5` → `f01=pass`，`readback=True`，`isolation_pass=false`（摘要与 claims 如此）；运行证据 `docs/engineering/evidence/p7-isol-f01-f01a5/summary.json`。
+  - 导出：`python tools/export_p7_isol_f01_result.py --summary docs/engineering/evidence/p7-isol-f01-f01a5/summary.json --portable-ci-ok --windows-ci-ok` → `docs/engineering/evidence/P7-ISOL-F01-authorized-probe.json`（F01 pass，F02–F05 not_run，顶层 `isolation_pass=false`）。
+  - 单测：`python -m unittest discover -s product/tests -p test_*.py` → 178 tests OK。
+  - 限制：案例机 quarantine 其他 C02 GPU 探针 DLL；GPU `capture_ok` 未钉（`session_gpu_request_capture` FAIL 但 `executed`+读回通过）；未跑独立 review/QA/OBS33/F02–F05。
 - 独立review：待办
 - QA记录/版本/结论：待办
 - 合并/发布授权：未授权；本刀即使 F01 pass 也不构成 `isolation_pass`。

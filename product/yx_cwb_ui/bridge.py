@@ -10,6 +10,7 @@ from yx_cwb_s3.shell import WorkbenchShell
 
 from .protocol import ProtocolError, as_bool, require
 from .preview_session import UiPreviewSession
+from .runtime_path import RuntimeWritePath
 from .s1_path import UiWritePath
 from .texture_path import UiTexturePath
 
@@ -25,7 +26,7 @@ class WorkbenchUiBridge:
         self,
         shell: WorkbenchShell | None = None,
         grade_state: dict | None = None,
-        write_path: UiWritePath | None = None,
+        write_path: UiWritePath | RuntimeWritePath | None = None,
         preview_session: UiPreviewSession | None = None,
         texture_path: UiTexturePath | None = None,
     ) -> None:
@@ -421,7 +422,8 @@ class WorkbenchUiBridge:
                 ),
             },
             "claims": {
-                "obs_connected_runtime": False,
+                "obs_connected_runtime": isinstance(self._path, RuntimeWritePath)
+                and bool(getattr(self._path, "connected", False)),
                 "shared_texture_wired": bool(texture.get("shared_texture_wired")),
                 "shared_texture_gate_wired": True,
                 "shared_texture_local_dxgi": bool(texture.get("local_dxgi_ok")),
