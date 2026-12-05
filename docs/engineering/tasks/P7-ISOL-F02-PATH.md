@@ -24,5 +24,5 @@
   - portable：`python -B tools/ci/run_checks.py --suite portable` → pass。
   - 限制：client/OBS revision 对齐仍依赖案例中 baseline 先 commit、重确认前不 bump；未签/未装；F03–F05/OBS33 未做。
 - 独立review：`cursor-review.p7-isol-f02-path.r43`；reviewed tip `117a8d0`；`P7-ISOL-F02-PATH-independent-review.md`；evidence `P7-ISOL-F02-PATH-review.json`；decision=pass，open_findings=0。
-- QA记录/版本/结论：待办
+- QA记录/版本/结论：独立 QA `cursor-qa.p7-isol-f02-path.q43`；tip `21711a3`；`P7-ISOL-F02-PATH-qa.md`；evidence `P7-ISOL-F02-PATH-qa.json`；decision=pass，`open_findings=0`；案例机独立复跑 `q43a1`（非仅读作者 `f02a1`）；审查 `P7-ISOL-F02-PATH-review.json` 未改。
 - 未验证项与交接：F03–F05；OBS33；签名/F05；P2 真机

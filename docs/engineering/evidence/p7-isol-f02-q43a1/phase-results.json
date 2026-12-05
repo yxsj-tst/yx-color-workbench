@@ -1,0 +1,32 @@
+{
+  "baseline_commit": {
+    "phase": "baseline_commit",
+    "outcome": "accepted",
+    "reason": "awaiting_save_confirmation",
+    "write_gate": "blocked"
+  },
+  "disconnect_reject": {
+    "phase": "disconnect_reject",
+    "outcome": "rejected",
+    "reason": "disconnected",
+    "write_gate": "blocked"
+  },
+  "reconnect_without_confirm": {
+    "phase": "reconnect_without_confirm",
+    "outcome": "rejected",
+    "reason": "target_unconfirmed",
+    "write_gate": "blocked"
+  },
+  "reconnect_reconfirm": {
+    "phase": "reconnect_reconfirm",
+    "outcome": "accepted",
+    "reason": "awaiting_save_confirmation",
+    "write_gate": "blocked"
+  },
+  "target_unconfirmed": {
+    "phase": "target_unconfirmed",
+    "outcome": "rejected",
+    "reason": "target_unconfirmed",
+    "write_gate": "blocked"
+  }
+}

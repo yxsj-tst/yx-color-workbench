@@ -1,12 +1,12 @@
 {
   "schema": "yx-cwb.p7-isol-f02-authorized-probe.v1",
   "generated_by": "tools/export_p7_isol_f02_result.py",
-  "release_sha": "c794c0b05b5d804a27902c2c8a8a2c80aeb9f764",
+  "release_sha": "21711a3bc6e9322a9d09749b18315d3ca84b07fa",
   "run_summary": {
     "schema": "yx-cwb.p7-isol-f02-run.v0",
-    "run_id": "f02a1",
+    "run_id": "q43a1",
     "obs_version": "30.0.0",
-    "binding_id": "8a50b06a-338b-43ac-b564-6d68cd24dd61",
+    "binding_id": "ce2a17ce-5437-400a-b76e-7ce3a07699b9",
     "phases": {
       "baseline_commit": {
         "phase": "baseline_commit",
@@ -49,9 +49,9 @@
     "f02_result": "pass",
     "isolation_pass": false,
     "f03_f05": "not_run",
-    "event_log_ref": "docs/engineering/evidence/p7-isol-f02-f02a1/events.json",
+    "event_log_ref": "docs/engineering/evidence/p7-isol-f02-q43a1/events.json",
     "dll_sha256": "c34e6f8339f18fb29c1f7370b90505396a9e23d50c41537c5cea405b79da9cd8",
-    "obs_pid": 1248,
+    "obs_pid": 30660,
     "obs_exit_code": 0
   },
   "f01_summary": {
@@ -168,7 +168,7 @@
       "evidence": {
         "notes": "Disconnect/switch write gate on product bridge + runtime path; disconnect_reject=disconnected; reconnect_no_confirm=target_unconfirmed; reconfirm_accept=accepted",
         "obs_version": "30.0.0",
-        "event_log_ref": "docs/engineering/evidence/p7-isol-f02-f02a1/events.json"
+        "event_log_ref": "docs/engineering/evidence/p7-isol-f02-q43a1/events.json"
       },
       "notes": "Disconnect/switch write gate on product bridge + runtime path; disconnect_reject=disconnected; reconnect_no_confirm=target_unconfirmed; reconfirm_accept=accepted"
     },
@@ -202,7 +202,7 @@
         "reason": "ok",
         "portable_ci_ok": true,
         "windows_ci_ok": true,
-        "release_sha": "c794c0b05b5d804a27902c2c8a8a2c80aeb9f764"
+        "release_sha": "21711a3bc6e9322a9d09749b18315d3ca84b07fa"
       },
       "E02": {
         "result": "pass",
