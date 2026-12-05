@@ -62,6 +62,17 @@
       "note": "Matrix convention and spaces cite working-domain-vectors; no clamp at this stage."
     },
     {
+      "id": "rec709_input_chain",
+      "policy": "rec709-input-chain/v0.1",
+      "role": "other",
+      "in_domain": "rgb_integer_codes_full_or_narrow_bt709_sdr",
+      "out_domain": "BT.2020-D65-scene-linear",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_rec709_input_chain.py",
+      "json": "tests/reference/rec709-input-chain-v0.1.json",
+      "note": "Orchestrates range_expand, bt709-oetf inverse, and BT.709-D65 to_working_matrix only; no new transfer math."
+    },
+    {
       "id": "out_of_range",
       "policy": "out-of-range/v0.1",
       "role": "other",
@@ -183,7 +194,13 @@
       "id": "rec709_scene_linear",
       "status": "active_synthetic",
       "stage_ids": ["range_expand", "bt709_oetf", "working_domain_primary"],
-      "note": "Typical Rec.709 inverse-OETF then BT.709-D65→BT.2020 matrix; verifiers do not auto-chain."
+      "note": "Declarative stage order; executable CPU chain rec709-input-chain/v0.1 (tools/verify_rec709_input_chain.py)."
+    },
+    {
+      "id": "rec709_input_chain_executable",
+      "status": "active_synthetic",
+      "stage_ids": ["rec709_input_chain"],
+      "note": "Single orchestrator runs range_expand → bt709_oetf inverse → working_domain_primary via existing stage APIs."
     },
     {
       "id": "slog2_scene_linear",
