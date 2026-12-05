@@ -34,7 +34,10 @@ class OutOfRangeRegistryTests(unittest.TestCase):
         data = load_out_of_range_registry()
         self.assertEqual(data["policy"], POLICY_ID)
         validate_registry(data)
-        self.assertGreaterEqual(len(data["stages"]), 8)
+        self.assertGreaterEqual(len(data["stages"]), 10)
+        stage_ids = {entry["stage_id"] for entry in data["stages"]}
+        self.assertIn("delivery_premultiply", stage_ids)
+        self.assertIn("display_over", stage_ids)
 
     def test_describe_lists_all_stages(self):
         data = load_out_of_range_registry()
@@ -80,6 +83,20 @@ class OutOfRangeRegistryTests(unittest.TestCase):
         probe = next(p for p in stage["probes"] if p["id"] == "linear_superrange_preserved")
         err = verify.run_probe(probe, float(data["tolerance_max_abs"]))
         self.assertLessEqual(err, float(data["tolerance_max_abs"]))
+
+    def test_delivery_and_display_over_probes_replay(self):
+        verify = _load_verifier()
+        data = load_out_of_range_registry()
+        for stage_id, probe_id in (
+            ("delivery_premultiply", "invalid_mode_reject"),
+            ("delivery_premultiply", "alpha_gt1_clip_straight"),
+            ("display_over", "invalid_src_mode_reject"),
+            ("display_over", "src_alpha_gt1_clip"),
+        ):
+            stage = next(s for s in data["stages"] if s["stage_id"] == stage_id)
+            probe = next(p for p in stage["probes"] if p["id"] == probe_id)
+            err = verify.run_probe(probe, float(data["tolerance_max_abs"]))
+            self.assertLessEqual(err, float(data["tolerance_max_abs"]))
 
 
 if __name__ == "__main__":

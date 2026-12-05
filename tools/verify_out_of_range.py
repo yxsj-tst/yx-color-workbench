@@ -14,12 +14,24 @@ from alpha_policy import (
 )
 from bt709_oetf import decode_bt709_rgb, decode_bt709_v01, encode_bt709_v01
 from color_superwhite import validate_hlg_rgb
+from delivery_premultiply import prepare_delivery_rgba_v01
+from display_over import composite_over_v01
 from out_of_range import POLICY_ID, describe_out_of_range_registry, load_out_of_range_registry
 from range_expand import expand_range_v01
 from scinetone_look import apply_scinetone_look_v01
 from sdr_output_quant_limited import pack_limited_rgb
 from slog2_normalize import normalize_slog2_v01
 from slog3_normalize import normalize_slog3_v01
+
+
+def _coerce_rgb(values: list[Any]) -> list[float]:
+    out: list[float] = []
+    for value in values:
+        if value == "nan":
+            out.append(float("nan"))
+        else:
+            out.append(float(value))
+    return out
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -204,6 +216,66 @@ def run_probe(probe: dict[str, Any], tolerance: float) -> float:
 
         def _call() -> None:
             apply_scinetone_look_v01(probe["look_rgb"])
+
+        _expect_reject(_call, probe)
+        return worst
+
+    if kind == "delivery_prepare_v01":
+        result = prepare_delivery_rgba_v01(
+            probe["rgb"],
+            float(probe["alpha"]),
+            mode=probe["mode"],
+        )
+        if result["alpha_clipped_flag"] != expect["alpha_clipped_flag"]:
+            raise AssertionError(f"{probe['id']}: alpha_clipped_flag mismatch")
+        if result["limited_pack_carries_alpha"] != expect["limited_pack_carries_alpha"]:
+            raise AssertionError(f"{probe['id']}: limited_pack_carries_alpha mismatch")
+        if result["alpha"] != expect["alpha"]:
+            raise AssertionError(f"{probe['id']}: alpha mismatch")
+        worst = max(worst, _max_abs_vec(result["rgb"], expect["rgb"]))
+        return worst
+
+    if kind == "delivery_prepare_reject":
+
+        def _call() -> None:
+            prepare_delivery_rgba_v01(
+                probe["rgb"],
+                float(probe["alpha"]),
+                mode=probe["mode"],
+            )
+
+        _expect_reject(_call, probe)
+        return worst
+
+    if kind == "display_over_v01":
+        result = composite_over_v01(
+            _coerce_rgb(probe["src_rgb"]),
+            float(probe["src_alpha"]),
+            _coerce_rgb(probe["dst_rgb"]),
+            float(probe["dst_alpha"]),
+            src_mode=probe.get("src_mode", "straight"),
+        )
+        if result["src_alpha_clipped_flag"] != expect["src_alpha_clipped_flag"]:
+            raise AssertionError(f"{probe['id']}: src_alpha_clipped_flag mismatch")
+        if result["dst_alpha_clipped_flag"] != expect["dst_alpha_clipped_flag"]:
+            raise AssertionError(f"{probe['id']}: dst_alpha_clipped_flag mismatch")
+        if result["src_alpha"] != expect["src_alpha"]:
+            raise AssertionError(f"{probe['id']}: src_alpha mismatch")
+        if result["out_alpha"] != expect["out_alpha"]:
+            raise AssertionError(f"{probe['id']}: out_alpha mismatch")
+        worst = max(worst, _max_abs_vec(result["out_rgb"], expect["out_rgb"]))
+        return worst
+
+    if kind == "display_over_reject":
+
+        def _call() -> None:
+            composite_over_v01(
+                _coerce_rgb(probe["src_rgb"]),
+                float(probe["src_alpha"]),
+                _coerce_rgb(probe["dst_rgb"]),
+                float(probe["dst_alpha"]),
+                src_mode=probe.get("src_mode", "straight"),
+            )
 
         _expect_reject(_call, probe)
         return worst
