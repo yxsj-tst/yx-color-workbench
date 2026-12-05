@@ -30,6 +30,7 @@
 - **RGB 整数码范围展开（`P2-REF-RANGE-EXPAND-01`）**：合成 CPU **输入**阶段 `range-expand/v0.1` 将 8/10-bit **RGB 整数码**从显式 **full** 或 **narrow/partial/legal** 展开为归一化浮点；narrow 用 `black=16<<(bit_depth-8)`、`white=235<<scale`、`normalized=(code-black)/(219*scale)`，**不**在展开前 clamp，超白/低于黑保留在浮点并打 `below_nominal_black` / `above_nominal_white`。**不是** Y′CbCr 解码路径（该路径已有别处 reference）、**不是** `sdr-output-quant` / Y′CbCr **交付打包**、**不**关闭 P2 Gate。7/7 固定向量 + 3 条非法拒绝通过 `tools/verify_range_expand.py`。
 - **S-Cinetone camera-rendered look 输入路径（`P2-REF-SCINETONE-LOOK-01`）**：合成 CPU 阶段 `scinetone-look/v0.1` 将 **显式 range-expand 之后**的归一化 RGB 浮点视为 **项目假定**的相机渲染 Rec.709-ish viewing look（Sony 帮助页描述 Gamma/Color Mode look，**无**采用的公开逆 OETF）；逐通道 **identity** 输出 `look_rgb`（`>1` **clip+`clipped_flag`**，项目 INFERENCE）；拒绝负值与非有限 → `invalid_scinetone_signal`；**不**做 scene-linear / Log / HLG 解码；**不**串联 BT.709-D65→BT.2020 工作域（`working_domain=not_applicable_no_published_inverse`）。4/4 固定向量 + 1 条非法输入（非有限另由单元测试覆盖）通过 `tools/verify_scinetone_look.py`。**不是** HDMI/legal 标签证据、**不**声称相机/OBS 真链、**不**关闭 P2 Gate；未来实测逆变换须新 policy id。
 - **合成 CPU stage trace 注册表（`P2-REF-STAGE-TRACE-01`）**：metadata 策略 `stage-trace/v0.1`（`tools/stage_trace.py`、`tests/reference/stage-trace-v0.1.json`）按 **有序** 列出仓库内已有合成 CPU 阶段（policy id、role、`in_domain`/`out_domain`、status）与 **诚实 applicability**：哪些 path 可串联（Rec.709/Log/HLG Method B/并列量化）、哪些 **不** 串联（S-Cinetone→工作域 scene-linear **禁止**；`sdr-output-quant-limited` 与 `sdr-output-ycbcr-limited` 在 `sdr_signal` 之后 **并列**、彼此非串链）。`tools/verify_stage_trace.py` 校验 JSON 完整性、声明边合法性与样本非法边拒绝。**不是**新颜色数学、**不是** OBS/相机/HDMI 硬件链、**不**关闭 P2 Gate。
+- **Alpha 通道策略（`P2-REF-ALPHA-POLICY-01`）**：合成 CPU 阶段 `alpha-policy/v0.1`（`tools/alpha_policy.py`、`tests/reference/alpha-policy-v0.1.json`）规定 RGB 颜色数学 **仅作用 RGB**；alpha 为 **正交直通**（`apply_color_stage_passthrough_alpha` 在 RGB 阶段后原样返回 alpha），除非某阶段 policy 明文另有说明。合法 alpha 为有限 `[0,1]` 浮点；`<0`/非有限 → `invalid_alpha`；`>1` **clip+`clipped_flag`**（项目 INFERENCE）。默认 **straight**（非预乘）；辅助 **premultiply** / **unpremultiply**（`alpha==0` 保留 rgb=0 并打 `zero_alpha`）。6/6 固定向量 + 1 条非法拒绝通过 `tools/verify_alpha_policy.py`。**不是**显示合成/over 混合、**不是** OBS 预乘纹理交付、**不**覆盖 Method B profile 内 RGB 链（见 [docs/08](08-method-b-anchor-profile-v0.1.md)）、**不**关闭 P2 Gate。
 - 尚未完成 hard/soft 候选的授权素材外观审定，也未覆盖 GPU、连续帧稳定性或真实相机采集链（量化 reference 已覆盖 CPU limited RGB 与 BT.709 limited Y′CbCr 打包，不含抖动/GPU/OBS 编码实测）。
 - 已生成 3 类、每类 A/B 两张的项目原创合成审定图，并建立盲测 key、评分表和 4 个原始输入素材槽位。用户自述为本人 OBS 录像的 SDR 人物/舞台参考已仅在 Git 忽略目录导入；合成图和已处理 SDR 参考均不能单独关闭 HLG hard/soft 外观 Gate。
 - 合成审定图仍把彩色 HLG 输入限制在 `[0,1]`（另保留中性 `1.1` super-white），以免在未扩展 asset 生成器前混用旧假设；`color-superwhite/v0` 已定义 colored super-white 的 CPU reference，但**未**据此关闭外观 Gate，也**未**把 colored super-white 纳入当前合成套件默认输入域。
@@ -40,7 +41,7 @@
 ## P2 必须关闭的项目
 
 1. 选定线性工作域原色与白点，说明这只是计算域还是最终显示外观；定义各输入色域到工作域的矩阵和反变换。
-2. 明确 HLG OETF/OOTF、S-Log2/3 归一化、Rec.709/S-Cinetone 输入路径、参考白、范围转换、stage trace、alpha 和超范围策略。
+2. 明确 HLG OETF/OOTF、S-Log2/3 归一化、Rec.709/S-Cinetone 输入路径、参考白、范围转换、stage trace 和超范围策略（**alpha CPU reference** 见 `alpha-policy/v0.1`；显示合成与交付预乘仍待）。
 3. 将各数学阶段串成可复现的 CPU double reference，固定 expected 来源、端点/断点测试和误差门槛。
 4. 将线性工作域处理连接到 SDR Rec.709 输出；完成高光映射、色域映射、量化/范围输出的契约与验证。
 5. 对 BT.2446 Method B/C 使用公开规范和明确参考条件建立对照，取得可授权素材上的外观评估；原型基线不能代替用户对最终外观的确认。
