@@ -135,6 +135,7 @@ class GradeControlsPanel(QWidget):
         self.input_profile.setObjectName("cmbInputProfile")
         self.input_profile.addItem("未确认（旁路）", "unconfirmed")
         self.input_profile.addItem("Rec.709 SDR", "rec709_sdr")
+        self.input_profile.addItem("S-Log2 / S-Gamut", "slog2_sgamut")
         self.input_profile.addItem("S-Log3 / S-Gamut3.Cine", "slog3_sgamut3_cine")
         self.input_profile.addItem("S-Cinetone（相机 look）", "s_cinetone_look")
         self.input_profile.setToolTip("输入解释；HLG 等参考条件固定后再加入")

@@ -29,9 +29,24 @@ LINEAR_CODE_OFFSET = 95.0
 CODE_SCALE = 1023.0
 LINEAR_18 = 0.18
 
+# Sony S-Log2 published constants (Sony S-Log2 Technical Paper V1.0).
+SLOG2_LOG_SLOPE = 0.432699
+SLOG2_LOG_NUM = 155.0
+SLOG2_LOG_DEN = 219.0
+SLOG2_LOG_OFFSET = 0.037584
+SLOG2_LOG_IRE_OFFSET = 0.616596
+SLOG2_LOG_IRE_ADD = 0.03
+SLOG2_LINEAR_SLOPE = 3.53881278538813
+SLOG2_LINEAR_IRE_OFFSET = 0.030001222851889303
+SLOG2_REFLECTION_SCALE = 0.9
+SLOG2_BLACK_CV = 64.0
+SLOG2_WHITE_CV = 876.0
+
 # Public primaries (xy) and D65 white.
 BT709_PRIMARIES = ((0.640, 0.330), (0.300, 0.600), (0.150, 0.060))
 S_GAMUT3_CINE_PRIMARIES = ((0.766, 0.275), (0.225, 0.800), (0.089, -0.087))
+# Sony S-Gamut (the pairing used by S-Log2 Picture Profiles).
+S_GAMUT_PRIMARIES = ((0.730, 0.280), (0.140, 0.855), (0.100, -0.050))
 D65_WHITE = (0.3127, 0.3290)
 
 
@@ -86,7 +101,9 @@ def rgb_to_xyz_matrix(
 
 BT709_TO_XYZ = rgb_to_xyz_matrix(BT709_PRIMARIES, D65_WHITE)
 S_GAMUT3_CINE_TO_XYZ = rgb_to_xyz_matrix(S_GAMUT3_CINE_PRIMARIES, D65_WHITE)
+S_GAMUT_TO_XYZ = rgb_to_xyz_matrix(S_GAMUT_PRIMARIES, D65_WHITE)
 S_GAMUT3_CINE_TO_BT709 = _mul3(_invert3(BT709_TO_XYZ), S_GAMUT3_CINE_TO_XYZ)
+S_GAMUT_TO_BT709 = _mul3(_invert3(BT709_TO_XYZ), S_GAMUT_TO_XYZ)
 
 
 def slog3_to_scene_linear(code: float) -> float:
@@ -113,6 +130,31 @@ def slog3_to_rec709_display(rgb: list[float]) -> list[float]:
     """S-Log3 code values (S-Gamut3.Cine) to display-referred Rec.709 0..1."""
     scene = [slog3_to_scene_linear(value) for value in rgb]
     linear709 = _apply3(S_GAMUT3_CINE_TO_BT709, scene)
+    return [min(1.0, max(0.0, scene_linear_to_bt709(value))) for value in linear709]
+
+
+def slog2_to_scene_linear(code: float) -> float:
+    """Decode one normalized full-range S-Log2 code (0..1, 10-bit/1023)."""
+    value = min(1.0, max(0.0, float(code)))
+    ire = (value * 1023.0 - SLOG2_BLACK_CV) / SLOG2_WHITE_CV
+    if ire >= SLOG2_LINEAR_IRE_OFFSET:
+        scene_ire = (
+            SLOG2_LOG_DEN
+            * (
+                10.0 ** ((ire - SLOG2_LOG_IRE_OFFSET - SLOG2_LOG_IRE_ADD) / SLOG2_LOG_SLOPE)
+                - SLOG2_LOG_OFFSET
+            )
+            / SLOG2_LOG_NUM
+        )
+    else:
+        scene_ire = (ire - SLOG2_LINEAR_IRE_OFFSET) / SLOG2_LINEAR_SLOPE
+    return scene_ire * SLOG2_REFLECTION_SCALE
+
+
+def slog2_to_rec709_display(rgb: list[float]) -> list[float]:
+    """S-Log2 code values (S-Gamut) to display-referred Rec.709 0..1."""
+    scene = [slog2_to_scene_linear(value) for value in rgb]
+    linear709 = _apply3(S_GAMUT_TO_BT709, scene)
     return [min(1.0, max(0.0, scene_linear_to_bt709(value))) for value in linear709]
 
 

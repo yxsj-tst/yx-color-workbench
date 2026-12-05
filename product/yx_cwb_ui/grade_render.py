@@ -15,10 +15,11 @@ from PySide6.QtGui import QImage
 
 from yx_cwb_s2.apply import apply_grade_state
 from yx_cwb_s2.grade_state import SCHEMA_V1, validate_grade_state
-from yx_cwb_s2.input_transforms import S_GAMUT3_CINE_TO_BT709
+from yx_cwb_s2.input_transforms import S_GAMUT3_CINE_TO_BT709, S_GAMUT_TO_BT709
 
 _SLOG3_CUT_CODE = 171.2102946929 / 1023.0
 _MATRIX_CINE_TO_709 = np.array(S_GAMUT3_CINE_TO_BT709, dtype=np.float64)
+_MATRIX_SGAMUT_TO_709 = np.array(S_GAMUT_TO_BT709, dtype=np.float64)
 
 _LUMA = np.array([0.2126, 0.7152, 0.0722], dtype=np.float64)
 _WORK_LIMIT = 1_000_000.0
@@ -93,6 +94,28 @@ def _sample_lut_array(lut, size: int, rgb: np.ndarray) -> np.ndarray:
     return c0 * (1.0 - fb) + c1 * fb
 
 
+def _slog2_to_rec709_array(values: np.ndarray) -> np.ndarray:
+    code = np.clip(values, 0.0, 1.0)
+    ire = (code * 1023.0 - 64.0) / 876.0
+    high = (
+        219.0
+        * (
+            np.power(10.0, (ire - 0.616596 - 0.03) / 0.432699)
+            - 0.037584
+        )
+        / 155.0
+    )
+    low = (ire - 0.030001222851889303) / 3.53881278538813
+    scene = np.where(ire >= 0.030001222851889303, high, low) * 0.9
+    linear709 = scene @ _MATRIX_SGAMUT_TO_709.T
+    encoded = np.where(
+        linear709 < 0.018,
+        4.5 * linear709,
+        1.099 * np.power(np.maximum(linear709, 0.0), 0.45) - 0.099,
+    )
+    return np.clip(encoded, 0.0, 1.0)
+
+
 def _slog3_to_rec709_array(values: np.ndarray) -> np.ndarray:
     code = np.clip(values, 0.0, 1.0)
     exponent = (code * 1023.0 - 420.0) / 261.5
@@ -119,7 +142,9 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = pixels.copy()
 
     profile = grade["input"]["profile"]
-    if profile == "slog3_sgamut3_cine":
+    if profile == "slog2_sgamut":
+        out = _slog2_to_rec709_array(out)
+    elif profile == "slog3_sgamut3_cine":
         out = _slog3_to_rec709_array(out)
     elif profile == "s_cinetone_look":
         out = np.clip(out, 0.0, 1.0)
