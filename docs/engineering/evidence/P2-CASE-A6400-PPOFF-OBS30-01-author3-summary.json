@@ -1,0 +1,51 @@
+{
+  "schema": "yx-cwb.p2-case-a6400-ppoff-obs30.v0",
+  "task_id": "P2-CASE-A6400-PPOFF-OBS30-01",
+  "run_id": "author3",
+  "captured_at_utc": "2026-12-05T21:02:13Z",
+  "host_role": "case_machine",
+  "obs": {
+    "version": "30.0.0",
+    "portable": true,
+    "isolated_collection": true,
+    "source_id": "dshow_input",
+    "source_name": "P2 a6400 PP Off via Magewell",
+    "source_referenced_in_log": true,
+    "source_error_count": 0,
+    "normal_close": true,
+    "close_method": "taskkill_without_force",
+    "saved_settings": {
+      "res_type": 1,
+      "resolution": "3840x2160",
+      "frame_interval": 166833,
+      "video_format": 201,
+      "color_space": 0,
+      "color_range": 0,
+      "buffering": false
+    },
+    "settings_are_requested_or_saved_not_negotiated": true,
+    "negotiated_settings_from_log": {
+      "device_name": "USB Capture HDMI 4K Pro",
+      "resolution": "3840x2160",
+      "fps_reported": 59.94,
+      "frame_interval": 166833,
+      "format": "NV12",
+      "buffering": "disabled"
+    },
+    "negotiated_settings_confirmed": true
+  },
+  "user_declaration": {
+    "camera_model": "Sony alpha 6400",
+    "picture_profile": "Off",
+    "declaration_only": true
+  },
+  "hdmi_infoframe_confirmed": false,
+  "color_interpretation_confirmed": false,
+  "recording_started": false,
+  "streaming_started": false,
+  "grade_write": false,
+  "customer_obs_touched": false,
+  "p2_gate": false,
+  "isolation_pass": false,
+  "private_raw_evidence_ref": "review/runtime-private/p2-case-a6400-ppoff-obs30-author3"
+}
