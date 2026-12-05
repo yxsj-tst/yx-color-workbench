@@ -1,0 +1,61 @@
+{
+  "schema": "yx-color-workbench.scinetone-look.v0.1",
+  "status": "synthetic_cpu_reference_not_camera_hdmi_obs",
+  "policy": "scinetone-look/v0.1",
+  "working_domain_chain": "not_applicable_no_published_inverse",
+  "transfer": {
+    "source": "Sony consumer/pro help pages describe S-Cinetone as a Gamma and Color Mode picture profile (camera-rendered look on HDMI/output); no published per-channel inverse OETF or scene-linear decode formula is used in this repository",
+    "input": "normalized_rgb_floats_post_explicit_range_expand",
+    "input_assumption": "camera_rendered_rec709_ish_viewing_look_project_owned_not_proven_from_hdmi",
+    "transfer": "CAMERA_RENDERED_LOOK",
+    "scene_linear_decode": false,
+    "not_log_hlg_decode": true,
+    "not_bt709_oetf_inverse": true,
+    "behavior": "validate_finite_reject_nan_inf_and_negative_identity_pass_through_with_gt1_clip_and_clipped_flag",
+    "out_of_range_input": "values_gt_1_clip_before_output_with_clipped_flag (project INFERENCE; look may carry superwhite after range-expand)",
+    "future_measured_transform": "would_be_new_policy_id_not_scinetone-look_v0.1",
+    "related_stages": "range-expand_v0.1 upstream; bt709-oetf_v0.1 is scene-linear path not S-Cinetone inverse"
+  },
+  "tolerance_max_abs": 0.0,
+  "vectors": [
+    {
+      "id": "look_black",
+      "look_rgb_in": [0.0, 0.0, 0.0],
+      "look_rgb": [0.0, 0.0, 0.0],
+      "clipped_flag": false,
+      "transfer": "CAMERA_RENDERED_LOOK",
+      "scene_linear_decode": false
+    },
+    {
+      "id": "look_mid_gray",
+      "look_rgb_in": [0.18, 0.18, 0.18],
+      "look_rgb": [0.18, 0.18, 0.18],
+      "clipped_flag": false,
+      "transfer": "CAMERA_RENDERED_LOOK",
+      "scene_linear_decode": false
+    },
+    {
+      "id": "look_white",
+      "look_rgb_in": [1.0, 1.0, 1.0],
+      "look_rgb": [1.0, 1.0, 1.0],
+      "clipped_flag": false,
+      "transfer": "CAMERA_RENDERED_LOOK",
+      "scene_linear_decode": false
+    },
+    {
+      "id": "clip_look_gt1",
+      "look_rgb_in": [1.15, 0.18, 0.18],
+      "look_rgb": [1.0, 0.18, 0.18],
+      "clipped_flag": true,
+      "transfer": "CAMERA_RENDERED_LOOK",
+      "scene_linear_decode": false
+    }
+  ],
+  "invalid_scinetone_vectors": [
+    {
+      "id": "negative_channel",
+      "rgb": [-0.01, 0.4, 0.4],
+      "expected_error": "invalid_scinetone_signal"
+    }
+  ]
+}
