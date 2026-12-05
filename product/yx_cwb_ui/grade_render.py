@@ -14,6 +14,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 
 from yx_cwb_s2.apply import apply_grade_state
+from yx_cwb_s2.curve import curve_tangents
 from yx_cwb_s2.grade_state import SCHEMA_V1, SCHEMA_V2, validate_grade_state
 from yx_cwb_s2.hlg import (
     BT2020_LUMA,
@@ -59,7 +60,23 @@ def _soft_toward_lo(values: np.ndarray, lo: float, soft: float) -> np.ndarray:
 def _apply_curve_array(values: np.ndarray, points) -> np.ndarray:
     xs = np.array([point[0] for point in points], dtype=np.float64)
     ys = np.array([point[1] for point in points], dtype=np.float64)
-    return np.interp(np.clip(values, 0.0, 1.0), xs, ys)
+    tangents = np.array(curve_tangents(points), dtype=np.float64)
+    x = np.clip(values, 0.0, 1.0)
+    index = np.clip(np.searchsorted(xs, x, side="right") - 1, 0, len(xs) - 2)
+    x0 = xs[index]
+    x1 = xs[index + 1]
+    y0 = ys[index]
+    y1 = ys[index + 1]
+    width = x1 - x0
+    t = np.where(width > 0.0, (x - x0) / np.maximum(width, 1e-12), 1.0)
+    t2 = t * t
+    t3 = t2 * t
+    return (
+        (2.0 * t3 - 3.0 * t2 + 1.0) * y0
+        + (t3 - 2.0 * t2 + t) * width * tangents[index]
+        + (-2.0 * t3 + 3.0 * t2) * y1
+        + (t3 - t2) * width * tangents[index + 1]
+    )
 
 
 def _sample_lut_array(lut, size: int, rgb: np.ndarray) -> np.ndarray:
@@ -360,7 +377,7 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = y[..., None] + primary["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    if grade["schema"] == SCHEMA_V1:
+    if grade["schema"] in (SCHEMA_V1, SCHEMA_V2):
         out = _apply_curve_array(out, grade["curve"]["master"])
         for channel, key in enumerate(("r", "g", "b")):
             out[..., channel] = _apply_curve_array(

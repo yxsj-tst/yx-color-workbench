@@ -12,6 +12,7 @@ import math
 from typing import Sequence
 
 from .grade_state import SCHEMA_V1, SCHEMA_V2, validate_grade_state
+from .curve import curve_value
 from .hlg import hlg_to_sdr_signal
 from .input_transforms import (
     neutralize_signal,
@@ -131,16 +132,7 @@ def _apply_primary(pixels: list[list[float]], primary: dict) -> None:
 
 
 def _curve_value(points: Sequence[Sequence[float]], value: float) -> float:
-    x = min(1.0, max(0.0, value))
-    for index in range(len(points) - 1):
-        x0, y0 = points[index]
-        x1, y1 = points[index + 1]
-        if x <= x1:
-            if x1 == x0:
-                return y1
-            t = (x - x0) / (x1 - x0)
-            return y0 + t * (y1 - y0)
-    return points[-1][1]
+    return curve_value(points, value)
 
 
 def _apply_curves(pixels: list[list[float]], curve: dict) -> None:

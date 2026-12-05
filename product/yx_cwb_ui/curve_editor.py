@@ -6,6 +6,8 @@ from PySide6.QtCore import QPointF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QTabWidget, QVBoxLayout, QWidget
 
+from yx_cwb_s2.curve import curve_value
+
 CHANNELS = (("master", "主"), ("r", "R"), ("g", "G"), ("b", "B"))
 MARGIN = 14
 MAX_POINTS = 17
@@ -99,9 +101,10 @@ class CurveEditor(QWidget):
         )
         color = CHANNEL_COLORS.get(self._channel, QColor("#e8eaed"))
         painter.setPen(QPen(color, 2))
-        previous = self._to_pixel(self._points[0])
-        for index in range(1, len(self._points)):
-            current = self._to_pixel(self._points[index])
+        previous = self._to_pixel([0.0, curve_value(self._points, 0.0)])
+        for step in range(1, 65):
+            x = step / 64.0
+            current = self._to_pixel([x, curve_value(self._points, x)])
             painter.drawLine(previous, current)
             previous = current
         painter.setBrush(color)
