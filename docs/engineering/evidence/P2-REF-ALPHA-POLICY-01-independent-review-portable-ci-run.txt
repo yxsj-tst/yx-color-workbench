@@ -1,0 +1,20 @@
+﻿python : Traceback (most recent call last):
+At line:1 char:61
++ ... workbench"; python -B tools/ci/run_checks.py --suite portable 2>&1 |  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "D:\Users\Administrator\Desktop\调色台\yx-color-workbench\tools\ci\run_checks.py", line 38, in <module>
+    main()
+  File "D:\Users\Administrator\Desktop\调色台\yx-color-workbench\tools\ci\run_checks.py", line 26, in main
+    inspect_file(name,path.read_bytes());count+=1
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Users\Administrator\Desktop\调色台\yx-color-workbench\tools\ci\repo_checks.py", line 34, in inspect_file
+    text = data.decode('utf-8-sig')
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python312\Lib\encodings\utf_8_sig.py", line 23, in decode
+    (output, consumed) = codecs.utf_8_decode(input, errors, True)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+decoding with 'utf-8-sig' codec failed

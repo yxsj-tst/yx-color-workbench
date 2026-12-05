@@ -22,7 +22,7 @@
   - `python -B tools/verify_stage_trace.py` → 14 stages，16 edges
   - 证据：`docs/engineering/evidence/P2-REF-ALPHA-POLICY-01-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU only；无 OBS 预乘交付/显示合成；P2 Gate / isolation / F05 未动
-- 独立review：pending
+- 独立review：`cursor-review.p2-ref-alpha-policy-01.r60`；changes_requested tip `b2f2916`；`P2-REF-ALPHA-POLICY-01-independent-review.md`；evidence `P2-REF-ALPHA-POLICY-01-review.json`；decision=changes_requested，open_findings=1（UTF-16 作者 portable-ci 证据致 `run_checks.py --suite portable` 卫生失败；AC-01/02/04 pass，AC-03 fail）。
 - QA记录/版本/结论：pending
 - 合并/发布授权：pending
 - 未验证项与交接：显示合成与交付预乘；OBS RGBA 预览链；P2 Gate 全项；`isolation_pass`；F05。
