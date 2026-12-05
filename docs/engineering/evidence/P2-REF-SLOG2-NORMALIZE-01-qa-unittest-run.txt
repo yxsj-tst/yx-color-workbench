@@ -1,0 +1,10 @@
+# QA run 2026-12-05T06:05:26.476282
+# cmd: C:\Program Files\Python312\python.exe -B -m unittest discover -s product/tests -p test_*.py -q
+# cwd: D:\Users\Administrator\Desktop\调色台\yx-color-workbench
+
+----------------------------------------------------------------------
+Ran 207 tests in 1.131s
+
+OK
+
+# exit_code=0

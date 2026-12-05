@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-SLOG2-NORMALIZE-01",
+  "role": "qa",
+  "implementation_context": "cursor-author.p2-ref-slog2-normalize-01",
+  "context": "cursor-qa.p2-ref-slog2-normalize-01.q53",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG2-NORMALIZE-01-qa.md; slog2_normalize.py L10-67 Sony published IRE clip+clipped_flag reject negative non-finite linear not clamped; QA verify_slog2_normalize.py 11/11 P2-REF-SLOG2-NORMALIZE-01-qa-verify-run.txt UTF-8"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG2-NORMALIZE-01-qa.md; slog2-normalize-v0.1.json anchors CV347/582 knee 3 working_chain; QA verify working_domain_chained=3 published_anchor_checks=4 encode_round_trip_vectors=7 max_abs_error~2.22e-15 P2-REF-SLOG2-NORMALIZE-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG2-NORMALIZE-01-qa.md; checks.json verify_slog2_normalize.py portable; QA portable CI pass P2-REF-SLOG2-NORMALIZE-01-qa-portable-ci-run.txt; QA unittest 207 OK P2-REF-SLOG2-NORMALIZE-01-qa-unittest-run.txt UTF-8; README docs/04 docs/05 honest; no contracts in origin/main diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG2-NORMALIZE-01-qa.md; JSON transfer.source published vs out_of_range_code project policy transfer.slog3 separate_policy; docs/05 verifier stage_status not p2 gate not camera hdmi P2-REF-SLOG2-NORMALIZE-01-qa-verify-run.txt"
+    }
+  ]
+}
