@@ -65,6 +65,7 @@ class GradePreviewWidgetTests(unittest.TestCase):
             graded = qimage_to_array(widget.shown_image())
             self.assertGreater(float(graded.mean()), float(raw.mean()) + 0.05)
             self.assertEqual(widget.mode, "graded")
+            self.assertEqual(len(widget.histogram.values()), 128)
 
     def test_neutral_grade_matches_raw(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -153,6 +154,34 @@ class GradePreviewWindowTests(unittest.TestCase):
         self.assertAlmostEqual(
             float(window.grade_preview.grade_state["primary"]["exposure_ev"]),
             0.25,
+            places=3,
+        )
+
+    def test_grade_panel_covers_cdl_input_output(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        self.assertEqual(window.grade_panel.tabs.count(), 5)
+        self.assertEqual(
+            [window.grade_panel.tabs.tabText(i) for i in range(5)],
+            ["一级", "CDL", "输入", "输出", "LUT"],
+        )
+        window.grade_panel.cdl_slope[0].setValue(1.2)
+        self.assertAlmostEqual(
+            float(window.bridge.grade_snapshot()["state"]["cdl"]["slope"][0]),
+            1.2,
+            places=3,
+        )
+        window.grade_panel.in_black.setValue(0.05)
+        self.assertAlmostEqual(
+            float(window.bridge.grade_snapshot()["state"]["input"]["black"]),
+            0.05,
+            places=3,
+        )
+        window.grade_panel.out_softclip.setValue(0.1)
+        self.assertAlmostEqual(
+            float(window.bridge.grade_snapshot()["state"]["output"]["softclip"]),
+            0.1,
             places=3,
         )
 

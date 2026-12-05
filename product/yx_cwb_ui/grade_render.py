@@ -162,6 +162,19 @@ def preview_scale(image: QImage, max_edge: int = 900) -> QImage:
     )
 
 
+def luma_histogram(rgb: np.ndarray, bins: int = 128) -> np.ndarray:
+    """Normalised luminance histogram (peak = 1) for the preview scope."""
+    values = np.asarray(rgb, dtype=np.float64)
+    if values.ndim != 3 or values.shape[2] != 3:
+        raise ValueError("rgb must have shape (h, w, 3)")
+    if bins <= 0:
+        raise ValueError("bins must be positive")
+    luma = values @ _LUMA
+    counts, _ = np.histogram(np.clip(luma, 0.0, 1.0), bins=bins, range=(0.0, 1.0))
+    peak = float(counts.max())
+    return counts.astype(np.float64) / peak if peak > 0 else counts.astype(np.float64)
+
+
 def neutral_check(state: dict) -> bool:
     """True when the render is expected to be pixel identical to the source."""
     grade = validate_grade_state(state)
@@ -202,6 +215,7 @@ def reference_apply(rgb: np.ndarray, state: dict) -> np.ndarray:
 __all__ = [
     "apply_grade_array",
     "array_to_qimage",
+    "luma_histogram",
     "neutral_check",
     "preview_scale",
     "qimage_to_array",

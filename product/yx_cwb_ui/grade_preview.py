@@ -5,8 +5,8 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QImage, QPixmap
+from PySide6.QtCore import QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -17,7 +17,49 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .grade_render import preview_scale, render_qimage
+from .grade_render import luma_histogram, preview_scale, qimage_to_array, render_qimage
+
+
+class HistogramView(QWidget):
+    """Luminance histogram scope for the current preview frame."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("gradeHistogram")
+        self.setMinimumHeight(56)
+        self.setMaximumHeight(72)
+        self._values = None
+
+    def values(self):
+        return self._values
+
+    def set_values(self, values) -> None:
+        self._values = values
+        self.update()
+
+    def reset(self) -> None:
+        self._values = None
+        self.update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt override
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor("#121316"))
+        if self._values is None or len(self._values) == 0:
+            painter.setPen(QColor("#5d636b"))
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "亮度直方图")
+            painter.end()
+            return
+        width = self.width()
+        height = self.height()
+        bar_width = width / len(self._values)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor("#5aa0ff"))
+        for index, value in enumerate(self._values):
+            bar_height = max(0.0, float(value)) * (height - 4)
+            painter.drawRect(
+                QRectF(index * bar_width, height - bar_height, max(1.0, bar_width), bar_height)
+            )
+        painter.end()
 
 
 class GradeImagePreview(QWidget):
@@ -38,12 +80,17 @@ class GradeImagePreview(QWidget):
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        image_column = QVBoxLayout()
+        image_column.setSpacing(6)
         self.image_label = QLabel("加载一张图片开始调色\n（不连接 OBS / 相机）")
         self.image_label.setObjectName("gradePreviewImage")
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.image_label.setMinimumSize(480, 320)
+        self.image_label.setMinimumSize(480, 300)
         self.image_label.setScaledContents(False)
-        layout.addWidget(self.image_label, 3)
+        self.histogram = HistogramView()
+        image_column.addWidget(self.image_label, 1)
+        image_column.addWidget(self.histogram)
+        layout.addLayout(image_column, 3)
 
         controls = QVBoxLayout()
         controls.setSpacing(8)
@@ -105,6 +152,7 @@ class GradeImagePreview(QWidget):
     def clear(self) -> None:
         self._source = None
         self._shown = None
+        self.histogram.reset()
         self.image_label.setPixmap(QPixmap())
         self.image_label.setText("加载一张图片开始调色\n（不连接 OBS / 相机）")
         self._set_status("尚无图片")
@@ -146,6 +194,7 @@ class GradeImagePreview(QWidget):
             shown = preview
         self._shown = shown
         self._last_render_ms = (time.perf_counter() - started) * 1000.0
+        self.histogram.set_values(luma_histogram(qimage_to_array(shown)))
         self._update_pixmap()
         source = self._source
         mode_text = "调色" if self._mode == "graded" else "原图"

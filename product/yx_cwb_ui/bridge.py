@@ -17,6 +17,9 @@ from .texture_path import UiTexturePath
 _PRIMARY_KEYS = frozenset(
     {"exposure_ev", "wb_temp_offset", "contrast", "saturation"}
 )
+_INPUT_KEYS = frozenset({"black", "white", "gamma", "gain"})
+_OUTPUT_KEYS = frozenset({"black", "white", "softclip"})
+_CDL_VECTOR_KEYS = frozenset({"slope", "offset", "power"})
 
 
 class WorkbenchUiBridge:
@@ -329,6 +332,46 @@ class WorkbenchUiBridge:
         self._grade = validate_grade_state(draft)
         return self.grade_snapshot()
 
+    def update_input(self, **fields: float) -> dict:
+        self._require_grade_editable()
+        require(len(fields) > 0, "input fields required")
+        require(set(fields) <= _INPUT_KEYS, "unknown input field")
+        draft = copy.deepcopy(self._grade)
+        for key, value in fields.items():
+            require(
+                isinstance(value, (int, float)) and type(value) is not bool,
+                f"{key} must be number",
+            )
+            draft["input"][key] = float(value)
+        draft["revision"] = int(draft["revision"]) + 1
+        self._grade = validate_grade_state(draft)
+        return self.grade_snapshot()
+
+    def update_output(self, **fields: float) -> dict:
+        self._require_grade_editable()
+        require(len(fields) > 0, "output fields required")
+        require(set(fields) <= _OUTPUT_KEYS, "unknown output field")
+        draft = copy.deepcopy(self._grade)
+        for key, value in fields.items():
+            require(
+                isinstance(value, (int, float)) and type(value) is not bool,
+                f"{key} must be number",
+            )
+            draft["output"][key] = float(value)
+        draft["revision"] = int(draft["revision"]) + 1
+        self._grade = validate_grade_state(draft)
+        return self.grade_snapshot()
+
+    def update_cdl_vector(self, key: str, channel: int, value: float) -> dict:
+        self._require_grade_editable()
+        require(key in _CDL_VECTOR_KEYS, "unknown cdl vector")
+        require(type(channel) is int and 0 <= channel <= 2, "invalid cdl channel")
+        require(isinstance(value, (int, float)) and type(value) is not bool, "cdl value must be number")
+        draft = copy.deepcopy(self._grade)
+        draft["cdl"][key][channel] = float(value)
+        draft["revision"] = int(draft["revision"]) + 1
+        self._grade = validate_grade_state(draft)
+        return self.grade_snapshot()
     def commit_grade_to_obs(self) -> dict:
         self._path.sync_gate(self._write_gate_input())
         write = self.snapshot()["can_write_obs"]

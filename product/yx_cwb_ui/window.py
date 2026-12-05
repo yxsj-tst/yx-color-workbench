@@ -125,6 +125,9 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel = GradeControlsPanel()
         self.grade_panel.primary_changed.connect(self._on_primary)
         self.grade_panel.cdl_saturation_changed.connect(self._on_cdl_sat)
+        self.grade_panel.cdl_vector_changed.connect(self._on_cdl_vector)
+        self.grade_panel.input_changed.connect(self._on_input)
+        self.grade_panel.output_changed.connect(self._on_output)
         self.grade_panel.lut_changed.connect(self._on_lut)
         self.grade_panel.reset_requested.connect(self._on_grade_reset)
         self.grade_panel.commit_requested.connect(self._on_grade_commit)
@@ -447,6 +450,27 @@ class WorkbenchMainWindow(QMainWindow):
     def _on_cdl_sat(self, value: float) -> None:
         try:
             self._bridge.update_cdl_saturation(float(value))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_cdl_vector(self, key: str, channel: int, value: float) -> None:
+        try:
+            self._bridge.update_cdl_vector(str(key), int(channel), float(value))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_input(self, key: str, value: float) -> None:
+        try:
+            self._bridge.update_input(**{key: float(value)})
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_output(self, key: str, value: float) -> None:
+        try:
+            self._bridge.update_output(**{key: float(value)})
         except Exception:
             pass
         self.refresh()

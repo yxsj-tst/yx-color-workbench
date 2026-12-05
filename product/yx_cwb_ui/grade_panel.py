@@ -1,4 +1,4 @@
-"""Qt grade controls for the local preview. Values owned by bridge/S2."""
+"""Qt 调色控件：一级校正、CDL、输入解释、输出限幅、LUT。值归 bridge/S2。"""
 
 from __future__ import annotations
 
@@ -7,8 +7,10 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QDoubleSpinBox,
     QFormLayout,
+    QHBoxLayout,
     QLabel,
     QPushButton,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -22,12 +24,34 @@ def _spin(minimum: float, maximum: float, step: float, decimals: int = 3) -> QDo
     return box
 
 
+def _rgb_row(boxes: list[QDoubleSpinBox]) -> QWidget:
+    row = QWidget()
+    layout = QHBoxLayout(row)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.setSpacing(6)
+    for label, box in zip(("R", "G", "B"), boxes):
+        tag = QLabel(label)
+        layout.addWidget(tag)
+        layout.addWidget(box, 1)
+    return row
+
+
+def _page(form: QFormLayout) -> QWidget:
+    page = QWidget()
+    page.setLayout(form)
+    form.setContentsMargins(8, 8, 8, 8)
+    return page
+
+
 class GradeControlsPanel(QWidget):
-    """一级校正 + CDL 饱和 + LUT 强度。只发编辑信号，不做 S2 数学。"""
+    """一级校正 + CDL + 输入 + 输出 + LUT。只发编辑信号，不做 S2 数学。"""
 
     primary_changed = Signal(str, float)
     cdl_saturation_changed = Signal(float)
+    cdl_vector_changed = Signal(str, int, float)
     lut_changed = Signal(bool, float)
+    input_changed = Signal(str, float)
+    output_changed = Signal(str, float)
     reset_requested = Signal()
     commit_requested = Signal()
 
@@ -46,7 +70,12 @@ class GradeControlsPanel(QWidget):
         layout.addWidget(self.status)
         layout.addWidget(self.hash_label)
 
-        form = QFormLayout()
+        self.tabs = QTabWidget()
+        self.tabs.setObjectName("gradeTabs")
+        layout.addWidget(self.tabs, 1)
+
+        # 一级校正
+        primary_form = QFormLayout()
         self.exposure = _spin(-8.0, 8.0, 0.05)
         self.exposure.setObjectName("spinExposure")
         self.exposure.setToolTip("primary.exposure_ev；0 为中性")
@@ -59,26 +88,77 @@ class GradeControlsPanel(QWidget):
         self.saturation = _spin(0.0, 8.0, 0.05)
         self.saturation.setObjectName("spinSaturation")
         self.saturation.setToolTip("primary.saturation；1 为中性")
+        primary_form.addRow("曝光 (EV)", self.exposure)
+        primary_form.addRow("白平衡偏移", self.wb)
+        primary_form.addRow("对比度", self.contrast)
+        primary_form.addRow("饱和度", self.saturation)
+        self.tabs.addTab(_page(primary_form), "一级")
+
+        # CDL
+        cdl_form = QFormLayout()
+        self.cdl_slope = [_spin(0.01, 8.0, 0.01) for _ in range(3)]
+        self.cdl_offset = [_spin(-1.0, 1.0, 0.01) for _ in range(3)]
+        self.cdl_power = [_spin(0.01, 8.0, 0.01) for _ in range(3)]
+        for index, box in enumerate(self.cdl_slope):
+            box.setObjectName(f"spinSlope{index}")
+            box.setToolTip("cdl.slope；1 为中性")
+        for index, box in enumerate(self.cdl_offset):
+            box.setObjectName(f"spinOffset{index}")
+            box.setToolTip("cdl.offset；0 为中性")
+        for index, box in enumerate(self.cdl_power):
+            box.setObjectName(f"spinPower{index}")
+            box.setToolTip("cdl.power；1 为中性")
         self.cdl_sat = _spin(0.0, 8.0, 0.05)
         self.cdl_sat.setObjectName("spinCdlSat")
         self.cdl_sat.setToolTip("cdl.saturation；1 为中性")
+        cdl_form.addRow("斜率 Slope", _rgb_row(self.cdl_slope))
+        cdl_form.addRow("偏移 Offset", _rgb_row(self.cdl_offset))
+        cdl_form.addRow("幂 Power", _rgb_row(self.cdl_power))
+        cdl_form.addRow("CDL 饱和", self.cdl_sat)
+        self.tabs.addTab(_page(cdl_form), "CDL")
+
+        # 输入解释
+        input_form = QFormLayout()
+        self.in_black = _spin(0.0, 1.0, 0.01)
+        self.in_black.setToolTip("input.black；0 为中性")
+        self.in_white = _spin(0.0, 1.0, 0.01)
+        self.in_white.setToolTip("input.white；1 为中性")
+        self.in_gamma = _spin(0.1, 4.0, 0.01)
+        self.in_gamma.setToolTip("input.gamma；1 为中性")
+        self.in_gain = _spin(0.0, 16.0, 0.05)
+        self.in_gain.setToolTip("input.gain；1 为中性")
+        input_form.addRow("黑位", self.in_black)
+        input_form.addRow("白位", self.in_white)
+        input_form.addRow("伽马", self.in_gamma)
+        input_form.addRow("增益", self.in_gain)
+        self.tabs.addTab(_page(input_form), "输入")
+
+        # 输出限幅
+        output_form = QFormLayout()
+        self.out_black = _spin(0.0, 1.0, 0.01)
+        self.out_black.setToolTip("output.black；0 为中性")
+        self.out_white = _spin(0.0, 1.0, 0.01)
+        self.out_white.setToolTip("output.white；1 为中性")
+        self.out_softclip = _spin(0.0, 1.0, 0.01)
+        self.out_softclip.setToolTip("output.softclip；0 为关闭")
+        output_form.addRow("黑位", self.out_black)
+        output_form.addRow("白位", self.out_white)
+        output_form.addRow("软限幅", self.out_softclip)
+        self.tabs.addTab(_page(output_form), "输出")
+
+        # LUT
+        lut_form = QFormLayout()
         self.lut_enabled = QCheckBox("启用 LUT")
         self.lut_enabled.setObjectName("chkLutEnabled")
         self.lut_enabled.setToolTip("lut.enabled；当前为占位 look，不是 LUT 文件")
         self.lut_intensity = _spin(0.0, 1.0, 0.05)
         self.lut_intensity.setObjectName("spinLutIntensity")
         self.lut_intensity.setToolTip("lut.intensity；0 为不混合")
+        lut_form.addRow(self.lut_enabled)
+        lut_form.addRow("LUT 强度", self.lut_intensity)
+        self.tabs.addTab(_page(lut_form), "LUT")
 
-        form.addRow("曝光 (EV)", self.exposure)
-        form.addRow("白平衡偏移", self.wb)
-        form.addRow("对比度", self.contrast)
-        form.addRow("饱和度", self.saturation)
-        form.addRow("CDL 饱和", self.cdl_sat)
-        form.addRow(self.lut_enabled)
-        form.addRow("LUT 强度", self.lut_intensity)
-        layout.addLayout(form)
-
-        self.reset_btn = QPushButton("重置为中性")
+        self.reset_btn = QPushButton("全部重置为中性")
         self.reset_btn.setObjectName("btnGradeReset")
         layout.addWidget(self.reset_btn)
         self.commit_btn = QPushButton("提交到写入路径")
@@ -95,6 +175,32 @@ class GradeControlsPanel(QWidget):
         self.contrast.valueChanged.connect(lambda v: self._emit_primary("contrast", v))
         self.saturation.valueChanged.connect(lambda v: self._emit_primary("saturation", v))
         self.cdl_sat.valueChanged.connect(self._emit_cdl_sat)
+        for key, boxes in (
+            ("slope", self.cdl_slope),
+            ("offset", self.cdl_offset),
+            ("power", self.cdl_power),
+        ):
+            for channel, box in enumerate(boxes):
+                box.valueChanged.connect(
+                    lambda value, k=key, c=channel: self._emit_cdl_vector(k, c, value)
+                )
+        for key, box in (
+            ("black", self.in_black),
+            ("white", self.in_white),
+            ("gamma", self.in_gamma),
+            ("gain", self.in_gain),
+        ):
+            box.valueChanged.connect(
+                lambda value, k=key: self._emit_input(k, value)
+            )
+        for key, box in (
+            ("black", self.out_black),
+            ("white", self.out_white),
+            ("softclip", self.out_softclip),
+        ):
+            box.valueChanged.connect(
+                lambda value, k=key: self._emit_output(k, value)
+            )
         self.lut_enabled.toggled.connect(self._emit_lut)
         self.lut_intensity.valueChanged.connect(self._emit_lut_intensity)
         self.reset_btn.clicked.connect(self.reset_requested.emit)
@@ -110,13 +216,29 @@ class GradeControlsPanel(QWidget):
             return
         self.cdl_saturation_changed.emit(float(value))
 
+    def _emit_cdl_vector(self, key: str, channel: int, value: float) -> None:
+        if self._syncing:
+            return
+        self.cdl_vector_changed.emit(key, int(channel), float(value))
+
+    def _emit_input(self, key: str, value: float) -> None:
+        if self._syncing:
+            return
+        self.input_changed.emit(key, float(value))
+
+    def _emit_output(self, key: str, value: float) -> None:
+        if self._syncing:
+            return
+        self.output_changed.emit(key, float(value))
+
     def _emit_lut(self, _checked: bool = False) -> None:
         if self._syncing:
             return
         self.lut_changed.emit(self.lut_enabled.isChecked(), float(self.lut_intensity.value()))
 
     def _emit_lut_intensity(self, _value: float) -> None:
-        self._emit_lut()
+        if not self._syncing:
+            self._emit_lut()
 
     def apply_model(self, grade_vm: dict) -> None:
         self._syncing = True
@@ -128,20 +250,42 @@ class GradeControlsPanel(QWidget):
             self.wb.setValue(float(primary["wb_temp_offset"]))
             self.contrast.setValue(float(primary["contrast"]))
             self.saturation.setValue(float(primary["saturation"]))
+            for channel in range(3):
+                self.cdl_slope[channel].setValue(float(state["cdl"]["slope"][channel]))
+                self.cdl_offset[channel].setValue(float(state["cdl"]["offset"][channel]))
+                self.cdl_power[channel].setValue(float(state["cdl"]["power"][channel]))
             self.cdl_sat.setValue(float(state["cdl"]["saturation"]))
+            self.in_black.setValue(float(state["input"]["black"]))
+            self.in_white.setValue(float(state["input"]["white"]))
+            self.in_gamma.setValue(float(state["input"]["gamma"]))
+            self.in_gain.setValue(float(state["input"]["gain"]))
+            self.out_black.setValue(float(state["output"]["black"]))
+            self.out_white.setValue(float(state["output"]["white"]))
+            self.out_softclip.setValue(float(state["output"]["softclip"]))
             self.lut_enabled.setChecked(bool(state["lut"]["enabled"]))
             self.lut_intensity.setValue(float(state["lut"]["intensity"]))
-            for widget in (
+            widgets = [
                 self.exposure,
                 self.wb,
                 self.contrast,
                 self.saturation,
+                *self.cdl_slope,
+                *self.cdl_offset,
+                *self.cdl_power,
                 self.cdl_sat,
+                self.in_black,
+                self.in_white,
+                self.in_gamma,
+                self.in_gain,
+                self.out_black,
+                self.out_white,
+                self.out_softclip,
                 self.lut_enabled,
                 self.lut_intensity,
                 self.reset_btn,
                 self.commit_btn,
-            ):
+            ]
+            for widget in widgets:
                 widget.setEnabled(editable)
             self.status.setText(
                 "可调色（本地草稿）" if editable else "当前阶段不显示调色控件"

@@ -20,6 +20,7 @@ from yx_cwb_s2.grade_state import neutral_grade_state  # noqa: E402
 from yx_cwb_ui.grade_render import (  # noqa: E402
     apply_grade_array,
     array_to_qimage,
+    luma_histogram,
     neutral_check,
     preview_scale,
     qimage_to_array,
@@ -79,6 +80,17 @@ class GradeRenderTests(unittest.TestCase):
             expected = reference_apply(pixels, state)
             actual = apply_grade_array(pixels, state)
             np.testing.assert_allclose(actual, expected, rtol=0.0, atol=1e-9)
+
+    def test_luma_histogram(self):
+        rng = np.random.default_rng(5)
+        pixels = rng.uniform(0.0, 1.0, size=(24, 32, 3))
+        counts = luma_histogram(pixels, bins=64)
+        self.assertEqual(counts.shape, (64,))
+        self.assertAlmostEqual(float(counts.max()), 1.0)
+        self.assertTrue((counts >= 0).all())
+        flat = np.full((8, 8, 3), 0.5)
+        flat_counts = luma_histogram(flat, bins=16)
+        self.assertEqual(int(np.argmax(flat_counts)), 8)
 
     def test_ndarray_neutral_state_is_identity(self):
         rng = np.random.default_rng(7)

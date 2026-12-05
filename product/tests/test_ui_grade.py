@@ -33,6 +33,21 @@ class GradeBridgeTests(unittest.TestCase):
         self.assertEqual(after["content_hash"], content_hash(after["state"]))
         self.assertFalse(after["obs_committed"])
 
+    def test_updates_input_output_and_cdl_vectors(self):
+        bridge = WorkbenchUiBridge()
+        bridge.select_stage(GRADE_STAGE_ID)
+        after = bridge.update_input(gamma=1.2, gain=1.1)
+        self.assertAlmostEqual(after["state"]["input"]["gamma"], 1.2)
+        self.assertAlmostEqual(after["state"]["input"]["gain"], 1.1)
+        after = bridge.update_output(softclip=0.1)
+        self.assertAlmostEqual(after["state"]["output"]["softclip"], 0.1)
+        after = bridge.update_cdl_vector("slope", 0, 1.05)
+        self.assertAlmostEqual(after["state"]["cdl"]["slope"][0], 1.05)
+        with self.assertRaises(ProtocolError):
+            bridge.update_cdl_vector("bogus", 0, 1.0)
+        with self.assertRaises(ProtocolError):
+            bridge.update_input(serial_number=1)
+
     def test_reset_returns_neutral_with_bumped_revision(self):
         bridge = WorkbenchUiBridge()
         bridge.select_stage(GRADE_STAGE_ID)
