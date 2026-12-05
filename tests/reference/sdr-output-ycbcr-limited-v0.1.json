@@ -1,0 +1,373 @@
+{
+  "schema": "yx-color-workbench.sdr-output-ycbcr-limited.v0.1",
+  "status": "synthetic_cpu_reference_not_platform_encode",
+  "input": {
+    "stage": "after_method_b_sdr_signal",
+    "signal": "normalized_full_range_inverse_bt1886_rgb",
+    "signal_domain": [
+      0.0,
+      1.0
+    ],
+    "matrix": "BT.709",
+    "matrix_coefficients": {
+      "Kr": 0.2126,
+      "Kg": 0.7152,
+      "Kb": 0.0722
+    },
+    "matrix_note": "ITU-R BT.709-6 luma/chroma derivation; Cb/Cr scaling uses 2*(1-Kb) and 2*(1-Kr) offset form common to ITU-R BT.601/BT.709 digital Y'CbCr."
+  },
+  "pack": {
+    "type": "studio_legal_8bit_ycbcr_bt709",
+    "not_obs_encode": true,
+    "y_formula": "Y_code = round(16 + Y_prime * 219)",
+    "cb_cr_formula": "C_code = round(128 + (C_offset - 0.5) * 224)",
+    "clamp_y": [
+      16,
+      235
+    ],
+    "clamp_cb_cr": [
+      16,
+      240
+    ],
+    "out_of_range_rgb": "quantize_clip_with_clipped_flag",
+    "project_owned": [
+      "Input is full-range normalized E_prime RGB from Method B, not limited RGB codes from sdr-output-quant-limited.",
+      "Python round() (half-to-even) on codes; clip sets clipped_flag, no silent discard.",
+      "Unpack may recover R_prime G_prime B_prime slightly outside [0,1] for saturated primaries after 8-bit chroma quantization."
+    ]
+  },
+  "unpack": {
+    "formula": "BT.709 inverse with (code-16)/219 and (code-128)/224 chroma offsets"
+  },
+  "tolerances": {
+    "round_trip_max_code_error": 1
+  },
+  "vectors": [
+    {
+      "id": "black",
+      "sdr_signal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "limited_ycbcr_codes": [
+        16,
+        128,
+        128
+      ],
+      "clipped_flag": false,
+      "unpacked_sdr_signal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "round_trip_max_code_error": 0
+    },
+    {
+      "id": "white",
+      "sdr_signal": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "limited_ycbcr_codes": [
+        235,
+        128,
+        128
+      ],
+      "clipped_flag": false,
+      "unpacked_sdr_signal": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "round_trip_max_code_error": 0
+    },
+    {
+      "id": "mid_gray",
+      "sdr_signal": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "limited_ycbcr_codes": [
+        126,
+        128,
+        128
+      ],
+      "clipped_flag": false,
+      "unpacked_sdr_signal": [
+        0.502283105022831,
+        0.502283105022831,
+        0.502283105022831
+      ],
+      "round_trip_max_code_error": 0
+    },
+    {
+      "id": "reference_white_86",
+      "sdr_signal": [
+        0.86,
+        0.86,
+        0.86
+      ],
+      "limited_ycbcr_codes": [
+        204,
+        128,
+        128
+      ],
+      "clipped_flag": false,
+      "unpacked_sdr_signal": [
+        0.8584474885844748,
+        0.8584474885844748,
+        0.8584474885844748
+      ],
+      "round_trip_max_code_error": 0
+    },
+    {
+      "id": "red_primary",
+      "sdr_signal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "limited_ycbcr_codes": [
+        63,
+        102,
+        240
+      ],
+      "clipped_flag": false,
+      "unpacked_sdr_signal": [
+        1.0020118721461186,
+        0.0022927316459588863,
+        -0.0007702707110242013
+      ],
+      "round_trip_max_code_error": 0
+    },
+    {
+      "id": "green_primary",
+      "sdr_signal": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "limited_ycbcr_codes": [
+        173,
+        42,
+        26
+      ],
+      "clipped_flag": false,
+      "unpacked_sdr_signal": [
+        -0.00020145140247873616,
+        1.0019778490928872,
+        0.004477120026092685
+      ],
+      "round_trip_max_code_error": 0
+    },
+    {
+      "id": "blue_channel_one",
+      "sdr_signal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "limited_ycbcr_codes": [
+        32,
+        240,
+        118
+      ],
+      "clipped_flag": false,
+      "unpacked_sdr_signal": [
+        0.0027557893020221658,
+        0.0002956293068160365,
+        1.0008593607305936
+      ],
+      "round_trip_max_code_error": 0
+    },
+    {
+      "id": "super_white_clip",
+      "sdr_signal": [
+        1.05,
+        1.0,
+        1.0
+      ],
+      "limited_ycbcr_codes": [
+        235,
+        127,
+        134
+      ],
+      "clipped_flag": true,
+      "unpacked_sdr_signal": [
+        1.042182142857143,
+        0.9882972260506551,
+        0.9917160714285714
+      ],
+      "round_trip_max_code_error": 0
+    },
+    {
+      "id": "sub_black_clip",
+      "sdr_signal": [
+        -0.02,
+        0.0,
+        0.0
+      ],
+      "limited_ycbcr_codes": [
+        16,
+        129,
+        126
+      ],
+      "clipped_flag": true,
+      "unpacked_sdr_signal": [
+        -0.014060714285714322,
+        0.0033434119327261256,
+        0.008283928571428541
+      ],
+      "round_trip_max_code_error": 0
+    },
+    {
+      "id": "asymmetric_chroma",
+      "sdr_signal": [
+        0.7871489390142213,
+        0.862191404271559,
+        1.0
+      ],
+      "limited_ycbcr_codes": [
+        204,
+        145,
+        118
+      ],
+      "clipped_flag": false,
+      "unpacked_sdr_signal": [
+        0.7881439171559034,
+        0.8651293193411064,
+        0.9992742742987605
+      ],
+      "round_trip_max_code_error": 0
+    },
+    {
+      "id": "method_b_black",
+      "sdr_signal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "limited_ycbcr_codes": [
+        16,
+        128,
+        128
+      ],
+      "clipped_flag": false,
+      "unpacked_sdr_signal": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "round_trip_max_code_error": 0,
+      "source": "method-b-anchor-profile-v0.1"
+    },
+    {
+      "id": "method_b_neutral_50",
+      "sdr_signal": [
+        0.53720510035794,
+        0.5372051003579397,
+        0.5372051003579398
+      ],
+      "limited_ycbcr_codes": [
+        134,
+        128,
+        128
+      ],
+      "clipped_flag": false,
+      "unpacked_sdr_signal": [
+        0.5388127853881278,
+        0.5388127853881278,
+        0.5388127853881278
+      ],
+      "round_trip_max_code_error": 0,
+      "source": "method-b-anchor-profile-v0.1"
+    },
+    {
+      "id": "method_b_reference_white_75",
+      "sdr_signal": [
+        0.8600000000000008,
+        0.8599999999999998,
+        0.8600000000000002
+      ],
+      "limited_ycbcr_codes": [
+        204,
+        128,
+        128
+      ],
+      "clipped_flag": false,
+      "unpacked_sdr_signal": [
+        0.8584474885844748,
+        0.8584474885844748,
+        0.8584474885844748
+      ],
+      "round_trip_max_code_error": 0,
+      "source": "method-b-anchor-profile-v0.1"
+    },
+    {
+      "id": "method_b_nominal_peak_100",
+      "sdr_signal": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "limited_ycbcr_codes": [
+        235,
+        128,
+        128
+      ],
+      "clipped_flag": false,
+      "unpacked_sdr_signal": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "round_trip_max_code_error": 0,
+      "source": "method-b-anchor-profile-v0.1"
+    },
+    {
+      "id": "method_b_blue_out_of_gamut",
+      "sdr_signal": [
+        0.7871489390142213,
+        0.862191404271559,
+        1.0
+      ],
+      "limited_ycbcr_codes": [
+        204,
+        145,
+        118
+      ],
+      "clipped_flag": false,
+      "unpacked_sdr_signal": [
+        0.7881439171559034,
+        0.8651293193411064,
+        0.9992742742987605
+      ],
+      "round_trip_max_code_error": 0,
+      "source": "method-b-anchor-profile-v0.1"
+    },
+    {
+      "id": "method_b_red_out_of_gamut",
+      "sdr_signal": [
+        1.0,
+        0.8184345249769737,
+        0.8295287022311805
+      ],
+      "limited_ycbcr_codes": [
+        204,
+        125,
+        148
+      ],
+      "clipped_flag": false,
+      "unpacked_sdr_signal": [
+        0.9990546314416178,
+        0.8191594857281309,
+        0.8335957028701891
+      ],
+      "round_trip_max_code_error": 0,
+      "source": "method-b-anchor-profile-v0.1"
+    }
+  ]
+}

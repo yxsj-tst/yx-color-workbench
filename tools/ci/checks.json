@@ -6,6 +6,7 @@
     "verify_method_b_anchor_profile.py",
     "verify_method_b_gamut_soft_a5.py",
     "verify_sdr_output_quant_limited.py",
+    "verify_sdr_ycbcr_limited.py",
     "verify_color_superwhite.py",
     "verify_slog3_normalize.py",
     "verify_slog2_normalize.py",
