@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-METHOD-B-SOFT-SDR-CHAIN-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-method-b-soft-sdr-chain-01",
+  "context": "cursor-review.p2-ref-method-b-soft-sdr-chain-01.r66",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-SOFT-SDR-CHAIN-01-independent-review.md; method_b_soft_sdr_chain.py L38-71 read-only gamut-soft-a5 pipeline + pack_limited_rgb; optional pack_limited_ycbcr(sdr_signal) parallel_output role parallel_output_not_serial_after_rgb_quant"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-SOFT-SDR-CHAIN-01-independent-review.md; method-b-soft-sdr-chain-v0.1.json 7 vectors neutral/soft/boundary + invalid_hlg_vectors negative_channel; reviewer verify_method_b_soft_sdr_chain.py 7/7 invalid_hlg_rejections=1 parallel_ycbcr_vectors=7 max_abs_error=0 P2-REF-METHOD-B-SOFT-SDR-CHAIN-01-independent-review-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-SOFT-SDR-CHAIN-01-independent-review.md; checks.json portable verify_method_b_soft_sdr_chain.py; author four author-*-run.txt UTF-8 no FF FE; reviewer unittest 297 OK P2-REF-METHOD-B-SOFT-SDR-CHAIN-01-independent-review-unittest-run.txt; reviewer portable CI pass ci_suite=portable passed P2-REF-METHOD-B-SOFT-SDR-CHAIN-01-independent-review-portable-ci-run.txt; README docs/04 docs/05 honest; no contracts diff origin/main..73774b6; stage-trace method_b_soft_sdr_chain method_b_soft_sdr_chain_executable P2-REF-METHOD-B-SOFT-SDR-CHAIN-01-independent-review-stage-trace-verify-run.txt"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-SOFT-SDR-CHAIN-01-independent-review.md; verifier terminal stage_status synthetic_cpu_method_b_soft_sdr_chain_not_obs_encode_not_platform_not_p2_gate; JSON status and honesty.obs_encode platform_delivery false"
+    }
+  ]
+}
