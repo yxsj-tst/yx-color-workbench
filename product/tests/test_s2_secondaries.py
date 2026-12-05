@@ -25,6 +25,7 @@ from yx_cwb_s2.grade_state import (  # noqa: E402
 )
 from yx_cwb_s3.stages import GRADE_STAGE_ID  # noqa: E402
 from yx_cwb_ui.bridge import WorkbenchUiBridge  # noqa: E402
+from yx_cwb_ui.protocol import ProtocolError as UiProtocolError  # noqa: E402
 from yx_cwb_ui.grade_render import apply_grade_array  # noqa: E402
 
 
@@ -179,6 +180,16 @@ class SecondaryApplyTests(unittest.TestCase):
         np.testing.assert_allclose(
             fast, np.asarray(reference).reshape(pixels.shape), rtol=0.0, atol=1e-9
         )
+
+    def test_bridge_set_secondaries_validates(self):
+        bridge = WorkbenchUiBridge()
+        bridge.select_stage(GRADE_STAGE_ID)
+        bridge.set_secondaries([_layer(), _layer()])
+        self.assertEqual(len(bridge.grade_snapshot()["state"]["secondaries"]), 2)
+        with self.assertRaises(UiProtocolError):
+            bridge.set_secondaries([_layer() for _ in range(MAX_SECONDARIES + 1)])
+        with self.assertRaises(UiProtocolError):
+            bridge.set_secondaries("nope")
 
     def test_bridge_update_secondary_and_reset(self):
         bridge = WorkbenchUiBridge()

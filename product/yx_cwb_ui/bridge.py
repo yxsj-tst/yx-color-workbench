@@ -368,6 +368,16 @@ class WorkbenchUiBridge:
         draft = copy.deepcopy(self._grade)
         draft["cdl"][key][channel] = float(value)
         return self._commit(draft)
+    def set_secondaries(self, layers: list) -> dict:
+        self._require_grade_editable()
+        require(type(layers) is list, "secondary layers must be a list")
+        draft = copy.deepcopy(self._grade)
+        draft["secondaries"] = copy.deepcopy(layers)
+        try:
+            return self._commit(draft)
+        except Exception as error:
+            raise ProtocolError(str(error)) from error
+
     def update_secondary(self, layer: dict) -> dict:
         self._require_grade_editable()
         require(type(layer) is dict, "secondary layer must be an object")

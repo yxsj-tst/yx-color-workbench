@@ -551,46 +551,18 @@ class WorkbenchMainWindow(QMainWindow):
         self.refresh()
 
     def _on_window_dragged(self, left: float, top: float, right: float, bottom: float) -> None:
-        layer = self.grade_panel.secondaries.layer()
-        layer["window"].update(
-            {
-                "enabled": True,
-                "left": float(left),
-                "right": float(right),
-                "top": float(top),
-                "bottom": float(bottom),
-            }
-        )
-        self.grade_panel.secondaries.set_layer(layer, True)
-        try:
-            self._bridge.update_secondary(layer)
-        except Exception:
-            pass
+        self.grade_panel.secondaries.apply_window(left, top, right, bottom)
         self.refresh()
 
-    def _on_secondary(self, layer) -> None:
+    def _on_secondary(self, layers) -> None:
         try:
-            self._bridge.update_secondary(dict(layer))
+            self._bridge.set_secondaries([dict(item) for item in layers])
         except Exception:
             pass
         self.refresh()
 
     def _on_picked_hsl(self, hue: float, saturation: float, value: float) -> None:
-        layer = self.grade_panel.secondaries.layer()
-        layer["qualifier"]["hue_center"] = float(hue)
-        layer["qualifier"]["sat_range"] = [
-            max(0.0, float(saturation) - 0.15),
-            min(1.0, float(saturation) + 0.15),
-        ]
-        layer["qualifier"]["luma_range"] = [
-            max(0.0, float(value) - 0.10),
-            min(1.0, float(value) + 0.10),
-        ]
-        try:
-            self._bridge.update_secondary(layer)
-            self.grade_panel.secondaries.set_layer(layer, True)
-        except Exception:
-            pass
+        self.grade_panel.secondaries.apply_pick(hue, saturation, value)
         self.refresh()
 
     def _on_curve(self, channel: str, points) -> None:

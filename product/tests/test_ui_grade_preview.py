@@ -233,6 +233,37 @@ class GradePreviewWindowTests(unittest.TestCase):
         self.assertAlmostEqual(layer["qualifier"]["sat_range"][0], 0.45, places=2)
         self.assertAlmostEqual(layer["qualifier"]["luma_range"][1], 0.5, places=2)
 
+    def test_add_remove_secondary_layers(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        panel = window.grade_panel.secondaries
+        panel.add_btn.click()
+        self.assertEqual(
+            len(window.bridge.grade_snapshot()["state"]["secondaries"]), 2
+        )
+        panel.layer_combo.setCurrentIndex(1)
+        panel.hue_center.setValue(200.0)
+        layers = window.bridge.grade_snapshot()["state"]["secondaries"]
+        self.assertAlmostEqual(layers[1]["qualifier"]["hue_center"], 200.0, places=2)
+        self.assertAlmostEqual(layers[0]["qualifier"]["hue_center"], 0.0, places=2)
+        panel.remove_btn.click()
+        self.assertEqual(
+            len(window.bridge.grade_snapshot()["state"]["secondaries"]), 1
+        )
+
+    def test_pick_targets_selected_layer(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        panel = window.grade_panel.secondaries
+        panel.add_btn.click()
+        panel.layer_combo.setCurrentIndex(1)
+        window.grade_preview.picked_hsl.emit(210.0, 0.5, 0.6)
+        layers = window.bridge.grade_snapshot()["state"]["secondaries"]
+        self.assertAlmostEqual(layers[1]["qualifier"]["hue_center"], 210.0, places=2)
+        self.assertAlmostEqual(layers[0]["qualifier"]["hue_center"], 0.0, places=2)
+
     def test_window_drag_updates_secondary_window(self):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)

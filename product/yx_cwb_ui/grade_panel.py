@@ -86,7 +86,7 @@ class GradeControlsPanel(QWidget):
         self.curves = CurvePanel()
         self.curves.curve_changed.connect(self._emit_curve)
         self.secondaries = SecondaryPanel()
-        self.secondaries.layer_changed.connect(self._emit_secondary)
+        self.secondaries.layers_changed.connect(self._emit_secondary)
         self.secondaries.eyedropper_toggled.connect(self.eyedropper_toggled.emit)
         self.secondaries.mask_toggled.connect(self.mask_toggled.emit)
         self.secondaries.window_edit_toggled.connect(self.window_edit_toggled.emit)
@@ -250,10 +250,10 @@ class GradeControlsPanel(QWidget):
             return
         self.cdl_vector_changed.emit(key, int(channel), float(value))
 
-    def _emit_secondary(self, layer) -> None:
+    def _emit_secondary(self, layers) -> None:
         if self._syncing:
             return
-        self.secondary_changed.emit(dict(layer))
+        self.secondary_changed.emit([dict(item) for item in layers])
 
     def _emit_wheel(self, key: str, values) -> None:
         if self._syncing:
@@ -304,8 +304,7 @@ class GradeControlsPanel(QWidget):
             for key in ("offset", "power", "slope"):
                 self.wheels.set_value(key, state["cdl"][key])
             self.curves.set_curves(state["curve"], editable)
-            layer = state["secondaries"][0] if state.get("secondaries") else default_layer()
-            self.secondaries.set_layer(layer, editable)
+            self.secondaries.set_layers(state.get("secondaries", []), editable)
             for channel in range(3):
                 self.cdl_slope[channel].setValue(float(state["cdl"]["slope"][channel]))
                 self.cdl_offset[channel].setValue(float(state["cdl"]["offset"][channel]))

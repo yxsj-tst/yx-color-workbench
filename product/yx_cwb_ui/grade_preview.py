@@ -373,13 +373,11 @@ class GradeImagePreview(QWidget):
             shown = preview
         self._shown = shown
         self._shown_array = qimage_to_array(shown)
-        if (
-            self._mask_view
-            and self._state is not None
-            and self._state.get("secondaries")
-            and self._state["secondaries"][0].get("enabled")
-        ):
-            mask = secondary_mask(self._state["secondaries"][0], self._shown_array)
+        if self._mask_view and self._state is not None and self._state.get("secondaries"):
+            mask = np.zeros(self._shown_array.shape[:2], dtype=np.float64)
+            for layer in self._state["secondaries"]:
+                if layer.get("enabled"):
+                    mask = np.maximum(mask, secondary_mask(layer, self._shown_array))
             overlay = np.array([1.0, 0.25, 0.25])
             display = self._shown_array * (1.0 - 0.45 * mask[..., None]) + overlay * (
                 0.45 * mask[..., None]
