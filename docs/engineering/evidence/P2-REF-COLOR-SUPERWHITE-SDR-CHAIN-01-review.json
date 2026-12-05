@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-COLOR-SUPERWHITE-SDR-CHAIN-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-color-superwhite-sdr-chain-01",
+  "context": "cursor-review.p2-ref-color-superwhite-sdr-chain-01.r67",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-COLOR-SUPERWHITE-SDR-CHAIN-01-independent-review.md; color_superwhite_sdr_chain.py L27-61 pipeline_color_superwhite_v0 pack_limited_rgb optional pack_limited_ycbcr policy_path chroma_reduced propagation; no inline tone or gamut math"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-COLOR-SUPERWHITE-SDR-CHAIN-01-independent-review.md; color-superwhite-sdr-chain-v0.1.json 6 vectors plus invalid_hlg negative_channel; reviewer verify_color_superwhite_sdr_chain 6/6 parallel_ycbcr_vectors=6 invalid_hlg_rejections=1 max_abs_error=0"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-COLOR-SUPERWHITE-SDR-CHAIN-01-independent-review.md; author author-*-run.txt UTF-8 no BOM; checks.json portable verifier; reviewer portable CI pass unittest 301 OK verify_stage_trace 22 stages 17 edges 16 paths; README docs/04 docs/05 honest; no contracts in origin/main..c73c751 diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-COLOR-SUPERWHITE-SDR-CHAIN-01-independent-review.md; verify_color_superwhite_sdr_chain.py stage_status line; JSON status and honesty flags false for p2_gate appearance_gate isolation_pass hardware obs platform"
+    }
+  ]
+}
