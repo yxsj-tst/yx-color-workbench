@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-SCINETONE-INPUT-CHAIN-01",
+  "role": "qa",
+  "implementation_context": "cursor-author.p2-ref-scinetone-input-chain-01",
+  "context": "cursor-qa.p2-ref-scinetone-input-chain-01.q72",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-SCINETONE-INPUT-CHAIN-01-qa.md; scinetone_input_chain.py POLICY_ID scinetone-input-chain/v0.1 run_scinetone_input_chain_v01 expand_range_v01 apply_scinetone_look_v01 only scene_linear_decode false working_domain not_applicable_no_published_inverse no working-domain APIs product/tests test_scinetone_input_chain"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-SCINETONE-INPUT-CHAIN-01-qa.md; scinetone-input-chain-v0.1.json 6 vectors narrow superwhite clip invalid_code_reject; QA verify_scinetone_input_chain.py 6/6 invalid_chain_input_rejections=1 max_abs_error=0 P2-REF-SCINETONE-INPUT-CHAIN-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-SCINETONE-INPUT-CHAIN-01-qa.md; checks.json verify_scinetone_input_chain.py portable; author four author-*-run.txt UTF-8 no BOM no FF FE; QA unittest 316 OK P2-REF-SCINETONE-INPUT-CHAIN-01-qa-unittest-run.txt; QA portable CI pass ci_suite=portable P2-REF-SCINETONE-INPUT-CHAIN-01-qa-portable-ci-run.txt OBS_runtime_device_delivery=not_run; README docs/04 docs/05 honest not P2 gate not isolation_pass not hardware not F05; no contracts diff origin/main..70e2839; stage-trace 26 stages 17 edges 20 paths scinetone_input_chain_executable P2-REF-SCINETONE-INPUT-CHAIN-01-qa-stage-trace-verify-run.txt"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-SCINETONE-INPUT-CHAIN-01-qa.md; JSON synthetic_cpu_scinetone_input_chain_look_terminal_not_working_domain_not_p2_gate honesty flags; QA verifier stage_status synthetic_cpu_scinetone_input_chain_look_terminal_not_working_domain_not_p2_gate P2-REF-SCINETONE-INPUT-CHAIN-01-qa-verify-run.txt"
+    }
+  ]
+}

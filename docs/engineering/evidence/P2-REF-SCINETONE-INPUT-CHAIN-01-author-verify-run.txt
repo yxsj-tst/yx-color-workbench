@@ -1,0 +1,6 @@
+scinetone_input_chain_vectors: count=6, passed=6, failed=0
+invalid_chain_input_rejections=1
+max_abs_error=0
+stage_status=synthetic_cpu_scinetone_input_chain_look_terminal_not_working_domain_not_p2_gate
+policy=scinetone-input-chain/v0.1
+working_domain=not_applicable_no_published_inverse
