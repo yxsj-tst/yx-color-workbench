@@ -1,0 +1,5 @@
+display_over_vectors: count=6, passed=6, failed=0
+invalid_display_over_rejections=3
+max_abs_error=0
+stage_status=synthetic_cpu_display_over_not_obs_texture_not_appearance_gate_not_p2_gate
+policy=display-over/v0.1
