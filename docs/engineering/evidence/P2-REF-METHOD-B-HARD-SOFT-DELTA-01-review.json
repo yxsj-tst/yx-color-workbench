@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-METHOD-B-HARD-SOFT-DELTA-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-method-b-hard-soft-delta-01",
+  "context": "cursor-review.p2-ref-method-b-hard-soft-delta-01.r69",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-HARD-SOFT-DELTA-01-independent-review.md; method_b_hard_soft_delta.py run_method_b_hard_soft_delta_v01 read-only hard/soft pipelines + optional pack_limited_rgb; appearance_gate false obs_encode platform_delivery false; no inline tone or gamut math"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-HARD-SOFT-DELTA-01-independent-review.md; method-b-hard-soft-delta-v0.1.json 7 vectors neutral near-zero soft_differing_green boundary + parallel_limited_rgb; invalid_hlg_vectors negative_channel; reviewer verify_method_b_hard_soft_delta.py 7/7 invalid_hlg_rejections=1 max_abs_error=0"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-HARD-SOFT-DELTA-01-independent-review.md; checks.json portable verify_method_b_hard_soft_delta.py; author author-*-run.txt UTF-8 no FF FE; reviewer unittest 308 OK portable CI pass stage-trace 24 stages 17 edges 18 paths; README docs/04 docs/05 honest; no contracts in origin/main..4d43e5e diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-METHOD-B-HARD-SOFT-DELTA-01-independent-review.md; JSON status and verifier stage_status synthetic_cpu_method_b_hard_soft_delta_not_appearance_gate_not_obs_not_p2_gate; honesty p2_gate appearance_gate obs_encode platform_delivery false"
+    }
+  ]
+}
