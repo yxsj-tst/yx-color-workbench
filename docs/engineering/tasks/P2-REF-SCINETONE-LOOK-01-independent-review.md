@@ -1,0 +1,16 @@
+# P2-REF-SCINETONE-LOOK-01 review
+
+- 对象commit或patch摘要/原始任务与设计：PR #57（https://github.com/yxsj-tst/yx-color-workbench/pull/57），分支 `codex/p2-ref-scinetone-look-01`。审查 tip `9b4d3df500bbad6c3402199b0fc8a4ac6d4155e8`（短号 `9b4d3df`）。提交历史：`2947167`（`scinetone_look.py` / `verify_scinetone_look.py` / 向量 JSON / `product/tests` / portable CI / `bt709-oetf-v0.1.json` `s_cinetone` 指针 / 诚实文档与审查包 / 作者证据三份）、`9b4d3df`（任务卡 PR/tip 同步）。`origin/main` = `fbc6af87010b624eedb9a1058715c47dacd1b7df`。`git diff origin/main...9b4d3df`：14 路径（README、`docs/04-evidence-and-open-questions.md`、`docs/05-working-domain-and-primary-conversion.md`、`product/tests/test_scinetone_look.py`、`tests/reference/scinetone-look-v0.1.json`、`tests/reference/bt709-oetf-v0.1.json`、`tools/ci/checks.json`、`tools/scinetone_look.py`、`tools/verify_scinetone_look.py`、作者证据三份、任务卡与审查包）。**无 `contracts/`。**
+- 执行者/上下文/独立性：**independent** · reviewer（非作者、非 QA）。
+  - `implementation_context` = `cursor-author.p2-ref-scinetone-look-01`（与 `P2-REF-SCINETONE-LOOK-01-review-package.md` 一致）
+  - 本审查 `context` = `cursor-review.p2-ref-scinetone-look-01.r57`
+  - 证据：`docs/engineering/evidence/P2-REF-SCINETONE-LOOK-01-review.json`
+- 检查范围（AC符合性/实现正确性）：
+  - **AC-01**：`tools/scinetone_look.py` `POLICY_ID=scinetone-look/v0.1`；`WORKING_DOMAIN_STATUS=not_applicable_no_published_inverse`（L12-14）；`validate_scinetone_rgb` 拒绝非 finite 与负值 → `invalid_scinetone_signal`（L17-22）；`clip_look_rgb` 对 `>1` clip 并设 `clipped_flag`（L25-34）；`apply_scinetone_look_v01` identity 输出 `look_rgb`、`scene_linear_decode=False`、无逆 OETF 或 scene-linear 解码（L37-48）。
+  - **AC-02**：`tests/reference/scinetone-look-v0.1.json` 4 向量（黑/中灰/白、`>1` clip）+ 1 条 `invalid_scinetone_vectors`；`transfer.transfer=CAMERA_RENDERED_LOOK`、`working_domain_chain=not_applicable_no_published_inverse`、`not_bt709_oetf_inverse=true`。审查者 `python -B tools/verify_scinetone_look.py` → 4/4、`clip_vectors=1`、`invalid_scinetone_rejections=1`、`max_abs_error=0`（`P2-REF-SCINETONE-LOOK-01-independent-review-verify-run.txt`）；verifier 校验 profile 级 `CAMERA_RENDERED_LOOK` 与 `working_domain_chain`。`product/tests/test_scinetone_look.py` 覆盖 identity、负值/NaN/Inf 拒绝、clip flag、固定向量与 invalid 向量重放。
+  - **AC-03**：`tools/ci/checks.json` portable 含 `verify_scinetone_look.py`。审查者 `python -B tools/ci/run_checks.py --suite portable` → pass（`P2-REF-SCINETONE-LOOK-01-independent-review-portable-ci-run.txt`，`OBS_runtime_device_delivery=not_run`）。`python -m unittest discover -s product/tests -p test_*.py` → **236** OK（`P2-REF-SCINETONE-LOOK-01-independent-review-unittest-run.txt`）。README、 `docs/04` L31、`docs/05`：**不**声称 P2 Gate 关闭、`isolation_pass`、相机/HDMI/OBS 硬件或 F05。`git diff origin/main...9b4d3df -- contracts/` 空。
+  - **AC-04**：JSON `transfer.source` 标 Sony help 描述 look、**无 published inverse**；`future_measured_transform` 须新 policy；`status=synthetic_cpu_reference_not_camera_hdmi_obs`。verifier 末行 `stage_status=..._identity_no_published_inverse_not_camera_hdmi_not_p2_gate`。`bt709-oetf-v0.1.json` `s_cinetone` 指向 `scinetone-look/v0.1` 且 `not_s_cinetone_inverse=true`。
+- 发现：无。open findings = 0。
+- 修复复核与版本：无待修复阻塞项。结论针对 tip `9b4d3df`。
+- 未检查/未测及原因：未跑 `windows` / native CI suite。未 OBS/相机/HDMI legal-range 实测；未验证 S-Cinetone 实测逆曲线。未执行 QA、未发 GitHub PR 评论、未授权合并/发布。
+- 结论：**reviewed**（assessment `decision=pass`）。不代替 QA，也不构成 P2 Gate 关闭、Sony→Magewell→OBS 链路签收、`isolation_pass`、F05 或合并授权。

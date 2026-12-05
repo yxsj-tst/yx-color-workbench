@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-SCINETONE-LOOK-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-scinetone-look-01",
+  "context": "cursor-review.p2-ref-scinetone-look-01.r57",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-SCINETONE-LOOK-01-independent-review.md; scinetone_look.py scinetone-look/v0.1 validate finite nonnegative invalid_scinetone_signal gt1 clip clipped_flag identity look_rgb scene_linear_decode false working_domain not_applicable_no_published_inverse no inverse OETF"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-SCINETONE-LOOK-01-independent-review.md; scinetone-look-v0.1.json 4 vectors plus invalid_scinetone_vectors transfer CAMERA_RENDERED_LOOK working_domain_chain not_applicable_no_published_inverse; reviewer verify_scinetone_look.py 4/4 clip_vectors=1 invalid_scinetone_rejections=1 max_abs_error=0; product/tests test_scinetone_look.py verifier replay"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-SCINETONE-LOOK-01-independent-review.md; checks.json verify_scinetone_look.py portable; reviewer unittest 236 OK portable CI pass; README docs/04 docs/05 honest not P2 gate not isolation_pass; no contracts in origin/main..9b4d3df diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-SCINETONE-LOOK-01-independent-review.md; JSON Sony help look no published inverse future_measured_transform new policy; verifier stage_status synthetic_cpu identity no_published_inverse not_camera_hdmi not_p2_gate; bt709-oetf s_cinetone pointer not_s_cinetone_inverse"
+    }
+  ]
+}

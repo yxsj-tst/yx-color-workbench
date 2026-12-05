@@ -1,0 +1,7 @@
+﻿scinetone_look_vectors: count=4, passed=4, failed=0
+clip_vectors=1
+invalid_scinetone_rejections=1
+max_abs_error=0
+stage_status=synthetic_cpu_reference_scinetone_look_identity_no_published_inverse_not_camera_hdmi_not_p2_gate
+policy=scinetone-look/v0.1
+working_domain=not_applicable_no_published_inverse
