@@ -13,7 +13,7 @@
   - AC-02：固定 JSON 含 straight/premul/clip/zero-alpha；非法 mode 与负 alpha 拒绝。
   - AC-03：portable validator；`product/tests` 绿；docs/README 诚实；stage-trace 登记；无 `contracts/`。
   - AC-04：verifier 末行 `stage_status=synthetic_cpu_delivery_premultiply_not_display_over_not_obs_not_p2_gate`。
-- 分支/Issue/PR：`codex/p2-ref-delivery-premultiply-01`
+- 分支/Issue/PR：`codex/p2-ref-delivery-premultiply-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/68 · tip `81fdc09`
 - 实施上下文：`cursor-author.p2-ref-delivery-premultiply-01`
 - 作者测试：
   - `python -B tools/verify_delivery_premultiply.py` → 6/6，`invalid_delivery_rejections=2`，`max_abs_error=0`
