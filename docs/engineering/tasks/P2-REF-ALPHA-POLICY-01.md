@@ -13,7 +13,7 @@
   - AC-02：固定向量 JSON + verifier；straight 直通、clip `>1`、非法负值、premultiply 中灰×0.5、unpremultiply 往返、zero-alpha；非有限由单元测试覆盖。
   - AC-03：`checks.json` portable validator；`product/tests` 绿；`docs/04`/`docs/05`/`docs/08`/README 诚实；无 `contracts/`；README **不**标 P2 Gate 通过。
   - AC-04：JSON `synthetic_cpu_alpha_policy_not_display_compositing_not_hardware`；verifier 末行 `stage_status=synthetic_cpu_alpha_policy_passthrough_not_compositing_not_p2_gate_not_hardware`；stage-trace 登记 `alpha_policy` 与 `alpha_orthogonal` path。
-- 分支/Issue/PR：`codex/p2-ref-alpha-policy-01` · pending
+- 分支/Issue/PR：`codex/p2-ref-alpha-policy-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/60 · tip `71d921b`
 - 实施上下文：`cursor-author.p2-ref-alpha-policy-01`
 - 作者测试：
   - `python -B tools/verify_alpha_policy.py` → 6/6 vectors，`clip_vectors=2`，`zero_alpha_vectors=1`，`invalid_alpha_rejections=1`，`max_abs_error=1.11e-16`
