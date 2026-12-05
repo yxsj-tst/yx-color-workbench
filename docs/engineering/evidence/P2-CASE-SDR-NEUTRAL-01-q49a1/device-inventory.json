@@ -1,0 +1,11 @@
+{
+  "schema": "yx-cwb.p2-case-machine-device-inventory.v0",
+  "captured_at_utc": "2026-12-05T10:03:31Z",
+  "host_role": "case_machine",
+  "pnp_query": "Magewell|Sony|HDMI|Capture|UVC",
+  "capture_devices_present": [],
+  "capture_absent": true,
+  "camera_absent": true,
+  "sony_magewell_obs_chain": "not_run",
+  "hlg_log_hardware": false
+}

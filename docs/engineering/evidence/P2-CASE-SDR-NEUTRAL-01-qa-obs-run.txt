@@ -1,0 +1,1 @@
+p2_case_sdr_neutral: run=pass readback=True neutral=True profile=rec709_sdr p2_gate=false hlg_log_hardware=false sdr_obs_case_evidence=true isolation_pass=false
