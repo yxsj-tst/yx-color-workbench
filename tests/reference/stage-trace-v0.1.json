@@ -128,6 +128,17 @@
       "note": "Orchestrates alpha-policy helpers for delivery RGBA; limited packs remain RGB-only; not display over / not OBS texture delivery."
     },
     {
+      "id": "display_over",
+      "policy": "display-over/v0.1",
+      "role": "other",
+      "in_domain": "straight_or_premultiplied_src_rgba_over_straight_dst_rgba",
+      "out_domain": "composited_straight_rgba_float",
+      "status": "active_synthetic",
+      "verifier": "tools/verify_display_over.py",
+      "json": "tests/reference/display-over-v0.1.json",
+      "note": "Porter-Duff src-over using alpha-policy validate/premul helpers; not OBS texture compositing / not appearance Gate."
+    },
+    {
       "id": "hlg_display_eotf",
       "policy": "hlg-display-eotf/v1",
       "role": "transfer",
@@ -368,6 +379,12 @@
       "status": "active_synthetic",
       "stage_ids": ["delivery_premultiply"],
       "note": "Executable delivery RGBA straight/premultiply helpers over alpha-policy; not display over."
+    },
+    {
+      "id": "display_over_executable",
+      "status": "active_synthetic",
+      "stage_ids": ["display_over"],
+      "note": "Executable Porter-Duff src-over compositing; orthogonal to RGB color-math paths; not OBS texture compositing."
     },
     {
       "id": "out_of_range_registry",
