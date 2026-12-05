@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-RANGE-EXPAND-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-range-expand-01",
+  "context": "cursor-review.p2-ref-range-expand-01.r56",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-RANGE-EXPAND-01-independent-review.md; range_expand.py 8/10-bit full and narrow with partial/legal aliases; narrow formula and below_nominal_black above_nominal_white flags; no clamp before expand; rejects bool non-int out-of-range unknown range unsupported bit_depth"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-RANGE-EXPAND-01-independent-review.md; range-expand-v0.1.json 7 vectors including 10-bit 1023 superwhite and partial alias; 3 invalid_vectors; reviewer verify_range_expand.py 7/7 invalid_range_expand_rejections=3 max_abs_error=0; product/tests test_range_expand.py verifier replay"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-RANGE-EXPAND-01-independent-review.md; checks.json verify_range_expand.py portable; reviewer unittest 230 OK portable CI pass; README docs/04 docs/05 honest not P2 gate not isolation_pass; no contracts in origin/main..97a8b12 diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-RANGE-EXPAND-01-independent-review.md; JSON RGB-only not_ycbcr_decode not_delivery_pack downstream_note docs only; verifier stage_status synthetic_cpu not_camera_hdmi not_p2_gate not_delivery_pack; no S-Cinetone inverse forged"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-RANGE-EXPAND-01",
+  "role": "qa",
+  "implementation_context": "cursor-author.p2-ref-range-expand-01",
+  "context": "cursor-qa.p2-ref-range-expand-01.q56",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-RANGE-EXPAND-01-qa.md; range_expand.py 8/10-bit full and narrow with partial/legal aliases; narrow formula and below_nominal_black above_nominal_white flags; no clamp before expand; rejects bool non-int out-of-range unknown range unsupported bit_depth; QA verify_range_expand.py 7/7 invalid_range_expand_rejections=3 P2-REF-RANGE-EXPAND-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-RANGE-EXPAND-01-qa.md; range-expand-v0.1.json 7 vectors including 10-bit 1023 superwhite and partial alias; 3 invalid_vectors; QA verify_range_expand.py 7/7 invalid_range_expand_rejections=3 max_abs_error=0 P2-REF-RANGE-EXPAND-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-RANGE-EXPAND-01-qa.md; checks.json verify_range_expand.py portable; QA unittest 230 OK P2-REF-RANGE-EXPAND-01-qa-unittest-run.txt; QA portable CI pass P2-REF-RANGE-EXPAND-01-qa-portable-ci-run.txt UTF-8; README docs/04 docs/05 honest not P2 gate not isolation_pass; no contracts in origin/main..bccafd4 diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-RANGE-EXPAND-01-qa.md; JSON RGB-only not_ycbcr_decode not_delivery_pack downstream_note docs only; QA verifier stage_status synthetic_cpu not_camera_hdmi not_p2_gate not_delivery_pack P2-REF-RANGE-EXPAND-01-qa-verify-run.txt; no S-Cinetone inverse forged"
+    }
+  ]
+}

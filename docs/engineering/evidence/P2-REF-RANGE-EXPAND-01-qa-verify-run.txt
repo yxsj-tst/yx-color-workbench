@@ -1,0 +1,5 @@
+﻿range_expand_vectors: count=7, passed=7, failed=0
+invalid_range_expand_rejections=3
+max_abs_error=0
+stage_status=synthetic_cpu_reference_range_expand_not_camera_hdmi_not_p2_gate_not_delivery_pack
+policy=range-expand/v0.1
