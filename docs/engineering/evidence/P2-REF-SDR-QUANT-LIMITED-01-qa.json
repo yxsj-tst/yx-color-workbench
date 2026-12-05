@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-SDR-QUANT-LIMITED-01",
+  "role": "qa",
+  "implementation_context": "cursor-author.p2-ref-sdr-quant-limited-01",
+  "context": "cursor-qa.p2-ref-sdr-quant-limited-01.q50",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-SDR-QUANT-LIMITED-01-qa.md; sdr_output_quant_limited.py L10-31; sdr-output-quant-limited-v0.1.json clip vectors; QA verify_sdr_output_quant_limited.py 14/14 P2-REF-SDR-QUANT-LIMITED-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-SDR-QUANT-LIMITED-01-qa.md; sdr_output_quant_limited.py L35-45; QA verify boundary_codes_checked=220 round_trip_max_code_error_limit=1 P2-REF-SDR-QUANT-LIMITED-01-qa-verify-run.txt"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-SDR-QUANT-LIMITED-01-qa.md; verify method_b_chained_vectors=6; sdr-output-quant-limited-v0.1.json 14 vectors; product/tests test_sdr_output_quant_limited via 190 OK unittest"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-SDR-QUANT-LIMITED-01-qa.md; checks.json portable verify_sdr_output_quant_limited.py; QA portable CI pass P2-REF-SDR-QUANT-LIMITED-01-qa-portable-ci-run.txt; QA unittest 190 OK P2-REF-SDR-QUANT-LIMITED-01-qa-unittest-run.txt UTF-8; README docs/04 docs/08 honest; no contracts in origin/main diff"
+    }
+  ]
+}

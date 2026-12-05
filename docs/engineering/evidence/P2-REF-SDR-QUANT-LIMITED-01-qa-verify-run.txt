@@ -1,0 +1,5 @@
+sdr_output_quant_limited_vectors: count=14, passed=14, failed=0
+method_b_chained_vectors=6
+boundary_codes_checked=220
+round_trip_max_code_error_limit=1
+stage_status=synthetic_cpu_reference_not_p2_gate_not_platform_encode_not_ypcbcr
