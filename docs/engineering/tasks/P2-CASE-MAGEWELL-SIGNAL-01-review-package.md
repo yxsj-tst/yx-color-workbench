@@ -22,7 +22,7 @@
   - `python -B -m unittest discover -s product/tests -p test_*.py` → **348 OK**。
   - `python -B tools/ci/run_checks.py --suite portable` → pass（`OBS_runtime_device_delivery=not_run`）。
   - 真机 `fix3`（v2）：6 帧、单帧 `12,441,600` 字节、2 对全零、3 对非零；`YDIF` 逐对 `2.32809 / 0 / 2.32911 / 0 / 2.32951`；`YDIF_max=2.32951`、`UDIF_max=0.671404`、`VDIF_max=0.698897`；`changing_frames=true`；摘要 SHA-256 `58033fe9a1d40dc0fd508a89140be34853e0f722d00b727150eb4bb8b20e7e06`。
-  - 无参数 verifier 只校验 `git ls-files` 中的 `author`（v0）与 `fix2`（v1）legacy 摘要，均通过；`--include-untracked` 才会碰工作区未跟踪文件。
+  - 无参数 verifier 只校验 `git ls-files` 中的 `author`（v0）、`fix2`（v1）与 `fix3`（v2）摘要，均通过；`--include-untracked` 才会碰工作区未跟踪文件。
 - 证据边界：
   - 59.94 是 DirectShow 协商值；窗口内出现成对重复帧只说明采集路径会重复输出，上游输出率与原因未确认，不能当作真实 60fps 源。
   - 相机型号/固件/PP/HDMI 菜单/InfoFrame、transfer/primaries/matrix、OBS source format 与处理位置均未取证；`p2_gate=false`、`isolation_pass=false`。

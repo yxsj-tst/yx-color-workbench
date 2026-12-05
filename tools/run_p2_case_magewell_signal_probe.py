@@ -5,7 +5,7 @@ deliberately metadata-only: it contains no frame bytes, hashes, serial number,
 or full PnP instance identifier.
 
 The probe is fail-closed: a non-zero command exit, a frame/statistics count that
-does not match the two muxed output frames, or a summary that fails the offline
+does not match the muxed output frames, or a summary that fails the offline
 verifier all abort the run before a public summary is written.
 """
 from __future__ import annotations
