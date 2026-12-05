@@ -16,6 +16,7 @@ from yx_cwb_s2.apply import apply_grade_state  # noqa: E402
 from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA,
     SCHEMA_V1,
+    SCHEMA_V2,
     ProtocolError,
     content_hash,
     neutral_grade_state,
@@ -66,11 +67,12 @@ class GradeStateV1Tests(unittest.TestCase):
         )
         self.assertNotEqual(content_hash(lutted), base)
 
-    def test_upgrade_v0_to_v1_is_identity(self):
+    def test_upgrade_v0_to_current_is_identity(self):
         v0 = neutral_grade_state(revision=5)
         v0["primary"]["exposure_ev"] = 0.5
         upgraded = upgrade_grade_state(v0)
-        self.assertEqual(upgraded["schema"], SCHEMA_V1)
+        self.assertEqual(upgraded["schema"], SCHEMA_V2)
+        self.assertEqual(upgraded["secondaries"], [])
         self.assertEqual(upgraded["revision"], 5)
         self.assertEqual(upgraded["primary"]["exposure_ev"], 0.5)
         self.assertEqual(upgraded["curve"]["master"], [[0.0, 0.0], [1.0, 1.0]])

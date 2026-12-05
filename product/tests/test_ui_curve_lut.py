@@ -101,7 +101,7 @@ class WindowCurveLutTests(unittest.TestCase):
             [[0.0, 0.0], [0.5, 0.2], [1.0, 1.0]]
         )
         state = window.bridge.grade_snapshot()["state"]
-        self.assertEqual(state["schema"], "yx-color-workbench.grade-state.v1")
+        self.assertEqual(state["schema"], "yx-color-workbench.grade-state.v2")
         self.assertEqual(state["curve"]["master"], [[0.0, 0.0], [0.5, 0.2], [1.0, 1.0]])
 
     def test_cube_import_sets_lut_reference_and_renders(self):

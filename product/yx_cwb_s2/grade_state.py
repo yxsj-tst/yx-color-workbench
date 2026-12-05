@@ -17,6 +17,8 @@ from .protocol import ProtocolError, as_bool, as_number, exact_fields, require, 
 
 SCHEMA = "yx-color-workbench.grade-state.v0"
 SCHEMA_V1 = "yx-color-workbench.grade-state.v1"
+SCHEMA_V2 = "yx-color-workbench.grade-state.v2"
+MAX_SECONDARIES = 4
 INPUT_PROFILES = frozenset(
     {
         "unconfirmed",
@@ -33,6 +35,11 @@ MAX_CURVE_POINTS = 17
 
 _ROOT_V0 = {"schema", "revision", "input", "primary", "cdl", "lut", "output"}
 _ROOT_V1 = {"schema", "revision", "input", "primary", "curve", "cdl", "lut", "output"}
+_ROOT_V2 = _ROOT_V1 | {"secondaries"}
+_SECONDARY = {"enabled", "name", "qualifier", "window", "adjust"}
+_QUALIFIER = {"hue_center", "hue_width", "sat_range", "luma_range", "softness"}
+_WINDOW = {"enabled", "left", "right", "top", "bottom", "feather"}
+_ADJUST = {"exposure_ev", "saturation"}
 _INPUT = {"profile", "black", "white", "gamma", "gain"}
 _PRIMARY = {"exposure_ev", "wb_temp_offset", "contrast", "saturation"}
 _CURVE = {"master", "r", "g", "b"}
@@ -78,6 +85,14 @@ def neutral_grade_state(*, revision: int = 0) -> dict:
     }
 
 
+def neutral_grade_state_v2(*, revision: int = 0) -> dict:
+    """Current neutral state: v1 grading plus an empty secondary list."""
+    state = neutral_grade_state_v1(revision=revision)
+    state["schema"] = SCHEMA_V2
+    state["secondaries"] = []
+    return state
+
+
 def neutral_grade_state_v1(*, revision: int = 0) -> dict:
     """New v1 neutral state: identity curves and no LUT reference."""
     state = neutral_grade_state(revision=revision)
@@ -113,6 +128,74 @@ def _curve_points(value, label: str) -> list[list[float]]:
     require(points[0][0] == 0.0, f"{label} must start at x=0")
     require(points[-1][0] == 1.0, f"{label} must end at x=1")
     return points
+
+
+def _validate_range_pair(value, label: str) -> list[float]:
+    require(type(value) is list and len(value) == 2, f"{label} must be [min,max]")
+    low = as_number(value[0], label=f"{label}.min")
+    high = as_number(value[1], label=f"{label}.max")
+    require(0.0 <= low <= high <= 1.0, f"{label} out of range")
+    return [low, high]
+
+
+def _validate_secondary(raw, index: int) -> dict:
+    label = f"secondaries[{index}]"
+    exact_fields(raw, _SECONDARY, label)
+    enabled = as_bool(raw["enabled"], label=f"{label}.enabled")
+    name = raw["name"]
+    require(type(name) is str and len(name) <= 32, f"{label}.name must be a short string")
+    qualifier = raw["qualifier"]
+    exact_fields(qualifier, _QUALIFIER, f"{label}.qualifier")
+    hue_center = as_number(qualifier["hue_center"], label=f"{label}.hue_center")
+    hue_width = as_number(qualifier["hue_width"], label=f"{label}.hue_width")
+    softness = as_number(qualifier["softness"], label=f"{label}.softness")
+    require(0.0 <= hue_center <= 360.0, f"{label}.hue_center out of range")
+    require(0.0 <= hue_width <= 180.0, f"{label}.hue_width out of range")
+    require(0.0 <= softness <= 1.0, f"{label}.softness out of range")
+    sat_range = _validate_range_pair(qualifier["sat_range"], f"{label}.sat_range")
+    luma_range = _validate_range_pair(qualifier["luma_range"], f"{label}.luma_range")
+    window = raw["window"]
+    exact_fields(window, _WINDOW, f"{label}.window")
+    window_enabled = as_bool(window["enabled"], label=f"{label}.window.enabled")
+    left = as_number(window["left"], label=f"{label}.window.left")
+    right = as_number(window["right"], label=f"{label}.window.right")
+    top = as_number(window["top"], label=f"{label}.window.top")
+    bottom = as_number(window["bottom"], label=f"{label}.window.bottom")
+    feather = as_number(window["feather"], label=f"{label}.window.feather")
+    require(0.0 <= left < right <= 1.0, f"{label}.window left/right out of range")
+    require(0.0 <= top < bottom <= 1.0, f"{label}.window top/bottom out of range")
+    require(0.0 <= feather <= 1.0, f"{label}.window.feather out of range")
+    adjust = raw["adjust"]
+    exact_fields(adjust, _ADJUST, f"{label}.adjust")
+    exposure = as_number(adjust["exposure_ev"], label=f"{label}.adjust.exposure_ev")
+    saturation = as_number(adjust["saturation"], label=f"{label}.adjust.saturation")
+    require(-4.0 <= exposure <= 4.0, f"{label}.adjust.exposure_ev out of range")
+    require(0.0 <= saturation <= 4.0, f"{label}.adjust.saturation out of range")
+    return {
+        "enabled": enabled,
+        "name": name,
+        "qualifier": {
+            "hue_center": hue_center,
+            "hue_width": hue_width,
+            "sat_range": sat_range,
+            "luma_range": luma_range,
+            "softness": softness,
+        },
+        "window": {
+            "enabled": window_enabled,
+            "left": left,
+            "right": right,
+            "top": top,
+            "bottom": bottom,
+            "feather": feather,
+        },
+        "adjust": {"exposure_ev": exposure, "saturation": saturation},
+    }
+
+
+def _validate_secondaries(raw) -> list[dict]:
+    require(type(raw) is list and len(raw) <= MAX_SECONDARIES, "secondaries out of range")
+    return [_validate_secondary(item, index) for index, item in enumerate(raw)]
 
 
 def _validate_curve(raw) -> dict:
@@ -212,6 +295,20 @@ def _validate_lut_v1(raw) -> dict:
 def validate_grade_state(raw: dict) -> dict:
     require(type(raw) is dict, "grade_state must be an object")
     schema = raw.get("schema")
+    if schema == SCHEMA_V2:
+        exact_fields(raw, _ROOT_V2, "grade_state")
+        require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
+        return {
+            "schema": SCHEMA_V2,
+            "revision": raw["revision"],
+            "input": _validate_input(raw["input"]),
+            "primary": _validate_primary(raw["primary"]),
+            "curve": _validate_curve(raw["curve"]),
+            "cdl": _validate_cdl(raw["cdl"]),
+            "lut": _validate_lut_v1(raw["lut"]),
+            "output": _validate_output(raw["output"]),
+            "secondaries": _validate_secondaries(raw["secondaries"]),
+        }
     if schema == SCHEMA_V1:
         exact_fields(raw, _ROOT_V1, "grade_state")
         require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
@@ -241,30 +338,33 @@ def validate_grade_state(raw: dict) -> dict:
 
 
 def upgrade_grade_state(raw: dict) -> dict:
-    """Return a v1 state; v0 is lifted with identity curves and no LUT reference."""
+    """Return a v2 state; older schemas are lifted with identity/empty additions."""
     state = validate_grade_state(raw)
-    if state["schema"] == SCHEMA_V1:
+    if state["schema"] == SCHEMA_V2:
         return state
-    upgraded = copy.deepcopy(state)
-    upgraded["schema"] = SCHEMA_V1
-    upgraded["curve"] = {
-        "master": _identity_points(),
-        "r": _identity_points(),
-        "g": _identity_points(),
-        "b": _identity_points(),
-    }
-    upgraded["lut"] = {
-        "enabled": state["lut"]["enabled"],
-        "intensity": state["lut"]["intensity"],
-        "name": "",
-        "sha256": "",
-        "size": 0,
-    }
-    if upgraded["lut"]["enabled"]:
-        # v0's placeholder look has no file reference; lifting it would be a
-        # silent semantic change, so require the caller to decide.
-        raise ProtocolError("cannot upgrade an enabled v0 placeholder LUT")
-    return validate_grade_state(upgraded)
+    if state["schema"] == SCHEMA:
+        upgraded = copy.deepcopy(state)
+        upgraded["schema"] = SCHEMA_V1
+        upgraded["curve"] = {
+            "master": _identity_points(),
+            "r": _identity_points(),
+            "g": _identity_points(),
+            "b": _identity_points(),
+        }
+        upgraded["lut"] = {
+            "enabled": state["lut"]["enabled"],
+            "intensity": state["lut"]["intensity"],
+            "name": "",
+            "sha256": "",
+            "size": 0,
+        }
+        if upgraded["lut"]["enabled"]:
+            raise ProtocolError("cannot upgrade an enabled v0 placeholder LUT")
+        state = validate_grade_state(upgraded)
+    final = copy.deepcopy(state)
+    final["schema"] = SCHEMA_V2
+    final["secondaries"] = []
+    return validate_grade_state(final)
 
 
 def content_hash(state: dict) -> str:
@@ -278,12 +378,15 @@ def content_hash(state: dict) -> str:
 __all__ = [
     "SCHEMA",
     "SCHEMA_V1",
+    "SCHEMA_V2",
+    "MAX_SECONDARIES",
     "INPUT_PROFILES",
     "LUT_SIZES",
     "MAX_CURVE_POINTS",
     "ProtocolError",
     "neutral_grade_state",
     "neutral_grade_state_v1",
+    "neutral_grade_state_v2",
     "upgrade_grade_state",
     "validate_grade_state",
     "content_hash",

@@ -14,7 +14,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 
 from yx_cwb_s2.apply import apply_grade_state
-from yx_cwb_s2.grade_state import SCHEMA_V1, validate_grade_state
+from yx_cwb_s2.grade_state import SCHEMA_V1, SCHEMA_V2, validate_grade_state
 from yx_cwb_s2.input_transforms import S_GAMUT3_CINE_TO_BT709, S_GAMUT_TO_BT709
 
 _SLOG3_CUT_CODE = 171.2102946929 / 1023.0
@@ -92,6 +92,111 @@ def _sample_lut_array(lut, size: int, rgb: np.ndarray) -> np.ndarray:
     c0 = c00 * (1.0 - fg) + c10 * fg
     c1 = c01 * (1.0 - fg) + c11 * fg
     return c0 * (1.0 - fb) + c1 * fb
+
+
+def _rgb_to_hsv_array(rgb: np.ndarray):
+    maximum = rgb.max(axis=-1)
+    minimum = rgb.min(axis=-1)
+    delta = maximum - minimum
+    safe_delta = np.maximum(delta, 1e-12)
+    red, green, blue = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    hue = np.zeros_like(maximum)
+    colored = delta > 1e-12
+    is_red = (maximum == red)
+    is_green = (maximum == green) & ~is_red
+    is_blue = (maximum == blue) & ~is_red & ~is_green
+    hue = np.where(colored & is_red, ((green - blue) / safe_delta) % 6.0, hue)
+    hue = np.where(colored & is_green, (blue - red) / safe_delta + 2.0, hue)
+    hue = np.where(colored & is_blue, (red - green) / safe_delta + 4.0, hue)
+    hue = hue * 60.0
+    saturation = np.where(maximum > 0.0, delta / np.maximum(maximum, 1e-12), 0.0)
+    return hue, saturation, maximum
+
+
+def _hue_mask_array(hue, center: float, width: float, softness: float):
+    if width >= 180.0:
+        return np.ones_like(hue)
+    distance = np.abs(hue - center)
+    distance = np.minimum(distance, 360.0 - distance)
+    inner = width * (1.0 - softness)
+    if width <= inner:
+        return np.where(distance <= inner, 1.0, 0.0)
+    return np.where(
+        distance >= width,
+        0.0,
+        np.where(distance <= inner, 1.0, (width - distance) / (width - inner)),
+    )
+
+
+def _range_mask_array(values, low: float, high: float, softness: float):
+    half = softness * (high - low) / 2.0
+    if half <= 0.0:
+        return np.where((values >= low) & (values <= high), 1.0, 0.0)
+    lower = np.where(values < low, np.clip(1.0 - (low - values) / half, 0.0, 1.0), 1.0)
+    upper = np.where(values > high, np.clip(1.0 - (values - high) / half, 0.0, 1.0), 1.0)
+    return lower * upper
+
+
+def _window_mask_array(layer: dict, height: int, width: int):
+    window = layer["window"]
+    if not window["enabled"]:
+        return None
+    yy, xx = np.mgrid[0:height, 0:width]
+    x = xx / (width - 1) if width > 1 else np.full_like(xx, 0.5, dtype=np.float64)
+    y = yy / (height - 1) if height > 1 else np.full_like(yy, 0.5, dtype=np.float64)
+    inside = (
+        (x >= window["left"])
+        & (x <= window["right"])
+        & (y >= window["top"])
+        & (y <= window["bottom"])
+    )
+    feather = window["feather"]
+    if feather <= 0.0:
+        return np.where(inside, 1.0, 0.0)
+    distance = np.minimum.reduce(
+        [
+            x - window["left"],
+            window["right"] - x,
+            y - window["top"],
+            window["bottom"] - y,
+        ]
+    )
+    return np.where(inside, np.clip(distance / feather, 0.0, 1.0), 0.0)
+
+
+def _apply_secondaries_array(out: np.ndarray, layers: list[dict]) -> np.ndarray:
+    active = [layer for layer in layers if layer["enabled"]]
+    if not active:
+        return out
+    height, width = out.shape[0], out.shape[1]
+    for layer in active:
+        adjust = layer["adjust"]
+        if adjust["exposure_ev"] == 0.0 and adjust["saturation"] == 1.0:
+            continue
+        base = np.clip(out, 0.0, 1.0)
+        hue, saturation, _value = _rgb_to_hsv_array(base)
+        luma = base @ _LUMA
+        qualifier = layer["qualifier"]
+        mask = _hue_mask_array(
+            hue, qualifier["hue_center"], qualifier["hue_width"], qualifier["softness"]
+        )
+        mask = mask * _range_mask_array(
+            saturation, qualifier["sat_range"][0], qualifier["sat_range"][1], qualifier["softness"]
+        )
+        mask = mask * _range_mask_array(
+            luma, qualifier["luma_range"][0], qualifier["luma_range"][1], qualifier["softness"]
+        )
+        window = _window_mask_array(layer, height, width)
+        if window is not None:
+            mask = mask * window
+        exposure = 2.0 ** adjust["exposure_ev"]
+        exposed = np.clip(base * exposure, 0.0, 1.0)
+        y = exposed @ _LUMA
+        adjusted = np.clip(
+            y[..., None] + adjust["saturation"] * (exposed - y[..., None]), 0.0, 1.0
+        )
+        out = out + mask[..., None] * (adjusted - out)
+    return out
 
 
 def _slog2_to_rec709_array(values: np.ndarray) -> np.ndarray:
@@ -191,10 +296,13 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = y[..., None] + cdl["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
+    if grade["schema"] == SCHEMA_V2:
+        out = _apply_secondaries_array(out, grade["secondaries"])
+
     lut_state = grade["lut"]
     if lut_state["enabled"] and lut_state["intensity"] > 0.0:
         t = float(lut_state["intensity"])
-        if grade["schema"] == SCHEMA_V1:
+        if grade["schema"] in (SCHEMA_V1, SCHEMA_V2):
             if lut is None:
                 raise ValueError("enabled v1 LUT requires lut data")
             looked = _sample_lut_array(lut, int(lut_state["size"]), out)

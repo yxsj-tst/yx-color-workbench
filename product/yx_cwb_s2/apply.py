@@ -7,10 +7,11 @@ red-fastest (the .cube order).
 
 from __future__ import annotations
 
+import colorsys
 import math
 from typing import Sequence
 
-from .grade_state import SCHEMA_V1, validate_grade_state
+from .grade_state import SCHEMA_V1, SCHEMA_V2, validate_grade_state
 from .input_transforms import (
     neutralize_signal,
     slog2_to_rec709_display,
@@ -217,6 +218,92 @@ def _apply_lut_v1(pixels: list[list[float]], lut: dict, data) -> None:
             pixel[c] = _finite_work((1.0 - t) * pixel[c] + t * looked[c])
 
 
+def _clamp01(value: float) -> float:
+    return min(1.0, max(0.0, value))
+
+
+def _hue_mask(hue: float, center: float, width: float, softness: float) -> float:
+    if width >= 180.0:
+        return 1.0
+    distance = abs(hue - center)
+    distance = min(distance, 360.0 - distance)
+    if distance >= width:
+        return 0.0
+    inner = width * (1.0 - softness)
+    if distance <= inner:
+        return 1.0
+    if width <= inner:
+        return 0.0
+    return (width - distance) / (width - inner)
+
+
+def _range_mask(value: float, low: float, high: float, softness: float) -> float:
+    if low <= value <= high:
+        return 1.0
+    half = softness * (high - low) / 2.0
+    if half <= 0.0:
+        return 0.0
+    if value < low:
+        return _clamp01(1.0 - (low - value) / half)
+    return _clamp01(1.0 - (value - high) / half)
+
+
+def _window_mask(window: dict, x: float, y: float) -> float:
+    if not window["enabled"]:
+        return 1.0
+    if not (window["left"] <= x <= window["right"] and window["top"] <= y <= window["bottom"]):
+        return 0.0
+    feather = window["feather"]
+    if feather <= 0.0:
+        return 1.0
+    distance = min(x - window["left"], window["right"] - x, y - window["top"], window["bottom"] - y)
+    return _clamp01(distance / feather)
+
+
+def _secondary_mask(layer: dict, pixel: Sequence[float], x: float, y: float) -> float:
+    red, green, blue = (_clamp01(pixel[0]), _clamp01(pixel[1]), _clamp01(pixel[2]))
+    hue, sat, _value = colorsys.rgb_to_hsv(red, green, blue)
+    qualifier = layer["qualifier"]
+    luma = _LUMA[0] * red + _LUMA[1] * green + _LUMA[2] * blue
+    mask = _hue_mask(hue * 360.0, qualifier["hue_center"], qualifier["hue_width"], qualifier["softness"])
+    mask *= _range_mask(sat, qualifier["sat_range"][0], qualifier["sat_range"][1], qualifier["softness"])
+    mask *= _range_mask(luma, qualifier["luma_range"][0], qualifier["luma_range"][1], qualifier["softness"])
+    mask *= _window_mask(layer["window"], x, y)
+    return mask
+
+
+def _secondary_adjust(pixel: list[float], layer: dict, mask: float) -> list[float]:
+    exposure = 2.0 ** layer["adjust"]["exposure_ev"]
+    saturation = layer["adjust"]["saturation"]
+    base = [_clamp01(value) for value in pixel[:3]]
+    exposed = [_clamp01(value * exposure) for value in base]
+    luma = _LUMA[0] * exposed[0] + _LUMA[1] * exposed[1] + _LUMA[2] * exposed[2]
+    adjusted = [_clamp01(luma + saturation * (value - luma)) for value in exposed]
+    return [value + mask * (new - value) for value, new in zip(pixel[:3], adjusted)]
+
+
+def _apply_secondaries(
+    pixels: list[list[float]], layers: list[dict], size: tuple[int, int] | None
+) -> None:
+    active = [layer for layer in layers if layer["enabled"]]
+    if not active:
+        return
+    if size is None and any(layer["window"]["enabled"] for layer in active):
+        raise ProtocolError("secondaries with a window require (height, width)")
+    height, width = size if size is not None else (1, 1)
+    for layer in active:
+        adjust = layer["adjust"]
+        if adjust["exposure_ev"] == 0.0 and adjust["saturation"] == 1.0:
+            continue
+        for index, pixel in enumerate(pixels):
+            y = index // width / (height - 1) if height > 1 else 0.5
+            x = index % width / (width - 1) if width > 1 else 0.5
+            mask = _secondary_mask(layer, pixel, x, y)
+            if mask <= 0.0:
+                continue
+            pixels[index] = _secondary_adjust(pixel, layer, mask)
+
+
 def _apply_output(pixels: list[list[float]], out: dict) -> None:
     lo = out["black"]
     hi = out["white"]
@@ -232,7 +319,10 @@ def _apply_output(pixels: list[list[float]], out: dict) -> None:
 
 
 def apply_grade_state(
-    rgb: Sequence[Sequence[float]], state: dict, lut=None
+    rgb: Sequence[Sequence[float]],
+    state: dict,
+    lut=None,
+    size: tuple[int, int] | None = None,
 ) -> list[list[float]]:
     """Apply a validated grade_state to RGB triples; returns new pixels."""
     gs = validate_grade_state(state)
@@ -240,9 +330,11 @@ def apply_grade_state(
 
     _apply_input(pixels, gs["input"])
     _apply_primary(pixels, gs["primary"])
-    if gs["schema"] == SCHEMA_V1:
+    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2):
         _apply_curves(pixels, gs["curve"])
         _apply_cdl(pixels, gs["cdl"])
+        if gs["schema"] == SCHEMA_V2:
+            _apply_secondaries(pixels, gs["secondaries"], size)
         _apply_lut_v1(pixels, gs["lut"], lut)
     else:
         _apply_cdl(pixels, gs["cdl"])

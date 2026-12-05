@@ -8,6 +8,7 @@ from yx_cwb_s1.write_gate import WriteGateInput
 from yx_cwb_s2.grade_state import (
     content_hash,
     neutral_grade_state_v1,
+    neutral_grade_state_v2,
     upgrade_grade_state,
     validate_grade_state,
 )
@@ -39,7 +40,7 @@ class WorkbenchUiBridge:
         texture_path: UiTexturePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
-        raw = neutral_grade_state_v1() if grade_state is None else grade_state
+        raw = neutral_grade_state_v2() if grade_state is None else grade_state
         self._grade = validate_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
         self._preview = (
@@ -306,7 +307,7 @@ class WorkbenchUiBridge:
 
     def reset_grade(self) -> dict:
         self._require_grade_editable()
-        return self._commit(neutral_grade_state_v1(revision=0))
+        return self._commit(neutral_grade_state_v2(revision=0))
 
     def update_primary(self, **fields: float) -> dict:
         self._require_grade_editable()
@@ -367,6 +368,13 @@ class WorkbenchUiBridge:
         draft = copy.deepcopy(self._grade)
         draft["cdl"][key][channel] = float(value)
         return self._commit(draft)
+    def update_secondary(self, layer: dict) -> dict:
+        self._require_grade_editable()
+        require(type(layer) is dict, "secondary layer must be an object")
+        draft = copy.deepcopy(self._grade)
+        draft["secondaries"] = [copy.deepcopy(layer)]
+        return self._commit(draft)
+
     def update_input_profile(self, profile: str) -> dict:
         self._require_grade_editable()
         require(type(profile) is str, "profile must be a string")
