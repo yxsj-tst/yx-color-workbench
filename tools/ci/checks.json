@@ -19,6 +19,7 @@
     "verify_out_of_range.py",
     "verify_rec709_input_chain.py",
     "verify_slog3_input_chain.py",
+    "verify_slog2_input_chain.py",
     "verify_method_b_sdr_chain.py",
     "verify_neutral_start_contract.py",
     "verify_session_source_binding_contract.py",
