@@ -1,0 +1,22 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-SCOPE-CASE-MACHINE-MERGED-DOCS",
+  "role": "qa",
+  "implementation_context": "cursor-author.p7-scope-case-machine-mark-merged",
+  "context": "cursor-qa.p7-scope-case-machine-mark-merged.q40",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-SCOPE-CASE-MACHINE-MERGED-DOCS-qa.md AC-01; P7-SCOPE-CASE-MACHINE.md merged + PR #39 + 6632fb2; README.md L5/L25 isolation_pass false, case-machine scope, F01-F05 not_run"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-SCOPE-CASE-MACHINE-MERGED-DOCS-qa.md AC-02; git diff origin/main...HEAD docs-only; no product/ or contracts/"
+    }
+  ]
+}
