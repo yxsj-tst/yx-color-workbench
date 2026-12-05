@@ -13,7 +13,7 @@
   - AC-02：unpack `(code-16)/219`；往返 pack 每通道码值误差 ≤1。
   - AC-03：固定向量 JSON + verifier；Method B anchor 6 点 `sdr_signal` 串联再验证。
   - AC-04：`tools/ci/checks.json` portable_validators 纳入 verifier；`product/tests` 绿；`docs/04`/`docs/08`/README 诚实边界；无 `contracts/` 改动；README **不**标 P2 Gate 通过。
-- 分支/Issue/PR：`codex/p2-ref-sdr-quant-limited-01`
+- 分支/Issue/PR：`codex/p2-ref-sdr-quant-limited-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/50 · tip `7a8da22`
 - 实施上下文：`cursor-author.p2-ref-sdr-quant-limited-01`
 - 作者测试：
   - `python -B tools/verify_sdr_output_quant_limited.py` → 14/14 vectors，method_b_chained=6，boundary=220，`round_trip_max_code_error_limit=1`
