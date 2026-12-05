@@ -289,6 +289,20 @@ class GradePreviewWindowTests(unittest.TestCase):
         self.assertEqual(calls["password"], "pw")
         self.assertEqual(calls["port"], 4455)
 
+    def test_obs_targets_populate_combo(self):
+        from yx_cwb_ui.grade_preview import GradeImagePreview
+
+        preview = GradeImagePreview()
+        preview._on_obs_targets_loaded(
+            [{"source": "YX LUT Source", "filter": "YX Grade LUT", "enabled": True}]
+        )
+        self.assertEqual(preview.obs_target.count(), 1)
+        self.assertEqual(
+            preview.obs_target.currentData(), ("YX LUT Source", "YX Grade LUT")
+        )
+        preview._on_obs_targets_loaded([])
+        self.assertIsNone(preview.obs_target.currentData())
+
     def test_push_to_obs_requires_grade_state(self):
         from yx_cwb_ui.grade_preview import GradeImagePreview
 

@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "product"))
 
 from yx_cwb_ui.obs_push import (  # noqa: E402
     ObsPushError,
+    list_lut_targets,
     obs_auth,
     push_lut_to_obs,
 )
@@ -35,6 +36,8 @@ class FakeWs:
         elif message["op"] == 6:
             request = message["d"]
             response = self.responses.get(request["requestType"], {})
+            if callable(response):
+                response = response(request.get("requestData", {}))
             self.inbox.append(
                 json.dumps(
                     {
@@ -169,6 +172,27 @@ class ObsPushTests(unittest.TestCase):
             cube = self._cube(directory)
             result = push_lut_to_obs(cube, connect=lambda *args: fake)
         self.assertEqual(result["source"], "Camera")
+
+    def test_list_lut_targets(self):
+        def filters_for(request):
+            source = request.get("sourceName")
+            if source == "Image":
+                return {"filters": [{"filterName": "LUT", "filterKind": "clut_filter", "filterEnabled": True}]}
+            return {"filters": [{"filterName": "Color", "filterKind": "color_filter"}]}
+
+        fake = FakeWs(
+            _hello(),
+            {
+                "GetInputList": {"inputs": [{"inputName": "Camera"}, {"inputName": "Image"}]},
+                "GetSourceFilterList": filters_for,
+            },
+        )
+        targets = list_lut_targets(connect=lambda *args: fake)
+        self.assertEqual(targets, [{"source": "Image", "filter": "LUT", "enabled": True}])
+
+    def test_list_targets_without_lut_returns_empty(self):
+        fake = FakeWs(_hello(), _responses([]))
+        self.assertEqual(list_lut_targets(connect=lambda *args: fake), [])
 
     def test_missing_cube_rejected(self):
         with self.assertRaises(ObsPushError):

@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from .grade_lut import DEFAULT_GRID, bake_grade_lut, read_cube, write_cube
-from .obs_push import push_lut_to_obs
+from .obs_push import list_lut_targets, push_lut_to_obs
 from .grade_render import (
     array_to_qimage,
     luma_histogram,
@@ -82,6 +82,21 @@ class HistogramView(QWidget):
                 QRectF(index * bar_width, height - bar_height, max(1.0, bar_width), bar_height)
             )
         painter.end()
+
+
+class ObsListWorker(QThread):
+    completed = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, params: dict, parent=None) -> None:
+        super().__init__(parent)
+        self._params = params
+
+    def run(self) -> None:  # noqa: D102 - QThread override
+        try:
+            self.completed.emit(list_lut_targets(**self._params))
+        except Exception as error:
+            self.failed.emit(str(error))
 
 
 class ObsPushWorker(QThread):
@@ -242,23 +257,27 @@ class GradeImagePreview(QWidget):
         self.obs_password.setObjectName("obsPassword")
         self.obs_password.setEchoMode(QLineEdit.EchoMode.Password)
         self.obs_password.setPlaceholderText("WebSocket 密码（无则留空）")
-        self.obs_source = QLineEdit()
-        self.obs_source.setObjectName("obsSource")
-        self.obs_source.setPlaceholderText("源名（留空=自动找）")
-        self.obs_filter = QLineEdit()
-        self.obs_filter.setObjectName("obsFilter")
-        self.obs_filter.setPlaceholderText("滤镜名（留空=第一个 LUT）")
+        self.obs_target = QComboBox()
+        self.obs_target.setObjectName("obsTarget")
+        self.obs_target.addItem("（点“刷新 OBS 源”读取）", None)
+        self.obs_refresh_btn = QPushButton("刷新 OBS 源")
         self.obs_push_btn = QPushButton("推送到 OBS")
         self.obs_push_btn.setObjectName("btnPushToObs")
         self.obs_push_btn.setToolTip("烘焙当前调色为 65³ LUT，并写入 OBS 的“应用 LUT”滤镜")
         self.obs_push_btn.clicked.connect(self._on_obs_push_clicked)
         obs_form.addRow("地址", address_row)
         obs_form.addRow("密码", self.obs_password)
-        obs_form.addRow("源", self.obs_source)
-        obs_form.addRow("滤镜", self.obs_filter)
+        target_row = QWidget()
+        target_layout = QHBoxLayout(target_row)
+        target_layout.setContentsMargins(0, 0, 0, 0)
+        target_layout.addWidget(self.obs_target, 2)
+        target_layout.addWidget(self.obs_refresh_btn, 1)
+        obs_form.addRow("目标", target_row)
         obs_form.addRow(self.obs_push_btn)
         controls.addWidget(self.obs_group)
         self._obs_worker = None
+        self._obs_list_worker = None
+        self.obs_refresh_btn.clicked.connect(self._on_obs_refresh_clicked)
 
         self.status = QLabel("尚无图片")
         self.status.setObjectName("gradePreviewStatus")
@@ -359,16 +378,49 @@ class GradeImagePreview(QWidget):
             filter_name=filter or None,
         )
 
+    def _on_obs_refresh_clicked(self) -> None:
+        params = {
+            "host": self.obs_host.text().strip() or "127.0.0.1",
+            "port": int(self.obs_port.value()),
+            "password": self.obs_password.text(),
+        }
+        self.obs_refresh_btn.setEnabled(False)
+        self._set_status("正在读取 OBS 目标…")
+        worker = ObsListWorker(params, self)
+        worker.completed.connect(self._on_obs_targets_loaded)
+        worker.failed.connect(self._on_obs_targets_failed)
+        worker.finished.connect(lambda: self.obs_refresh_btn.setEnabled(True))
+        self._obs_list_worker = worker
+        worker.start()
+
+    def _on_obs_targets_loaded(self, targets) -> None:
+        self.obs_target.clear()
+        for target in targets:
+            label = f"{target['source']} / {target['filter']}"
+            self.obs_target.addItem(label, (target["source"], target["filter"]))
+        if targets:
+            self._set_status(f"找到 {len(targets)} 个 OBS LUT 目标")
+        else:
+            self.obs_target.addItem("（没有带 LUT 滤镜的源）", None)
+            self._set_status("OBS 里没有带“应用 LUT”滤镜的源")
+
+    def _on_obs_targets_failed(self, message: str) -> None:
+        self._set_status(f"读取 OBS 目标失败：{message}")
+
     def _on_obs_push_clicked(self) -> None:
         if self._state is None:
             self._set_status("还没有调色参数")
+            return
+        target = self.obs_target.currentData()
+        if not target:
+            self._set_status("先刷新并选择 OBS 目标；OBS 里要先给源添加“应用 LUT”滤镜")
             return
         params = {
             "host": self.obs_host.text().strip() or "127.0.0.1",
             "port": int(self.obs_port.value()),
             "password": self.obs_password.text(),
-            "source": self.obs_source.text().strip(),
-            "filter": self.obs_filter.text().strip(),
+            "source": str(target[0]),
+            "filter": str(target[1]),
         }
         self.obs_push_btn.setEnabled(False)
         self._set_status("正在推送 LUT 到 OBS…")

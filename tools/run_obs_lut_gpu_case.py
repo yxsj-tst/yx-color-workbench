@@ -28,7 +28,7 @@ sys.path.insert(0, str(REPO / "tools"))
 import numpy as np  # noqa: E402
 from obs_launch_env import scrub_and_bind_obs_qt  # noqa: E402
 from yx_cwb_s2.grade_state import neutral_grade_state_v3  # noqa: E402
-from yx_cwb_ui.obs_push import push_lut_to_obs  # noqa: E402
+from yx_cwb_ui.obs_push import list_lut_targets, push_lut_to_obs  # noqa: E402
 from yx_cwb_ui.grade_lut import bake_grade_lut, write_cube  # noqa: E402
 from yx_cwb_ui.grade_render import apply_grade_array, array_to_qimage, qimage_to_array  # noqa: E402
 
@@ -312,6 +312,9 @@ def run_case(host: Path, *, keep: bool = False, ui_push: bool = False) -> dict:
             ws.recv()  # hello
             ws_identify(ws)
             try:
+                summary["targets"] = list_lut_targets(
+                    host="127.0.0.1", port=4455
+                )
                 if ui_push:
                     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
                     from yx_cwb_s2.grade_state import validate_grade_state

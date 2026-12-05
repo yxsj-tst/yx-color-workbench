@@ -119,6 +119,39 @@ def choose_filter(filters: list[dict], wanted_name: str | None = None) -> dict |
     return None
 
 
+def list_lut_targets(
+    *,
+    host: str = "127.0.0.1",
+    port: int = 4455,
+    password: str = "",
+    timeout: float = DEFAULT_TIMEOUT,
+    connect=None,
+) -> list[dict]:
+    """List OBS inputs that already have a LUT filter, as source/filter pairs."""
+    connector = connect or _default_connect
+    ws = connector(host, int(port), float(timeout))
+    session = _Session(ws, float(timeout))
+    targets: list[dict] = []
+    try:
+        _identify(ws, password)
+        for candidate in list_inputs(session):
+            source = str(candidate.get("inputName", ""))
+            if not source:
+                continue
+            for entry in list_filters(session, source):
+                if entry.get("filterKind") == LUT_FILTER_KIND:
+                    targets.append(
+                        {
+                            "source": source,
+                            "filter": entry.get("filterName", ""),
+                            "enabled": bool(entry.get("filterEnabled", True)),
+                        }
+                    )
+    finally:
+        session.close()
+    return targets
+
+
 def push_lut_to_obs(
     cube_path: str | Path,
     *,
@@ -184,6 +217,7 @@ __all__ = [
     "choose_filter",
     "list_filters",
     "list_inputs",
+    "list_lut_targets",
     "obs_auth",
     "push_lut_to_obs",
 ]
