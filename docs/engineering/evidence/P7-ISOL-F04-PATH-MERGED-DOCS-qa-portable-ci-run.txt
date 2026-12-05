@@ -1,8 +1,8 @@
-﻿repository_hygiene: files=1009, frozen_pins=7, passed
+﻿repository_hygiene: files=1011, frozen_pins=7, passed
 > "C:\Program Files\Python312\python.exe" -B -m unittest discover -s tools/ci -p test_*.py
 python : .............................
-At line:1 char:111
-+ ... NG='utf-8'; python -B tools/ci/run_checks.py --suite portable 2>&1 |  ...
+At line:1 char:80
++ ... THONUTF8=1; python -B tools/ci/run_checks.py --suite portable 2>&1 |  ...
 +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (.............................:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
