@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-UI-S6",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-ui-s6-obs-texture-producer",
+  "context": "cursor-review.p7-ui-s6-obs-texture-producer.r33",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-UI-S6-independent-review.md; test_s4p_publish 3 OK; no GPU"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-UI-S6-independent-review.md re-review 948b36b; decode_publish flags=1 short_edge=0; marker_ok; consumer exit 0"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-UI-S6-independent-review.md; crossproc pixels bound; obs_producer and shared_texture_wired stay false"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-UI-S6-independent-review.md; OBS source flags fixed; summary status not_run; no contracts/"
+    }
+  ]
+}

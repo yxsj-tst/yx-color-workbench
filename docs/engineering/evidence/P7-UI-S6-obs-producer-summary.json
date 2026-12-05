@@ -1,0 +1,16 @@
+{
+  "schema": "yx-cwb.p7-ui-s6.obs-producer.summary.v1",
+  "status": "not_run",
+  "version": "30",
+  "module_ready": false,
+  "frame_count": 0,
+  "collection_unchanged": true,
+  "plugin_sha256": "72ef19d17c5c6ff00c4f9742cb35f46f657887f4916ec1577541c890c5ff9b92",
+  "deployed": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench\\review\\runtime-private\\obs-plugins\\64bit\\s4p-obs-shared-producer.dll",
+  "deployed_sha256": "72ef19d17c5c6ff00c4f9742cb35f46f657887f4916ec1577541c890c5ff9b92",
+  "work_dir": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench\\review\\runtime-private\\s4p-obs-runs\\30-24d656a2",
+  "consume": null,
+  "obs_producer": false,
+  "shared_texture_wired": false,
+  "note": "OBS isolation incomplete; do not claim obs producer live."
+}

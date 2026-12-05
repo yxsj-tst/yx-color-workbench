@@ -219,6 +219,24 @@ class WorkbenchUiBridge:
             session_token=token, width=width, height=height
         )
 
+    def run_crossproc_consume(
+        self,
+        *,
+        width: int = 64,
+        height: int = 36,
+        start_standin_producer: bool = True,
+    ) -> dict:
+        preview = self.preview_snapshot()
+        token = preview.get("session_token")
+        if not isinstance(token, int) or not preview.get("session_open"):
+            raise ProtocolError("crossproc consume requires open S4 session")
+        return self._texture.run_crossproc_consume(
+            session_token=token,
+            width=width,
+            height=height,
+            start_standin_producer=start_standin_producer,
+        )
+
     def texture_pixels_bgra8(self) -> tuple[bytes, int, int] | None:
         return self._texture.pixels_bgra8
 
@@ -354,15 +372,16 @@ class WorkbenchUiBridge:
                 "short_edge": int(preview["short_edge"]),
                 "producer_alive": bool(preview["producer_alive"]),
                 "source": "s4_session",
-                "placeholder": "S4 session + S4T texture gate (OBS producer not wired)",
+                "placeholder": "S4 session + S4T gate + crossproc DXGI (OBS live not wired)",
                 "texture": {
                     "status": texture.get("status"),
                     "reason": texture.get("reason"),
                     "handle_key": tex_key,
                     "source": texture.get("source"),
                     "local_dxgi_ok": bool(texture.get("local_dxgi_ok")),
+                    "crossproc_ok": bool(texture.get("crossproc_ok")),
                     "has_pixels": bool(texture.get("has_pixels")),
-                    "obs_producer": False,
+                    "obs_producer": bool(texture.get("obs_producer")),
                 },
             },
             "D_task": {
@@ -389,6 +408,8 @@ class WorkbenchUiBridge:
                 "shared_texture_wired": False,
                 "shared_texture_gate_wired": True,
                 "shared_texture_local_dxgi": bool(texture.get("local_dxgi_ok")),
+                "shared_texture_crossproc": bool(texture.get("crossproc_ok")),
+                "shared_texture_obs_producer": bool(texture.get("obs_producer")),
                 "preview_session_wired": True,
                 "isolation_pass": False,
                 "customer_install_authorized": False,

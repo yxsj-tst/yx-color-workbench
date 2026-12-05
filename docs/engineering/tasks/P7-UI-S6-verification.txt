@@ -1,0 +1,42 @@
+P7-UI-S6 author verification — 2026-12-04 (local Windows, RTX 5060 Ti)
+
+Commands / results
+1) powershell -File tools/build_s4p_crossproc_dxgi.ps1
+   → s4p-crossproc-dxgi-producer.exe / consumer.exe built under review/runtime-private/
+
+2) powershell -File tools/build_s4p_obs_shared_producer.ps1
+   → s4p-obs-shared-producer.dll built (GetProcAddress OBS symbols; no obs.lib)
+
+3) python tools/run_s4p_crossproc_dxgi.py
+   → status=pass marker_ok=true cwbp_decode_ok=true flags=1 short_edge=0
+   → adapter="NVIDIA GeForce RTX 5060 Ti"
+   → evidence: docs/engineering/evidence/P7-UI-S6-crossproc-dxgi-summary.json
+   → B-01 fix: NT marker moved to sync_state bit8; flags only FLAG_PRODUCER_ALIVE
+
+4) python tools/run_s4p_obs_producer.py 30
+   → status=not_run module_ready=false obs_producer=false shared_texture_wired=false
+   → evidence: docs/engineering/evidence/P7-UI-S6-obs-producer-summary.json
+   → note: portable OBS process starts but module boot/feed never advances; do not claim live OBS producer
+
+5) python -m unittest discover -s product/tests -q
+   → Ran 175 tests in ~1.1s OK
+
+6) OBS module SHA256 (review/runtime-private/s4p-obs-shared-producer.dll)
+   → 72ef19d17c5c6ff00c4f9742cb35f46f657887f4916ec1577541c890c5ff9b92
+
+7) B-01 recheck after independent review changes_requested
+   → decode_publish accepts live mapping; consumer still exit 0 + marker_ok
+
+Claims (honest)
+- shared_texture_gate_wired: true (from UI-S5)
+- shared_texture_local_dxgi: unchanged path
+- shared_texture_crossproc: true after crossproc consume
+- shared_texture_obs_producer: false (OBS isolation not_run)
+- shared_texture_wired: false
+- isolation_pass: false
+
+Untested / blocked
+- Live OBS→UI shared texture path
+- F01–F05 isolation_pass
+- contracts/ changes
+- customer install / signing

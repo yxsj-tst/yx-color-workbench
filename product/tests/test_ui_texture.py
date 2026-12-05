@@ -1,8 +1,7 @@
-"""UI-S5 texture bridge tests. Gate always; DXGI only when exe present."""
+"""UI texture bridge tests. Gate always; DXGI when exe present; OBS claim stays false."""
 
 from __future__ import annotations
 
-import os
 import sys
 import unittest
 from pathlib import Path
@@ -15,6 +14,8 @@ from yx_cwb_ui.protocol import ProtocolError  # noqa: E402
 from yx_cwb_ui.texture_path import UiTexturePath  # noqa: E402
 
 _PROBE = ROOT / "review" / "runtime-private" / "s4t-dxgi-shared-roundtrip.exe"
+_PRODUCER = ROOT / "review" / "runtime-private" / "s4p-crossproc-dxgi-producer.exe"
+_CONSUMER = ROOT / "review" / "runtime-private" / "s4p-crossproc-dxgi-consumer.exe"
 
 
 class TextureBridgeTests(unittest.TestCase):
@@ -23,6 +24,8 @@ class TextureBridgeTests(unittest.TestCase):
         self.assertTrue(vm["claims"]["shared_texture_gate_wired"])
         self.assertFalse(vm["claims"]["shared_texture_wired"])
         self.assertFalse(vm["claims"]["shared_texture_local_dxgi"])
+        self.assertFalse(vm["claims"]["shared_texture_crossproc"])
+        self.assertFalse(vm["claims"]["shared_texture_obs_producer"])
         self.assertFalse(vm["C_preview"]["texture"]["obs_producer"])
 
     def test_mock_texture_requires_live_session(self):
@@ -63,6 +66,35 @@ class TextureBridgeTests(unittest.TestCase):
         self.assertEqual(len(data), 64 * 36 * 4)
         vm = bridge.view_model()
         self.assertTrue(vm["claims"]["shared_texture_local_dxgi"])
+        self.assertFalse(vm["claims"]["shared_texture_wired"])
+
+    @unittest.skipUnless(
+        _PRODUCER.is_file() and _CONSUMER.is_file(),
+        "crossproc DXGI exes not built",
+    )
+    def test_crossproc_consume_binds_pixels(self):
+        bridge = WorkbenchUiBridge(
+            texture_path=UiTexturePath(
+                crossproc_producer=_PRODUCER,
+                crossproc_consumer=_CONSUMER,
+            ),
+        )
+        bridge.set_connection(connected=True)
+        bridge.open_preview_session(now_ms=30, with_frame=True)
+        out = bridge.run_crossproc_consume(width=64, height=36)
+        self.assertTrue(out["crossproc_ok"])
+        self.assertEqual(out["status"], "live")
+        self.assertEqual(out["source"], "crossproc")
+        self.assertFalse(out["obs_producer"])
+        pixels = bridge.texture_pixels_bgra8()
+        self.assertIsNotNone(pixels)
+        data, w, h = pixels
+        self.assertEqual((w, h), (64, 36))
+        self.assertEqual(len(data), 64 * 36 * 4)
+        self.assertEqual(data[0:4], bytes([9, 8, 7, 255]))
+        vm = bridge.view_model()
+        self.assertTrue(vm["claims"]["shared_texture_crossproc"])
+        self.assertFalse(vm["claims"]["shared_texture_obs_producer"])
         self.assertFalse(vm["claims"]["shared_texture_wired"])
 
 

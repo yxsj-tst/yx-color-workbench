@@ -14,9 +14,10 @@ from yx_cwb_s4.header import (
 from .protocol import ProtocolError, as_int, as_str, require
 
 SOURCE_LOCAL_DXGI = "local_dxgi"
+SOURCE_CROSSPROC = "crossproc"
 SOURCE_MOCK = "mock"
 SOURCE_OBS = "obs"
-ALLOWED_SOURCES = frozenset({SOURCE_LOCAL_DXGI, SOURCE_MOCK, SOURCE_OBS})
+ALLOWED_SOURCES = frozenset({SOURCE_LOCAL_DXGI, SOURCE_CROSSPROC, SOURCE_MOCK, SOURCE_OBS})
 
 
 @dataclass(frozen=True)
@@ -172,6 +173,7 @@ __all__ = [
     "TextureBinding",
     "ProtocolError",
     "SOURCE_LOCAL_DXGI",
+    "SOURCE_CROSSPROC",
     "SOURCE_MOCK",
     "SOURCE_OBS",
     "ALLOWED_SOURCES",

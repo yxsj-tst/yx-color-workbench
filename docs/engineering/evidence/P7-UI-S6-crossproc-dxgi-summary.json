@@ -1,0 +1,26 @@
+{
+  "schema": "yx-cwb.p7-ui-s6.crossproc.summary.v1",
+  "status": "pass",
+  "marker_ok": true,
+  "adapter": "NVIDIA GeForce RTX 5060 Ti",
+  "width": 64,
+  "height": 36,
+  "bytes": 9216,
+  "obs_producer": false,
+  "claim": "crossproc_dxgi_shared_handle",
+  "consumer_exit": 0,
+  "cwbp_decode_ok": true,
+  "cwbp_decode": {
+    "flags": 1,
+    "short_edge": 0,
+    "width": 64,
+    "height": 36,
+    "gpu_handle_key": 1308,
+    "sync_state": 258
+  },
+  "producer_sha256": "c90b8026e17542e7f569c3d6d775f0b8906bb8ab3ec9763526dbb28fba0b6de3",
+  "consumer_sha256": "7e4e99679df3ff6a616c45213057bfb948211b16efccf793f8eb9970d58a0f02",
+  "report_sha256": "9a4ca7a1ca312e79871468319bfde8f40b6f09f23135390b533fac41b6b100cb",
+  "raw_sha256": "566edf4d55d58db843f3386f52776bc6b88a8c08bdf003d43260af731446a653",
+  "work_dir": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\yx-s4p-crossproc-lbryg1tw"
+}
