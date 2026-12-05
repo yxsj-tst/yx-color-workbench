@@ -13,7 +13,7 @@ BT.2446-1 §5.2 明确了 Method B 的处理顺序、低段 1:1、约 55 cd/m² 
 - 输入：BT.2100 HLG，BT.2020/D65，normalized full-range floating signal。
 - HLG display EOTF：`Lw=291 cd/m²`、`β=0`、`γ=1.03`，按 [HLG 显示 EOTF 契约](06-hlg-ootf-and-method-b.md)执行。
 - 输出显示参考：BT.709/D65，BT.1886，`Lw=100 cd/m²`、`Lb=0 cd/m²`。
-- alpha 不属于本轮 profile RGB 数值链；通道级规则见并列合成 CPU 策略 `alpha-policy/v0.1`（`tools/alpha_policy.py`）；本轮 Method B verifier 仍只验证直通 RGB。
+- alpha 不属于本轮 profile RGB 数值链；通道级规则见并列合成 CPU 策略 `alpha-policy/v0.1`（`tools/alpha_policy.py`）；跨 stage reject/clip/preserve 登记见 `out-of-range/v0.1`（`tools/out_of_range.py`）；本轮 Method B verifier 仍只验证直通 RGB。
 - 非有限和负 HLG code 拒绝；`E'>1` 在 HLG 解码阶段保留，tone map 在目标峰值以上输出 100 cd/m² 并记录 highlight clipped。
 
 ## 亮度映射

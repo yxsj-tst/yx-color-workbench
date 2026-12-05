@@ -1,0 +1,307 @@
+{
+  "schema": "yx-color-workbench.out-of-range.v0.1",
+  "policy": "out-of-range/v0.1",
+  "status": "synthetic_cpu_out_of_range_registry_not_hardware_not_p2_gate",
+  "honesty": {
+    "p2_gate": false,
+    "isolation_pass": false,
+    "hardware_chain": false,
+    "invents_color_math": false,
+    "note": "Aggregates per-stage out-of-range policies already implemented in stage modules; probes call those APIs only."
+  },
+  "reference_loader": "tools/out_of_range.py",
+  "verifier": "tools/verify_out_of_range.py",
+  "tolerance_max_abs": 1e-12,
+  "stages": [
+    {
+      "stage_id": "range_expand",
+      "policy": "range-expand/v0.1",
+      "behaviors": [
+        "reject_negative",
+        "preserve_narrow_excursion_flags",
+        "preserve_superrange_linear"
+      ],
+      "probes": [
+        {
+          "id": "narrow_superwhite_preserved",
+          "probe_kind": "range_expand_v01",
+          "bit_depth": 8,
+          "range": "narrow",
+          "rgb_codes": [16, 235, 255],
+          "expect": {
+            "outcome": "success",
+            "normalized_rgb": [0.0, 1.0, 1.091324200913242],
+            "above_nominal_white": [false, false, true],
+            "below_nominal_black": [false, false, false],
+            "clipped_flag": false
+          }
+        },
+        {
+          "id": "invalid_code_reject",
+          "probe_kind": "range_expand_reject",
+          "bit_depth": 8,
+          "range": "full",
+          "rgb_codes": [256, 0, 0],
+          "expect": {
+            "outcome": "reject",
+            "error_code": "invalid_code_value"
+          }
+        }
+      ]
+    },
+    {
+      "stage_id": "bt709_oetf",
+      "policy": "bt709-oetf/v0.1",
+      "behaviors": [
+        "reject_negative",
+        "reject_non_finite",
+        "clip_gt1_flag",
+        "preserve_superrange_linear"
+      ],
+      "probes": [
+        {
+          "id": "encode_scene_gt1_clip",
+          "probe_kind": "bt709_encode_v01",
+          "scene_linear_rgb": [1.2, 0.18, 0.18],
+          "expect": {
+            "outcome": "success",
+            "clipped_flag": true,
+            "scene_linear_rgb_used": [1.0, 0.18, 0.18]
+          }
+        },
+        {
+          "id": "decode_signal_gt1_clip",
+          "probe_kind": "bt709_decode_v01",
+          "bt709_signal_rgb": [1.2, 0.4, 0.4],
+          "expect": {
+            "outcome": "success",
+            "clipped_flag": true,
+            "bt709_signal_rgb_used": [1.0, 0.4, 0.4]
+          }
+        },
+        {
+          "id": "decode_linear_not_post_clamped",
+          "probe_kind": "bt709_decode_linear_unclamped",
+          "bt709_signal_rgb": [1.0, 0.4, 0.4],
+          "expect": {
+            "outcome": "success",
+            "clipped_flag": false,
+            "scene_linear_min": 0.0
+          }
+        },
+        {
+          "id": "negative_reject",
+          "probe_kind": "bt709_reject",
+          "bt709_signal_rgb": [-0.01, 0.5, 0.5],
+          "expect": {
+            "outcome": "reject",
+            "error_code": "invalid_bt709_signal"
+          }
+        }
+      ]
+    },
+    {
+      "stage_id": "slog2_normalize",
+      "policy": "slog2-normalize/v0.1",
+      "behaviors": [
+        "reject_negative",
+        "reject_non_finite",
+        "clip_gt1_flag",
+        "preserve_superrange_linear"
+      ],
+      "probes": [
+        {
+          "id": "code_gt1_clip",
+          "probe_kind": "slog2_normalize_v01",
+          "slog2_rgb": [1.1, 0.5, 0.5],
+          "expect": {
+            "outcome": "success",
+            "clipped_flag": true,
+            "slog2_rgb_used": [1.0, 0.5, 0.5]
+          }
+        },
+        {
+          "id": "linear_superrange_preserved",
+          "probe_kind": "slog2_normalize_v01",
+          "slog2_rgb": [0.692917017795187, 0.692917017795187, 0.692917017795187],
+          "expect": {
+            "outcome": "success",
+            "clipped_flag": false,
+            "scene_linear_rgb": [2.0, 2.0, 2.0]
+          }
+        },
+        {
+          "id": "negative_reject",
+          "probe_kind": "slog2_reject",
+          "slog2_rgb": [-0.01, 0.5, 0.5],
+          "expect": {
+            "outcome": "reject",
+            "error_code": "invalid_slog2_signal"
+          }
+        }
+      ]
+    },
+    {
+      "stage_id": "slog3_normalize",
+      "policy": "slog3-normalize/v0.1",
+      "behaviors": [
+        "reject_negative",
+        "reject_non_finite",
+        "clip_gt1_flag",
+        "preserve_superrange_linear"
+      ],
+      "probes": [
+        {
+          "id": "code_gt1_clip",
+          "probe_kind": "slog3_normalize_v01",
+          "slog3_rgb": [1.05, 0.4, 0.4],
+          "expect": {
+            "outcome": "success",
+            "clipped_flag": true,
+            "slog3_rgb_used": [1.0, 0.4, 0.4]
+          }
+        },
+        {
+          "id": "linear_superrange_preserved",
+          "probe_kind": "slog3_normalize_v01",
+          "slog3_rgb": [0.6724259065164154, 0.6724259065164154, 0.6724259065164154],
+          "expect": {
+            "outcome": "success",
+            "clipped_flag": false,
+            "scene_linear_rgb": [2.0, 2.0, 2.0]
+          }
+        },
+        {
+          "id": "negative_reject",
+          "probe_kind": "slog3_reject",
+          "slog3_rgb": [-0.001, 0.2, 0.2],
+          "expect": {
+            "outcome": "reject",
+            "error_code": "invalid_slog3_signal"
+          }
+        }
+      ]
+    },
+    {
+      "stage_id": "alpha_policy",
+      "policy": "alpha-policy/v0.1",
+      "behaviors": [
+        "reject_negative",
+        "reject_non_finite",
+        "clip_gt1_flag",
+        "passthrough_alpha"
+      ],
+      "probes": [
+        {
+          "id": "alpha_gt1_clip",
+          "probe_kind": "alpha_validate",
+          "alpha_in": 1.25,
+          "expect": {
+            "outcome": "success",
+            "alpha_out": 1.0,
+            "clipped_flag": true
+          }
+        },
+        {
+          "id": "passthrough_rgb_stage",
+          "probe_kind": "alpha_passthrough",
+          "rgb_out": [0.2, 0.4, 0.6],
+          "alpha_in": 0.35,
+          "expect": {
+            "outcome": "success",
+            "alpha_out": 0.35,
+            "alpha_clipped_flag": false
+          }
+        },
+        {
+          "id": "negative_reject",
+          "probe_kind": "alpha_reject",
+          "alpha_in": -0.1,
+          "expect": {
+            "outcome": "reject",
+            "error_code": "invalid_alpha"
+          }
+        }
+      ]
+    },
+    {
+      "stage_id": "sdr_quant_limited",
+      "policy": "sdr-output-quant-limited/v0.1",
+      "behaviors": [
+        "clip_gt1_flag",
+        "reject_non_finite"
+      ],
+      "probes": [
+        {
+          "id": "signal_gt1_clip",
+          "probe_kind": "sdr_pack_limited",
+          "sdr_signal": [1.2, 0.5, -0.1],
+          "expect": {
+            "outcome": "success",
+            "clipped_flag": true,
+            "limited_rgb_codes": [235, 126, 16]
+          }
+        },
+        {
+          "id": "nan_clip",
+          "probe_kind": "sdr_pack_limited",
+          "sdr_signal": [0.5, "nan", 0.5],
+          "expect": {
+            "outcome": "success",
+            "clipped_flag": true,
+            "limited_rgb_codes": [126, 16, 126]
+          }
+        }
+      ]
+    },
+    {
+      "stage_id": "color_superwhite",
+      "policy": "color-superwhite/v0",
+      "behaviors": [
+        "reject_negative",
+        "reject_non_finite"
+      ],
+      "probes": [
+        {
+          "id": "invalid_hlg_reject",
+          "probe_kind": "color_superwhite_reject",
+          "hlg_rgb": [-0.01, 0.5, 0.5],
+          "expect": {
+            "outcome": "reject",
+            "error_code": "invalid_hlg_signal"
+          }
+        }
+      ]
+    },
+    {
+      "stage_id": "scinetone_look",
+      "policy": "scinetone-look/v0.1",
+      "behaviors": [
+        "reject_negative",
+        "reject_non_finite",
+        "clip_gt1_flag"
+      ],
+      "probes": [
+        {
+          "id": "look_gt1_clip",
+          "probe_kind": "scinetone_v01",
+          "look_rgb": [1.1, 0.6, 0.4],
+          "expect": {
+            "outcome": "success",
+            "clipped_flag": true,
+            "look_rgb": [1.0, 0.6, 0.4]
+          }
+        },
+        {
+          "id": "negative_reject",
+          "probe_kind": "scinetone_reject",
+          "look_rgb": [-0.01, 0.5, 0.5],
+          "expect": {
+            "outcome": "reject",
+            "error_code": "invalid_scinetone_signal"
+          }
+        }
+      ]
+    }
+  ]
+}
