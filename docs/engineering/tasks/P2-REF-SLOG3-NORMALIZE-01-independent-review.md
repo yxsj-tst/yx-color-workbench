@@ -1,0 +1,16 @@
+# P2-REF-SLOG3-NORMALIZE-01 review
+
+- 对象commit或patch摘要/原始任务与设计：PR #52（https://github.com/yxsj-tst/yx-color-workbench/pull/52），分支 `codex/p2-ref-slog3-normalize-01`。审查 tip `bcf191df22b5a55d8a8da8a54c66dff597860ce9`（短号 `bcf191d`）。提交历史：`31bece5`（`slog3_normalize.py` / `verify_slog3_normalize.py` / 向量 JSON / `product/tests` / portable CI / 诚实文档与审查包）、`a181a62`（任务卡 PR 链接）、`bcf191d`（任务卡 tip）。`origin/main` = `dfd68b6485cf9214c0b34a8fd9a6020b3f63b4f7`。`git diff origin/main...bcf191d`：13 路径（README、`docs/04-evidence-and-open-questions.md`、`docs/05-working-domain-and-primary-conversion.md`、`product/tests/test_slog3_normalize.py`、`tests/reference/slog3-normalize-v0.1.json`、`tools/ci/checks.json`、`tools/slog3_normalize.py`、`tools/verify_slog3_normalize.py`、作者证据三份、任务卡与审查包）。**无 `contracts/`。** `tests/reference/working-domain-vectors.json` 与 `tools/verify_working_domain.py`**未**在本分支 diff 中改动；verifier 仅只读加载 `spaces[..].to_working_matrix` 做串联。
+- 执行者/上下文/独立性：**independent** · reviewer（非作者、非 QA）。
+  - `implementation_context` = `cursor-author.p2-ref-slog3-normalize-01`（与 `P2-REF-SLOG3-NORMALIZE-01-review-package.md` 一致）
+  - 本审查 `context` = `cursor-review.p2-ref-slog3-normalize-01.r52`
+  - 证据：`docs/engineering/evidence/P2-REF-SLOG3-NORMALIZE-01-review.json`
+- 检查范围（AC符合性/实现正确性）：
+  - **AC-01**：`tools/slog3_normalize.py` L10-19 Sony 附录 published 常数（`CUT_LINEAR_REFLECTION=0.01125`、`LOG_SLOPE=261.5`、`LOG_CODE_OFFSET=420`、`LINEAR_CODE_OFFSET=95` 等）；`slog3_to_scene_linear` L43-48 分段 decode 与附录一致。`normalize_slog3_v01`：`validate_slog3_rgb` 拒绝负与非有限；`clip_slog3_rgb` 对 `>1` code clip+`clipped_flag`（L31-40，项目 INFERENCE）；`decode_slog3_rgb` 不对线性反射 clamp。向量 `superrange_reflection_200pct` 期望 scene-linear `2.0`；`clip_superwhite_code` 记录 `slog3_rgb_used` 与 `clipped_flag=true`。
+  - **AC-02**：`tests/reference/slog3-normalize-v0.1.json` 含公开锚点 CV 95/420（`published_black_cv95`、`published_grey18_cv420` 与 `published_anchor_checks`）、`knee_log_segment`（0.01125）、3 条 `working_chain`（S-Gamut3-D65 / S-Gamut3.Cine-D65）。审查者 `python -B tools/verify_slog3_normalize.py` → 11/11 vectors、`working_domain_chained=3`、`published_anchor_checks=2`、`encode_round_trip_vectors=7`、`max_abs_error=7.374309496377407e-15`。
+  - **AC-03**：`tools/ci/checks.json` portable 列表含 `verify_slog3_normalize.py`。审查者 `python -B tools/ci/run_checks.py --suite portable` → pass（`OBS_runtime_device_delivery=not_run`）。`python -m unittest discover -s product/tests -p test_*.py` → **200** OK。README L5/L20（P2 Gate 未关、合成向量≠真链）、`docs/04` L26、`docs/05` L43（S-Log2 仍开放）、verifier 末行 `stage_status=synthetic_cpu_reference_sony_published_curve_not_camera_hdmi_not_p2_gate`：**不**声称 P2 Gate 关闭、`isolation_pass`、相机/HDMI/OBS 硬件或 F05。JSON `status=synthetic_cpu_reference_not_camera_hdmi_obs`、`transfer.slog2=not_in_scope_v0.1`。
+  - **AC-04**：JSON `transfer.source` 标 Sony published；`out_of_range_code` 与 `clip_each_channel_to_1.0_before_decode_with_clipped_flag (project policy)` 区分 INFERENCE；模块头注释与 `docs/04` 同步。S-Log2 在 JSON、docs/05、任务非目标中明示仍 open。
+- 发现：无。open findings = 0。
+- 修复复核与版本：无待修复阻塞项。结论针对 tip `bcf191d`。
+- 未检查/未测及原因：未跑 `windows` / native CI suite。未 OBS/相机/HDMI legal-range 实测；未 S-Log2。未执行 QA、未发 GitHub PR 评论、未授权合并/发布。
+- 结论：**reviewed**（assessment `decision=pass`）。不代替 QA，也不构成 P2 Gate 关闭、Sony→Magewell→OBS 链路签收、`isolation_pass`、F05 或合并授权。
