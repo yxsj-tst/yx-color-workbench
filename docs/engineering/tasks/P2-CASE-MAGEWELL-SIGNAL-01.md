@@ -13,7 +13,7 @@
 - AC-03：读取两帧但不落盘；记录帧数、单帧字节数与 `YDIF/UDIF/VDIF`，至少一个差值大于零；不在 Git 记录帧哈希或像素内容。
 - AC-04：摘要固定 `obs_started=false`、`camera_model_confirmed=false`、`picture_profile_confirmed=false`、`hdmi_infoframe_confirmed=false`、`p2_gate=false`、`isolation_pass=false`；离线 verifier 与单测通过。
 - 依赖与待拍板项：Sony 型号、固件、Picture Profile、HDMI 输出菜单需负责人/现场显式记录；OBS 路径另开任务并需单独运行授权。
-- 分支/Issue/PR：`codex/p2-case-magewell-signal-01`；Issue/PR pending。
+- 分支/Issue/PR：`codex/p2-case-magewell-signal-01`；PR [#73](https://github.com/yxsj-tst/yx-color-workbench/pull/73)；实施 tip `63e4182`。
 - 作者测试与原始输出：`python -B tools/run_p2_case_magewell_signal_probe.py --run author` → `3840x2160@59.94 nv12 8-bit tv_limited`，`changing_frames=true`，`YDIF=3.53972`；`python -B tools/verify_p2_case_magewell_signal_evidence.py` → pass，摘要 SHA-256 `7629aff0f56fbc9b6567b85fecc338728a05b4f188a0fc5afa6139ce9bbc18f1`；`python -B -m unittest discover -s product/tests -p test_*.py` → 321 OK；`python -B tools/ci/run_checks.py --suite portable` → pass；OBS 未启动。
 - 独立review记录/版本/结论：pending。
 - QA记录/版本/结论：pending。
