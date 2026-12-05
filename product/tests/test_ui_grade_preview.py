@@ -210,6 +210,17 @@ class GradePreviewWindowTests(unittest.TestCase):
             places=3,
         )
 
+    def test_input_profile_combo_updates_bridge(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        combo = window.grade_panel.input_profile
+        combo.setCurrentIndex(combo.findData("slog3_sgamut3_cine"))
+        self.assertEqual(
+            window.bridge.grade_snapshot()["state"]["input"]["profile"],
+            "slog3_sgamut3_cine",
+        )
+
     def test_color_wheel_edits_cdl(self):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)

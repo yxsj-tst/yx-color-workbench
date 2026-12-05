@@ -11,6 +11,7 @@ import math
 from typing import Sequence
 
 from .grade_state import SCHEMA_V1, validate_grade_state
+from .input_transforms import neutralize_signal, slog3_to_rec709_display
 from .protocol import ProtocolError, require
 
 # Rec.709 luma coefficients (scene-referred linear approximation for sat pivots).
@@ -78,7 +79,15 @@ def _soft_toward_lo(x: float, lo: float, soft: float) -> float:
 
 
 def _apply_input(pixels: list[list[float]], inp: dict) -> None:
-    if inp["profile"] != "rec709_sdr":
+    profile = inp["profile"]
+    if profile == "slog3_sgamut3_cine":
+        for pixel in pixels:
+            pixel[:] = slog3_to_rec709_display(pixel)
+    elif profile == "s_cinetone_look":
+        for pixel in pixels:
+            pixel[:] = neutralize_signal(pixel)
+        return
+    elif profile != "rec709_sdr":
         return
     black = inp["black"]
     white = inp["white"]

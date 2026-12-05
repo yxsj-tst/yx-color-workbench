@@ -15,6 +15,10 @@ from PySide6.QtGui import QImage
 
 from yx_cwb_s2.apply import apply_grade_state
 from yx_cwb_s2.grade_state import SCHEMA_V1, validate_grade_state
+from yx_cwb_s2.input_transforms import S_GAMUT3_CINE_TO_BT709
+
+_SLOG3_CUT_CODE = 171.2102946929 / 1023.0
+_MATRIX_CINE_TO_709 = np.array(S_GAMUT3_CINE_TO_BT709, dtype=np.float64)
 
 _LUMA = np.array([0.2126, 0.7152, 0.0722], dtype=np.float64)
 _WORK_LIMIT = 1_000_000.0
@@ -89,6 +93,21 @@ def _sample_lut_array(lut, size: int, rgb: np.ndarray) -> np.ndarray:
     return c0 * (1.0 - fb) + c1 * fb
 
 
+def _slog3_to_rec709_array(values: np.ndarray) -> np.ndarray:
+    code = np.clip(values, 0.0, 1.0)
+    exponent = (code * 1023.0 - 420.0) / 261.5
+    log_scene = np.power(10.0, exponent) * 0.19 - 0.01
+    linear_scene = (code * 1023.0 - 95.0) * 0.01125 / (171.2102946929 - 95.0)
+    scene = np.where(code >= _SLOG3_CUT_CODE, log_scene, linear_scene)
+    linear709 = scene @ _MATRIX_CINE_TO_709.T
+    encoded = np.where(
+        linear709 < 0.018,
+        4.5 * linear709,
+        1.099 * np.power(np.maximum(linear709, 0.0), 0.45) - 0.099,
+    )
+    return np.clip(encoded, 0.0, 1.0)
+
+
 def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     """Apply a validated grade_state to an (h, w, 3) float array; returns a new array."""
     pixels = np.asarray(rgb, dtype=np.float64)
@@ -99,7 +118,12 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     grade = validate_grade_state(state)
     out = pixels.copy()
 
-    if grade["input"]["profile"] == "rec709_sdr":
+    profile = grade["input"]["profile"]
+    if profile == "slog3_sgamut3_cine":
+        out = _slog3_to_rec709_array(out)
+    elif profile == "s_cinetone_look":
+        out = np.clip(out, 0.0, 1.0)
+    if profile in ("rec709_sdr", "slog3_sgamut3_cine"):
         black = grade["input"]["black"]
         white = grade["input"]["white"]
         gamma = grade["input"]["gamma"]

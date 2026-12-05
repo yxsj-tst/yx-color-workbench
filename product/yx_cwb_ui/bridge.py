@@ -367,6 +367,13 @@ class WorkbenchUiBridge:
         draft = copy.deepcopy(self._grade)
         draft["cdl"][key][channel] = float(value)
         return self._commit(draft)
+    def update_input_profile(self, profile: str) -> dict:
+        self._require_grade_editable()
+        require(type(profile) is str, "profile must be a string")
+        draft = copy.deepcopy(self._grade)
+        draft["input"]["profile"] = profile
+        return self._commit(draft)
+
     def update_curve(self, channel: str, points) -> dict:
         self._require_grade_editable()
         require(channel in ("master", "r", "g", "b"), "unknown curve channel")

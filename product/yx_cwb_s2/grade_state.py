@@ -17,7 +17,9 @@ from .protocol import ProtocolError, as_bool, as_number, exact_fields, require, 
 
 SCHEMA = "yx-color-workbench.grade-state.v0"
 SCHEMA_V1 = "yx-color-workbench.grade-state.v1"
-INPUT_PROFILES = frozenset({"unconfirmed", "rec709_sdr"})
+INPUT_PROFILES = frozenset(
+    {"unconfirmed", "rec709_sdr", "slog3_sgamut3_cine", "s_cinetone_look"}
+)
 LUT_SIZES = frozenset({17, 33, 65})  # bake targets
 LUT_SIZE_MIN = 2
 LUT_SIZE_MAX = 129

@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDoubleSpinBox,
     QFormLayout,
     QHBoxLayout,
@@ -53,6 +54,7 @@ class GradeControlsPanel(QWidget):
     cdl_vector_changed = Signal(str, int, float)
     lut_changed = Signal(bool, float)
     input_changed = Signal(str, float)
+    input_profile_changed = Signal(str)
     output_changed = Signal(str, float)
     wheel_changed = Signal(str, object)
     curve_changed = Signal(str, object)
@@ -129,6 +131,15 @@ class GradeControlsPanel(QWidget):
 
         # 输入解释
         input_form = QFormLayout()
+        self.input_profile = QComboBox()
+        self.input_profile.setObjectName("cmbInputProfile")
+        self.input_profile.addItem("未确认（旁路）", "unconfirmed")
+        self.input_profile.addItem("Rec.709 SDR", "rec709_sdr")
+        self.input_profile.addItem("S-Log3 / S-Gamut3.Cine", "slog3_sgamut3_cine")
+        self.input_profile.addItem("S-Cinetone（相机 look）", "s_cinetone_look")
+        self.input_profile.setToolTip("输入解释；HLG 等参考条件固定后再加入")
+        self.input_profile.currentIndexChanged.connect(self._emit_input_profile)
+        input_form.addRow("输入 profile", self.input_profile)
         self.in_black = _spin(0.0, 1.0, 0.01)
         self.in_black.setToolTip("input.black；0 为中性")
         self.in_white = _spin(0.0, 1.0, 0.01)
@@ -237,6 +248,13 @@ class GradeControlsPanel(QWidget):
             return
         self.curve_changed.emit(str(channel), [list(point) for point in points])
 
+    def _emit_input_profile(self, _index: int) -> None:
+        if self._syncing:
+            return
+        profile = self.input_profile.currentData()
+        if profile:
+            self.input_profile_changed.emit(str(profile))
+
     def _emit_input(self, key: str, value: float) -> None:
         if self._syncing:
             return
@@ -274,6 +292,9 @@ class GradeControlsPanel(QWidget):
                 self.cdl_offset[channel].setValue(float(state["cdl"]["offset"][channel]))
                 self.cdl_power[channel].setValue(float(state["cdl"]["power"][channel]))
             self.cdl_sat.setValue(float(state["cdl"]["saturation"]))
+            index = self.input_profile.findData(state["input"]["profile"])
+            if index >= 0:
+                self.input_profile.setCurrentIndex(index)
             self.in_black.setValue(float(state["input"]["black"]))
             self.in_white.setValue(float(state["input"]["white"]))
             self.in_gamma.setValue(float(state["input"]["gamma"]))
@@ -294,6 +315,7 @@ class GradeControlsPanel(QWidget):
                 *self.cdl_offset,
                 *self.cdl_power,
                 self.cdl_sat,
+                self.input_profile,
                 self.in_black,
                 self.in_white,
                 self.in_gamma,
