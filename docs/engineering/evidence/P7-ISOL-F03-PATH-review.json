@@ -1,0 +1,47 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-ISOL-F03-PATH",
+  "role": "review",
+  "implementation_context": "cursor-author.p7-isol-f03-path",
+  "context": "cursor-review.p7-isol-f03-path.r45",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P7-ISOL-F03-PATH-independent-review.md; tools/run_p7_isol_f03_preview_lifecycle.py L34-48 L231-232 portable obs64 gate; summary.json obs_version 30.0.0 obs_exit_code 0"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P7-ISOL-F03-PATH-independent-review.md; run script L157-163; summary.json observe_no_frame_reason unavailable no_frame preview_mode graded capture_id_or_reason no_frame; test_ui_preview.py test_open_without_frame_is_unavailable_no_frame"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P7-ISOL-F03-PATH-independent-review.md; run script L166-174; summary.json observe_stale_frame_not_live unavailable heartbeat_timeout; test_ui_preview.py test_heartbeat_timeout_marks_unavailable"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P7-ISOL-F03-PATH-independent-review.md; summary.json reconnect_without_resetting_obs token_changed true grade_hash_unchanged true obs_grade_hash_unchanged true; bridge.py reconnect_preview_session L159-172"
+    },
+    {
+      "id": "AC-05",
+      "result": "pass",
+      "evidence": "P7-ISOL-F03-PATH-independent-review.md; summary.json close_preview_without_filter_reset unbound obs_updates_delta 0; bridge.py close_preview_session L196-200"
+    },
+    {
+      "id": "AC-06",
+      "result": "pass",
+      "evidence": "P7-ISOL-F03-PATH-independent-review.md; summary.json f03_result pass isolation_pass false f04_f05 not_run; P7-ISOL-F03-authorized-probe.json F01 pass F02 pass F03 pass F04 F05 not_run event_log_ref events.json"
+    },
+    {
+      "id": "AC-07",
+      "result": "pass",
+      "evidence": "P7-ISOL-F03-PATH-independent-review.md; no contracts in origin/main..d66b3e4 diff; reviewer unittest 180 OK; portable CI suite pass"
+    }
+  ]
+}
