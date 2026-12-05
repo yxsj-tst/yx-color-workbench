@@ -13,7 +13,7 @@
   - AC-02：固定 JSON 含 full 8-bit 黑/白/18% 灰、narrow 8-bit 16/235、非法码拒绝；中间量与 `working_rgb` 双精度录入；传播 range 与 `clipped_flag`。
   - AC-03：`checks.json` portable validator；`product/tests` 绿；`docs/04`/`docs/05`/README 诚实；stage-trace 登记 `rec709_input_chain` 与 executable path；无 `contracts/`。
   - AC-04：verifier 末行 `stage_status=synthetic_cpu_rec709_input_chain_not_camera_hdmi_not_p2_gate`；JSON `status` 同语义。
-- 分支/Issue/PR：`codex/p2-ref-rec709-input-chain-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/62 · tip `9df02b2`
+- 分支/Issue/PR：`codex/p2-ref-rec709-input-chain-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/62 · tip `6d2af06`
 - 实施上下文：`cursor-author.p2-ref-rec709-input-chain-01`
 - 作者测试：
   - `python -B tools/verify_rec709_input_chain.py` → 5/5 vectors，`invalid_chain_input_rejections=1`，`max_abs_error=0`
@@ -22,6 +22,6 @@
   - `python -B tools/verify_stage_trace.py` → 17 stages，17 edges，11 paths
   - 证据：`docs/engineering/evidence/P2-REF-REC709-INPUT-CHAIN-01-author-*-run.txt`（UTF-8）
   - 限制：合成 CPU 单条 Rec.709 输入链；无硬件；P2 Gate / isolation / F05 未动
-- 独立review：`cursor-review.p2-ref-rec709-input-chain-01.r62`；reviewed tip `8c2d34c`；`P2-REF-REC709-INPUT-CHAIN-01-independent-review.md`；evidence `P2-REF-REC709-INPUT-CHAIN-01-review.json`；decision=changes_requested，open_findings=1（作者三份 `author-*-run.txt` UTF-16 LE 阻塞 portable CI 卫生扫描与 AC-03 UTF-8 要求；审查者 verifier/unittest/stage-trace 绿；AC-01/02/04 pass）。
+- 独立review：`cursor-review.p2-ref-rec709-input-chain-01.r62b`（re-review）；tip `6d2af06`；`P2-REF-REC709-INPUT-CHAIN-01-independent-review.md`；evidence `P2-REF-REC709-INPUT-CHAIN-01-review.json`；decision=pass，open_findings=0（作者四份 `author-*-run.txt` UTF-8；审查者 portable CI / unittest / verifier / stage-trace 绿；AC-01–04 pass）。前序 `r62` @ `8c2d34c`：changes_requested（UTF-16 证据阻塞 AC-03）。
 - QA记录/版本/结论：pending
 - 合并/发布授权：pending

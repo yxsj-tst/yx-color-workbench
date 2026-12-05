@@ -3,10 +3,10 @@
   "task_id": "P2-REF-REC709-INPUT-CHAIN-01",
   "role": "review",
   "implementation_context": "cursor-author.p2-ref-rec709-input-chain-01",
-  "context": "cursor-review.p2-ref-rec709-input-chain-01.r62",
+  "context": "cursor-review.p2-ref-rec709-input-chain-01.r62b",
   "independence": "independent",
-  "decision": "changes_requested",
-  "open_findings": 1,
+  "decision": "pass",
+  "open_findings": 0,
   "acceptance": [
     {
       "id": "AC-01",
@@ -20,8 +20,8 @@
     },
     {
       "id": "AC-03",
-      "result": "fail",
-      "evidence": "P2-REF-REC709-INPUT-CHAIN-01-independent-review.md; checks.json verify_rec709_input_chain.py portable; author three author-*-run.txt UTF-16 LE FF FE not UTF-8; reviewer portable CI UnicodeDecodeError repository_hygiene P2-REF-REC709-INPUT-CHAIN-01-independent-review-portable-ci-run.txt; reviewer unittest 276 OK; README docs/04 docs/05 honest not P2 gate not isolation_pass not hardware not F05; no contracts diff origin/main..8c2d34c; stage-trace 17 stages 17 edges 11 paths P2-REF-REC709-INPUT-CHAIN-01-independent-review-stage-trace-verify-run.txt"
+      "result": "pass",
+      "evidence": "P2-REF-REC709-INPUT-CHAIN-01-independent-review.md; checks.json verify_rec709_input_chain.py portable; author four author-*-run.txt UTF-8 no FF FE; reviewer unittest 276 OK P2-REF-REC709-INPUT-CHAIN-01-independent-review-unittest-run.txt; reviewer portable CI pass ci_suite=portable passed P2-REF-REC709-INPUT-CHAIN-01-independent-review-portable-ci-run.txt; README docs/04 docs/05 honest not P2 gate not isolation_pass not hardware not F05; no contracts diff origin/main..6d2af06; stage-trace 17 stages 17 edges 11 paths P2-REF-REC709-INPUT-CHAIN-01-independent-review-stage-trace-verify-run.txt"
     },
     {
       "id": "AC-04",
