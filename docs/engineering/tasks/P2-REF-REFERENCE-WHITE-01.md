@@ -13,7 +13,7 @@
   - AC-02：固定向量 JSON + verifier；HLG 三元组、0.18 相对 1.0 缩放、Method B HLG `0.75`→`sdr_signal` 精确重算、SDR 漫射白 `1.0`、显示亮度锚；非法 reference 由 verifier + 单元测试（非有限另测）覆盖。
   - AC-03：`checks.json` portable validator；`product/tests` 绿；`docs/04`/`docs/05`/`docs/08`/README 诚实；无 `contracts/`；README **不**标 P2 Gate 通过。
   - AC-04：JSON `synthetic_cpu_reference_not_itu_normative_not_hardware`；verifier 末行 `stage_status=synthetic_cpu_reference_white_anchors_not_itu_unique_not_hardware_not_p2_gate`；stage-trace 登记 `reference_white` 与 Method B path 边。
-- 分支/Issue/PR：`codex/p2-ref-reference-white-01` · （PR 待开）· tip （见提交）
+- 分支/Issue/PR：`codex/p2-ref-reference-white-01` · https://github.com/yxsj-tst/yx-color-workbench/pull/59 · tip `b4d58ac`
 - 实施上下文：`cursor-author.p2-ref-reference-white-01`
 - 作者测试：
   - `python -B tools/verify_reference_white.py` → 5/5 vectors，`invalid_reference_white_rejections=1`，`max_abs_error=0`，`hlg_reference_white_display_luma_cd_m2=74.092293121243131`（`γ=1.03`）
