@@ -289,6 +289,25 @@ class GradePreviewWindowTests(unittest.TestCase):
         self.assertEqual(calls["password"], "pw")
         self.assertEqual(calls["port"], 4455)
 
+    def test_secondary_rename_and_reorder(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        panel = window.grade_panel.secondaries
+        panel.add_btn.click()
+        panel.layer_combo.setCurrentIndex(1)
+        panel.name_edit.setText("肤色")
+        panel.name_edit.editingFinished.emit()
+        layers = window.bridge.grade_snapshot()["state"]["secondaries"]
+        self.assertEqual(layers[1]["name"], "肤色")
+        panel.move_up_btn.click()
+        layers = window.bridge.grade_snapshot()["state"]["secondaries"]
+        self.assertEqual(layers[0]["name"], "肤色")
+        self.assertEqual(panel.layer_combo.currentIndex(), 0)
+        panel.enabled.setChecked(False)
+        self.assertFalse(window.bridge.grade_snapshot()["state"]["secondaries"][0]["enabled"])
+        self.assertTrue(panel.layer_combo.itemText(0).startswith("✗"))
+
     def test_export_comparison_side_by_side(self):
         from PySide6.QtGui import QImage
         from yx_cwb_ui.grade_render import render_qimage

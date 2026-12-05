@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QCheckBox,
+    QLineEdit,
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
@@ -80,6 +81,23 @@ class SecondaryPanel(QWidget):
         layer_row.addWidget(self.add_btn)
         layer_row.addWidget(self.remove_btn)
         layout.addLayout(layer_row)
+
+        name_row = QHBoxLayout()
+        name_row.addWidget(QLabel("名称"))
+        self.name_edit = QLineEdit()
+        self.name_edit.setObjectName("txtSecondaryName")
+        self.name_edit.setPlaceholderText("层名称")
+        self.name_edit.editingFinished.connect(self._on_name_edited)
+        self.move_up_btn = QPushButton("上移")
+        self.move_up_btn.setObjectName("btnSecondaryUp")
+        self.move_up_btn.clicked.connect(self._on_move_up)
+        self.move_down_btn = QPushButton("下移")
+        self.move_down_btn.setObjectName("btnSecondaryDown")
+        self.move_down_btn.clicked.connect(self._on_move_down)
+        name_row.addWidget(self.name_edit, 1)
+        name_row.addWidget(self.move_up_btn)
+        name_row.addWidget(self.move_down_btn)
+        layout.addLayout(name_row)
 
         top = QHBoxLayout()
         self.enabled = QCheckBox("启用本层")
@@ -280,6 +298,9 @@ class SecondaryPanel(QWidget):
             self.layer_combo,
             self.add_btn,
             self.remove_btn,
+            self.name_edit,
+            self.move_up_btn,
+            self.move_down_btn,
             self.enabled,
             self.hue_center,
             self.hue_width,
@@ -307,8 +328,9 @@ class SecondaryPanel(QWidget):
         self.layer_combo.blockSignals(True)
         self.layer_combo.clear()
         if self._layers:
-            for index in range(len(self._layers)):
-                self.layer_combo.addItem(f"层 {index + 1}")
+            for index, layer in enumerate(self._layers):
+                marker = "✓" if layer.get("enabled", True) else "✗"
+                self.layer_combo.addItem(f"{marker} {index + 1} · {layer.get('name', '')}")
             self.layer_combo.setCurrentIndex(min(self._selected, len(self._layers) - 1))
         else:
             self.layer_combo.addItem("（无二级层）")
@@ -321,6 +343,7 @@ class SecondaryPanel(QWidget):
             window = layer["window"]
             adjust = layer["adjust"]
             self.enabled.setChecked(bool(layer["enabled"]))
+            self.name_edit.setText(str(layer.get("name", "")))
             self.hue_center.setValue(float(qualifier["hue_center"]))
             self.hue_width.setValue(float(qualifier["hue_width"]))
             self.sat_min.setValue(float(qualifier["sat_range"][0]))
@@ -347,6 +370,41 @@ class SecondaryPanel(QWidget):
             self._layers[self._selected] = self.layer()
         self._selected = int(index)
         self._load_layer(self._layers[self._selected])
+
+    def _on_name_edited(self) -> None:
+        if self._syncing or not self._layers:
+            return
+        name = self.name_edit.text().strip()[:32]
+        if not name:
+            self.name_edit.setText(str(self._layers[self._selected].get("name", "")))
+            return
+        layer = self.layer()
+        layer["name"] = name
+        self._layers[self._selected] = layer
+        self._refresh_combo()
+        self._emit_layers()
+
+    def _on_move_up(self) -> None:
+        if self._syncing or self._selected <= 0 or not self._layers:
+            return
+        self._layers[self._selected] = self.layer()
+        index = self._selected
+        self._layers[index - 1], self._layers[index] = self._layers[index], self._layers[index - 1]
+        self._selected = index - 1
+        self._refresh_combo()
+        self._load_layer(self._layers[self._selected])
+        self._emit_layers()
+
+    def _on_move_down(self) -> None:
+        if self._syncing or not self._layers or self._selected >= len(self._layers) - 1:
+            return
+        self._layers[self._selected] = self.layer()
+        index = self._selected
+        self._layers[index + 1], self._layers[index] = self._layers[index], self._layers[index + 1]
+        self._selected = index + 1
+        self._refresh_combo()
+        self._load_layer(self._layers[self._selected])
+        self._emit_layers()
 
     def _on_add_layer(self) -> None:
         if self._syncing or len(self._layers) >= MAX_LAYERS:
