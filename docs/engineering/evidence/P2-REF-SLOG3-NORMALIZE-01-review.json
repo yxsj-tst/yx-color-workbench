@@ -1,0 +1,32 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P2-REF-SLOG3-NORMALIZE-01",
+  "role": "review",
+  "implementation_context": "cursor-author.p2-ref-slog3-normalize-01",
+  "context": "cursor-review.p2-ref-slog3-normalize-01.r52",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG3-NORMALIZE-01-independent-review.md; slog3_normalize.py L10-75 Sony published constants and decode; clip_slog3_rgb INFERENCE clip+clipped_flag; validate rejects negative/non-finite; superrange_reflection_200pct linear not clamped"
+    },
+    {
+      "id": "AC-02",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG3-NORMALIZE-01-independent-review.md; slog3-normalize-v0.1.json anchors CV95/420 knee and 3 working_chain; reviewer verify_slog3_normalize.py 11/11 working_domain_chained=3 published_anchor_checks=2 max_abs_error~7.37e-15"
+    },
+    {
+      "id": "AC-03",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG3-NORMALIZE-01-independent-review.md; checks.json verify_slog3_normalize.py portable; reviewer unittest 200 OK portable CI pass; README docs/04 docs/05 honest boundaries; no contracts in origin/main..bcf191d diff"
+    },
+    {
+      "id": "AC-04",
+      "result": "pass",
+      "evidence": "P2-REF-SLOG3-NORMALIZE-01-independent-review.md; JSON transfer.source published vs out_of_range_code project policy; transfer.slog2 not_in_scope_v0.1; docs/05 and verifier stage_status explicit S-Log2 open not p2 gate not camera hdmi"
+    }
+  ]
+}
