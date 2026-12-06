@@ -32,7 +32,16 @@ def waveform_rgb(rgb: np.ndarray, width: int = 256, height: int = 128) -> np.nda
     return grid
 
 
-def _paint_waveform_grid(image, *, labels: bool) -> None:
+def waveform_ire_range(rgb: np.ndarray) -> dict:
+    """8-bit limited-range IRE for the darkest/brightest luma in the frame."""
+    values = np.asarray(rgb, dtype=np.float64)
+    luma = np.clip(values @ _LUMA, 0.0, 1.0)
+    codes = np.clip(luma * 255.0, 0.0, 255.0)
+    ire = (codes - 16.0) / 219.0 * 100.0
+    return {"white_ire": float(ire.max()), "black_ire": float(ire.min())}
+
+
+def _paint_waveform_grid(image, *, labels: bool, stats: dict | None = None) -> None:
     painter = QPainter(image)
     height = image.height()
     width = image.width()
@@ -43,12 +52,23 @@ def _paint_waveform_grid(image, *, labels: bool) -> None:
     if labels:
         painter.setFont(QFont("Microsoft YaHei", 9))
         painter.setPen(QColor(220, 225, 230, 200))
-        for fraction, label in ((0.0, "100"), (0.25, "75"), (0.5, "50"), (0.75, "25"), (1.0, "0")):
+        ticks = ((0.0, "100", "235"), (0.25, "75", "180"), (0.5, "50", "126"), (0.75, "25", "71"), (1.0, "0", "16"))
+        for fraction, ire_label, code_label in ticks:
             y = int(round(fraction * (height - 1)))
-            painter.drawText(4, min(height - 2, y + 10), label)
+            painter.drawText(4, min(height - 2, y + 10), ire_label)
+            painter.setPen(QColor(160, 168, 178, 170))
+            painter.drawText(width - 30, min(height - 2, y + 10), code_label)
+            painter.setPen(QColor(220, 225, 230, 200))
         painter.setFont(QFont("Microsoft YaHei", 7))
-        painter.setPen(QColor(180, 186, 194, 120))
-        painter.drawText(width - 24, height - 4, "IRE")
+        painter.setPen(QColor(180, 186, 194, 130))
+        painter.drawText(width - 42, 11, "8bit")
+        if stats is not None:
+            white = f"超白 {stats['white_ire']:.0f} IRE : 255"
+            black = f"超黑 {stats['black_ire']:.0f} IRE : 0"
+            painter.setPen(QColor(230, 210, 160, 200))
+            painter.drawText(max(0, width - 118), 22, white)
+            painter.setPen(QColor(160, 190, 230, 200))
+            painter.drawText(max(0, width - 118), height - 4, black)
     painter.end()
 
 
@@ -100,7 +120,7 @@ def waveform_image(rgb: np.ndarray, width: int = 256, height: int = 128):
     image = array_to_qimage(
         np.repeat(np.flipud(grid)[:, :, None], 3, axis=2) * np.array([0.35, 0.95, 0.55])
     )
-    _paint_waveform_grid(image, labels=True)
+    _paint_waveform_grid(image, labels=True, stats=waveform_ire_range(rgb))
     return image
 
 
@@ -214,5 +234,6 @@ __all__ = [
     "vectorscope_image",
     "vectorscope_rgb",
     "waveform_image",
+    "waveform_ire_range",
     "waveform_rgb",
 ]

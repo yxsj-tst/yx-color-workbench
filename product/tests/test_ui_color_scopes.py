@@ -26,6 +26,7 @@ from yx_cwb_ui.scopes import (  # noqa: E402
     vectorscope_image,
     vectorscope_rgb,
     waveform_image,
+    waveform_ire_range,
     waveform_rgb,
 )
 
@@ -73,6 +74,18 @@ class WheelTests(unittest.TestCase):
         self.assertEqual(len(received), 1)
         self.assertAlmostEqual(received[0][0], 0.25, places=6)
         self.assertAlmostEqual(received[0][1], -0.4, places=6)
+
+    def test_waveform_ire_range(self):
+        values = waveform_ire_range(
+            np.array([[[1.0, 1.0, 1.0], [0.0, 0.0, 0.0]]])
+        )
+        self.assertAlmostEqual(values["white_ire"], 109.13, places=1)
+        self.assertAlmostEqual(values["black_ire"], -7.31, places=1)
+        clipped = waveform_ire_range(
+            np.array([[[2.0, 2.0, 2.0], [-1.0, -1.0, -1.0]]])
+        )
+        self.assertAlmostEqual(clipped["white_ire"], 109.13, places=1)
+        self.assertAlmostEqual(clipped["black_ire"], -7.31, places=1)
 
 class ScopeTests(unittest.TestCase):
     @classmethod
