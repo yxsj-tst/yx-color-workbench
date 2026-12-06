@@ -150,6 +150,7 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.hue_sector_enabled_changed.connect(self._on_hue_sector_enabled)
         self.grade_panel.hue_sector_changed.connect(self._on_hue_sector)
         self.grade_panel.style_lut_changed.connect(self._on_style_lut)
+        self.grade_panel.lut_domain_changed.connect(self._on_lut_domain)
         self.grade_panel.secondary_changed.connect(self._on_secondary)
         self.grade_panel.eyedropper_toggled.connect(self.grade_preview.set_pick_mode)
         self.grade_panel.mask_toggled.connect(self.grade_preview.set_mask_view)
@@ -719,6 +720,13 @@ class WorkbenchMainWindow(QMainWindow):
     def _on_curve(self, channel: str, points) -> None:
         try:
             self._bridge.update_curve(str(channel), [list(point) for point in points])
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_lut_domain(self, which: str, payload: dict) -> None:
+        try:
+            self._bridge.update_lut_domain(which, payload["min"], payload["max"])
         except Exception:
             pass
         self.refresh()

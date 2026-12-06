@@ -19,6 +19,7 @@ from .grade_state import (
     SCHEMA_V5,
     SCHEMA_V6,
     SCHEMA_V7,
+    SCHEMA_V8,
     validate_grade_state,
 )
 from .curve import curve_value
@@ -207,6 +208,29 @@ def _apply_lut_v0(pixels: list[list[float]], lut: dict) -> None:
         for c in range(3):
             looked = 0.5 + 0.92 * (pixel[c] - 0.5)
             pixel[c] = _finite_work((1.0 - t) * pixel[c] + t * looked)
+
+
+def _apply_lut_v2(pixels: list[list[float]], lut: dict, data) -> None:
+    if not lut["enabled"] or lut["intensity"] <= 0.0:
+        return
+    if data is None:
+        raise ProtocolError("enabled LUT requires lut data")
+    size = lut["size"]
+    if type(data) is dict:
+        require(int(data.get("size", -1)) == size, "lut data size mismatch")
+        table = data["data"]
+    else:
+        table = data
+    low = lut.get("domain_min", [0.0, 0.0, 0.0])
+    high = lut.get("domain_max", [1.0, 1.0, 1.0])
+    span = [high[i] - low[i] for i in range(3)]
+    t = lut["intensity"]
+    for pixel in pixels:
+        mapped = [min(1.0, max(0.0, (pixel[i] - low[i]) / span[i])) for i in range(3)]
+        looked = _sample_lut(table, size, mapped)
+        for c in range(3):
+            pixel[c] = _finite_work((1.0 - t) * pixel[c] + t * looked[c])
+
 
 
 def _apply_lut_v1(pixels: list[list[float]], lut: dict, data) -> None:
@@ -422,18 +446,22 @@ def apply_grade_state(
 
     _apply_input(pixels, gs["input"])
     _apply_primary(pixels, gs["primary"])
-    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7):
+    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8):
         _apply_curves(pixels, gs["curve"])
         _apply_cdl(pixels, gs["cdl"])
-        if gs["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7):
+        if gs["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8):
             _apply_creative(pixels, gs["levels"], gs["split_tone"], gs["monochrome"])
-        if gs["schema"] in (SCHEMA_V6, SCHEMA_V7):
+        if gs["schema"] in (SCHEMA_V6, SCHEMA_V7, SCHEMA_V8):
             _apply_hue_sectors(pixels, gs["hue_sectors"])
-        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7):
+        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8):
             _apply_secondaries(pixels, gs["secondaries"], size)
-        _apply_lut_v1(pixels, gs["lut"], lut)
-        if gs["schema"] == SCHEMA_V7:
-            _apply_lut_v1(pixels, gs["style_lut"], style_lut)
+        if gs["schema"] == SCHEMA_V8:
+            _apply_lut_v2(pixels, gs["lut"], lut)
+            _apply_lut_v2(pixels, gs["style_lut"], style_lut)
+        else:
+            _apply_lut_v1(pixels, gs["lut"], lut)
+            if gs["schema"] == SCHEMA_V7:
+                _apply_lut_v1(pixels, gs["style_lut"], style_lut)
     else:
         _apply_cdl(pixels, gs["cdl"])
         _apply_lut_v0(pixels, gs["lut"])

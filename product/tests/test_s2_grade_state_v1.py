@@ -22,6 +22,7 @@ from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V5,
     SCHEMA_V6,
     SCHEMA_V7,
+    SCHEMA_V8,
     ProtocolError,
     content_hash,
     neutral_grade_state,
@@ -76,12 +77,23 @@ class GradeStateV1Tests(unittest.TestCase):
         v0 = neutral_grade_state(revision=5)
         v0["primary"]["exposure_ev"] = 0.5
         upgraded = upgrade_grade_state(v0)
-        self.assertEqual(upgraded["schema"], SCHEMA_V7)
+        self.assertEqual(upgraded["schema"], SCHEMA_V8)
         self.assertEqual(upgraded["secondaries"], [])
         self.assertEqual(upgraded["revision"], 5)
         self.assertEqual(upgraded["primary"]["exposure_ev"], 0.5)
         self.assertEqual(upgraded["curve"]["master"], [[0.0, 0.0], [1.0, 1.0]])
-        self.assertEqual(upgraded["lut"], {"enabled": False, "intensity": 0.0, "name": "", "sha256": "", "size": 0})
+        self.assertEqual(
+            upgraded["lut"],
+            {
+                "enabled": False,
+                "intensity": 0.0,
+                "name": "",
+                "sha256": "",
+                "size": 0,
+                "domain_min": [0.0, 0.0, 0.0],
+                "domain_max": [1.0, 1.0, 1.0],
+            },
+        )
 
     def test_upgrade_rejects_enabled_v0_placeholder_lut(self):
         v0 = neutral_grade_state()

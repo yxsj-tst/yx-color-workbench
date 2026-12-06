@@ -23,6 +23,7 @@ SCHEMA_V4 = "yx-color-workbench.grade-state.v4"
 SCHEMA_V5 = "yx-color-workbench.grade-state.v5"
 SCHEMA_V6 = "yx-color-workbench.grade-state.v6"
 SCHEMA_V7 = "yx-color-workbench.grade-state.v7"
+SCHEMA_V8 = "yx-color-workbench.grade-state.v8"
 HUE_SECTORS = 18
 MAX_SECONDARIES = 4
 INPUT_PROFILES = frozenset(
@@ -48,6 +49,7 @@ _ROOT_V4 = _ROOT_V3
 _ROOT_V5 = _ROOT_V4 | {"levels", "split_tone", "monochrome"}
 _ROOT_V6 = _ROOT_V5 | {"hue_sectors"}
 _ROOT_V7 = _ROOT_V6 | {"style_lut"}
+_ROOT_V8 = _ROOT_V7
 _RANGE_VALUES = frozenset({"full", "limited"})
 _SECONDARY = {"enabled", "name", "qualifier", "window", "adjust"}
 _QUALIFIER = {"hue_center", "hue_width", "sat_range", "luma_range", "softness"}
@@ -60,6 +62,7 @@ _CURVE = {"master", "r", "g", "b"}
 _CDL = {"slope", "offset", "power", "saturation"}
 _LUT_V0 = {"enabled", "intensity"}
 _LUT_V1 = {"enabled", "intensity", "name", "sha256", "size"}
+_LUT_V2 = _LUT_V1 | {"domain_min", "domain_max"}
 _OUTPUT = {"black", "white", "softclip"}
 HEX64 = re.compile(r"[0-9a-f]{64}")
 IDENTITY_CURVE = ((0.0, 0.0), (1.0, 1.0))
@@ -106,6 +109,16 @@ def neutral_hue_sectors() -> dict:
         "saturation": [0.0] * HUE_SECTORS,
         "luma": [0.0] * HUE_SECTORS,
     }
+
+
+def neutral_grade_state_v8(*, revision: int = 0) -> dict:
+    """Current neutral state: v7 plus LUT input domains."""
+    state = neutral_grade_state_v7(revision=revision)
+    state["schema"] = SCHEMA_V8
+    for key in ("lut", "style_lut"):
+        state[key]["domain_min"] = [0.0, 0.0, 0.0]
+        state[key]["domain_max"] = [1.0, 1.0, 1.0]
+    return state
 
 
 def neutral_grade_state_v7(*, revision: int = 0) -> dict:
@@ -465,9 +478,46 @@ def _validate_lut_v1(raw, label: str = "lut") -> dict:
     return {"enabled": enabled, "intensity": intensity, "name": name, "sha256": sha, "size": size}
 
 
+def _domain_triple(raw, label: str) -> list[float]:
+    require(type(raw) is list and len(raw) == 3, f"{label} must be 3 numbers")
+    values = [as_number(item, label=label) for item in raw]
+    require(all(0.0 <= item <= 1.0 for item in values), f"{label} out of range")
+    return values
+
+
+def _validate_lut_v2(raw) -> dict:
+    exact_fields(raw, _LUT_V2, "lut")
+    base = _validate_lut_v1({key: raw[key] for key in _LUT_V1})
+    low = _domain_triple(raw["domain_min"], "lut.domain_min")
+    high = _domain_triple(raw["domain_max"], "lut.domain_max")
+    require(all(low[i] < high[i] for i in range(3)), "lut domain min must be < max")
+    base["domain_min"] = low
+    base["domain_max"] = high
+    return base
+
+
 def validate_grade_state(raw: dict) -> dict:
     require(type(raw) is dict, "grade_state must be an object")
     schema = raw.get("schema")
+    if schema == SCHEMA_V8:
+        exact_fields(raw, _ROOT_V8, "grade_state")
+        require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
+        return {
+            "schema": SCHEMA_V8,
+            "revision": raw["revision"],
+            "input": _validate_input(raw["input"], with_range=True),
+            "primary": _validate_primary(raw["primary"]),
+            "curve": _validate_curve(raw["curve"]),
+            "cdl": _validate_cdl(raw["cdl"]),
+            "lut": _validate_lut_v2(raw["lut"]),
+            "style_lut": _validate_lut_v2(raw["style_lut"]),
+            "output": _validate_output(raw["output"]),
+            "secondaries": _validate_secondaries(raw["secondaries"], with_hue_shift=True),
+            "levels": _validate_levels(raw["levels"]),
+            "split_tone": _validate_split_tone(raw["split_tone"]),
+            "monochrome": _validate_monochrome(raw["monochrome"]),
+            "hue_sectors": _validate_hue_sectors(raw["hue_sectors"]),
+        }
     if schema == SCHEMA_V7:
         exact_fields(raw, _ROOT_V7, "grade_state")
         require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
@@ -595,7 +645,7 @@ def validate_grade_state(raw: dict) -> dict:
 def upgrade_grade_state(raw: dict) -> dict:
     """Return a v3 state; older schemas are lifted with identity/empty additions."""
     state = validate_grade_state(raw)
-    if state["schema"] == SCHEMA_V7:
+    if state["schema"] == SCHEMA_V8:
         return state
     if state["schema"] == SCHEMA:
         upgraded = copy.deepcopy(state)
@@ -620,7 +670,7 @@ def upgrade_grade_state(raw: dict) -> dict:
     for layer in layers:
         layer["adjust"].setdefault("hue_shift", 0.0)
     final = copy.deepcopy(state)
-    final["schema"] = SCHEMA_V7
+    final["schema"] = SCHEMA_V8
     final["hue_sectors"] = neutral_hue_sectors()
     final["style_lut"] = {
         "enabled": False,
@@ -629,6 +679,9 @@ def upgrade_grade_state(raw: dict) -> dict:
         "sha256": "",
         "size": 0,
     }
+    for key in ("lut", "style_lut"):
+        final[key].setdefault("domain_min", [0.0, 0.0, 0.0])
+        final[key].setdefault("domain_max", [1.0, 1.0, 1.0])
     final["input"].setdefault("range", "full")
     final["secondaries"] = layers
     final["levels"] = {
@@ -664,6 +717,7 @@ __all__ = [
     "SCHEMA_V5",
     "SCHEMA_V6",
     "SCHEMA_V7",
+    "SCHEMA_V8",
     "HUE_SECTORS",
     "MAX_SECONDARIES",
     "INPUT_PROFILES",
@@ -678,6 +732,7 @@ __all__ = [
     "neutral_grade_state_v5",
     "neutral_grade_state_v6",
     "neutral_grade_state_v7",
+    "neutral_grade_state_v8",
     "neutral_hue_sectors",
     "upgrade_grade_state",
     "validate_grade_state",

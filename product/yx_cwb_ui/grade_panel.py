@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
+    QLineEdit,
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
@@ -56,6 +57,7 @@ class GradeControlsPanel(QWidget):
     cdl_vector_changed = Signal(str, int, float)
     lut_changed = Signal(bool, float)
     style_lut_changed = Signal(bool, float)
+    lut_domain_changed = Signal(str, object)
     input_changed = Signal(str, float)
     input_profile_changed = Signal(str)
     input_range_changed = Signal(str)
@@ -316,6 +318,25 @@ class GradeControlsPanel(QWidget):
         self.style_lut_intensity.valueChanged.connect(self._emit_style_lut)
         lut_form.addRow(self.style_lut_enabled)
         lut_form.addRow("风格强度", self.style_lut_intensity)
+        self.lut_domain_min = QLineEdit("0,0,0")
+        self.lut_domain_max = QLineEdit("1,1,1")
+        self.style_domain_min = QLineEdit("0,0,0")
+        self.style_domain_max = QLineEdit("1,1,1")
+        domain_row = QWidget()
+        domain_layout = QHBoxLayout(domain_row)
+        domain_layout.setContentsMargins(0, 0, 0, 0)
+        domain_layout.addWidget(self.lut_domain_min)
+        domain_layout.addWidget(self.lut_domain_max)
+        style_domain_row = QWidget()
+        style_domain_layout = QHBoxLayout(style_domain_row)
+        style_domain_layout.setContentsMargins(0, 0, 0, 0)
+        style_domain_layout.addWidget(self.style_domain_min)
+        style_domain_layout.addWidget(self.style_domain_max)
+        lut_form.addRow("个人域 min/max", domain_row)
+        lut_form.addRow("风格域 min/max", style_domain_row)
+        for widget in (self.lut_domain_min, self.lut_domain_max, self.style_domain_min, self.style_domain_max):
+            widget.editingFinished.connect(self._emit_lut_domain)
+            widget.setToolTip("逗号分隔的 3 个 0..1 数值")
         self.tabs.addTab(self.secondaries, "二级")
         self.tabs.addTab(_page(lut_form), "LUT")
 
@@ -421,6 +442,31 @@ class GradeControlsPanel(QWidget):
         if self._syncing:
             return
         self.output_changed.emit(key, float(value))
+
+    def _parse_domain(self, widget, fallback):
+        try:
+            values = [float(item.strip()) for item in widget.text().split(",")]
+        except ValueError:
+            widget.setText(",".join(f"{value:g}" for value in fallback))
+            return fallback
+        if len(values) != 3:
+            widget.setText(",".join(f"{value:g}" for value in fallback))
+            return fallback
+        return values
+
+    def _emit_lut_domain(self) -> None:
+        if self._syncing:
+            return
+        personal = (
+            self._parse_domain(self.lut_domain_min, [0.0, 0.0, 0.0]),
+            self._parse_domain(self.lut_domain_max, [1.0, 1.0, 1.0]),
+        )
+        style = (
+            self._parse_domain(self.style_domain_min, [0.0, 0.0, 0.0]),
+            self._parse_domain(self.style_domain_max, [1.0, 1.0, 1.0]),
+        )
+        self.lut_domain_changed.emit("personal", {"min": personal[0], "max": personal[1]})
+        self.lut_domain_changed.emit("style", {"min": style[0], "max": style[1]})
 
     def _emit_style_lut(self, _value=None) -> None:
         if self._syncing:
@@ -532,6 +578,10 @@ class GradeControlsPanel(QWidget):
             self.lut_intensity.setValue(float(state["lut"]["intensity"]))
             self.style_lut_enabled.setChecked(bool(state["style_lut"]["enabled"]))
             self.style_lut_intensity.setValue(float(state["style_lut"]["intensity"]))
+            self.lut_domain_min.setText(",".join(f"{v:g}" for v in state["lut"]["domain_min"]))
+            self.lut_domain_max.setText(",".join(f"{v:g}" for v in state["lut"]["domain_max"]))
+            self.style_domain_min.setText(",".join(f"{v:g}" for v in state["style_lut"]["domain_min"]))
+            self.style_domain_max.setText(",".join(f"{v:g}" for v in state["style_lut"]["domain_max"]))
             widgets = [
                 self.wheels,
                 self.curves,
@@ -570,6 +620,10 @@ class GradeControlsPanel(QWidget):
                 self.lut_intensity,
                 self.style_lut_enabled,
                 self.style_lut_intensity,
+                self.lut_domain_min,
+                self.lut_domain_max,
+                self.style_domain_min,
+                self.style_domain_max,
                 self.reset_btn,
                 self.commit_btn,
             ]
