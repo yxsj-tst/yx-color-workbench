@@ -311,6 +311,14 @@ class WorkbenchUiBridge:
         self._require_grade_editable()
         return self._commit(neutral_grade_state_v4(revision=0))
 
+    def update_primary_wheel(self, x: float, y: float) -> dict:
+        self._require_grade_editable()
+        require(-1.0 <= float(x) <= 1.0 and -1.0 <= float(y) <= 1.0, "wheel out of range")
+        draft = copy.deepcopy(self._grade)
+        draft["primary"]["wb_temp_offset"] = max(-1.0, min(1.0, float(x) * 0.5))
+        draft["primary"]["exposure_ev"] = max(-8.0, min(8.0, float(y) * 2.0))
+        return self._commit(draft)
+
     def update_primary(self, **fields: float) -> dict:
         self._require_grade_editable()
         require(len(fields) > 0, "primary fields required")

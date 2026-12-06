@@ -59,6 +59,7 @@ class GradeControlsPanel(QWidget):
     input_range_changed = Signal(str)
     output_changed = Signal(str, float)
     wheel_changed = Signal(str, object)
+    primary_wheel_changed = Signal(float, float)
     curve_changed = Signal(str, object)
     secondary_changed = Signal(object)
     eyedropper_toggled = Signal(bool)
@@ -84,6 +85,7 @@ class GradeControlsPanel(QWidget):
 
         self.wheels = WheelPanel()
         self.wheels.wheels_changed.connect(self._emit_wheel)
+        self.wheels.global_changed.connect(self._emit_primary_wheel)
         self.curves = CurvePanel()
         self.curves.curve_changed.connect(self._emit_curve)
         self.secondaries = SecondaryPanel()
@@ -263,6 +265,11 @@ class GradeControlsPanel(QWidget):
             return
         self.secondary_changed.emit([dict(item) for item in layers])
 
+    def _emit_primary_wheel(self, x: float, y: float) -> None:
+        if self._syncing:
+            return
+        self.primary_wheel_changed.emit(float(x), float(y))
+
     def _emit_wheel(self, key: str, values) -> None:
         if self._syncing:
             return
@@ -318,6 +325,10 @@ class GradeControlsPanel(QWidget):
             self.saturation.setValue(float(primary["saturation"]))
             for key in ("offset", "power", "slope"):
                 self.wheels.set_value(key, state["cdl"][key])
+            self.wheels.set_global(
+                float(state["primary"]["wb_temp_offset"]) / 0.5,
+                float(state["primary"]["exposure_ev"]) / 2.0,
+            )
             self.curves.set_curves(state["curve"], editable)
             self.secondaries.set_layers(state.get("secondaries", []), editable)
             for channel in range(3):

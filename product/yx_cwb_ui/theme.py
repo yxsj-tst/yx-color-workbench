@@ -9,17 +9,17 @@ FONT_POINT_SIZE = 10
 
 STYLESHEET = """
 QWidget {
-    background: #1b1c1f;
+    background: #0f1012;
     color: #e8eaed;
     font-size: 13px;
 }
 QMainWindow, #workbenchRoot {
-    background: #17181b;
+    background: #0c0d0f;
 }
 QLabel#appTitle {
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 600;
-    color: #f5f6f7;
+    color: #f0c674;
 }
 QLabel#appSubtitle {
     color: #8f959d;
@@ -35,11 +35,11 @@ QLabel#regionTitle {
     font-weight: 600;
 }
 QGroupBox {
-    border: 1px solid #2c2f36;
+    border: 1px solid #26282e;
     border-radius: 10px;
     margin-top: 14px;
     padding: 10px 10px 8px 10px;
-    background: #1d1f23;
+    background: #15161a;
 }
 QGroupBox::title {
     subcontrol-origin: margin;
@@ -47,11 +47,11 @@ QGroupBox::title {
     left: 12px;
     padding: 0 6px;
     color: #c9cdd3;
-    background: #17181b;
+    background: #0f1012;
 }
 QListWidget {
-    background: #202226;
-    border: 1px solid #2c2f36;
+    background: #16171b;
+    border: 1px solid #26282e;
     border-radius: 8px;
     padding: 4px;
     outline: 0;
@@ -61,40 +61,37 @@ QListWidget::item {
     border-radius: 5px;
 }
 QListWidget::item:selected {
-    background: #2f6feb;
-    color: #ffffff;
-    border-left: 3px solid #8ab4ff;
+    background: #2a2317;
+    color: #f0c674;
+    border-left: 3px solid #d8a84e;
 }
 QPushButton {
-    background: #2a2d33;
-    border: 1px solid #3a3e46;
+    background: #202227;
+    border: 1px solid #34363d;
     border-radius: 6px;
     padding: 6px 12px;
     min-height: 18px;
 }
 QPushButton:hover {
-    background: #343841;
+    background: #2a2c33;
 }
 QPushButton:pressed {
-    background: #22252a;
+    background: #191a1e;
 }
 QPushButton#btnGradePreviewLoad,
 QPushButton#btnGradeCommit {
-    background: #2f6feb;
-    border-color: #2f6feb;
-    color: #ffffff;
+    background: #d8a84e;
+    border-color: #d8a84e;
+    color: #17181b;
     font-weight: 600;
 }
 QPushButton#btnGradePreviewLoad:hover,
 QPushButton#btnGradeCommit:hover {
-    background: #3b7bf5;
-}
-QPushButton#btnGradePreviewExport {
-    background: #2a2d33;
+    background: #e6bd6a;
 }
 QComboBox, QDoubleSpinBox {
-    background: #202226;
-    border: 1px solid #3a3e46;
+    background: #16171b;
+    border: 1px solid #34363d;
     border-radius: 5px;
     padding: 4px 8px;
     min-height: 18px;
@@ -106,8 +103,8 @@ QCheckBox {
     spacing: 6px;
 }
 QGroupBox#sessionBox QCheckBox {
-    background: #202226;
-    border: 1px solid #343841;
+    background: #16171b;
+    border: 1px solid #303239;
     border-radius: 10px;
     padding: 3px 9px;
 }
@@ -115,12 +112,29 @@ QGroupBox#sessionBox QCheckBox:hover {
     border-color: #4a4f57;
 }
 QGroupBox#sessionBox QCheckBox:checked {
-    background: #1f3355;
-    border-color: #2f6feb;
+    background: #2a2317;
+    border-color: #d8a84e;
+    color: #f0c674;
+}
+QSlider::groove:horizontal {
+    height: 4px;
+    background: #2a2c32;
+    border-radius: 2px;
+}
+QSlider::sub-page:horizontal {
+    background: #d8a84e;
+    border-radius: 2px;
+}
+QSlider::handle:horizontal {
+    width: 12px;
+    margin: -5px 0;
+    border-radius: 6px;
+    background: #e8eaed;
+    border: 1px solid #8a8f96;
 }
 QLabel#gradePreviewImage {
-    background: #121316;
-    border: 1px solid #2c2f36;
+    background: #0a0b0d;
+    border: 1px solid #26282e;
     border-radius: 8px;
     color: #7f858c;
     padding: 6px;
@@ -132,7 +146,30 @@ QLabel#gradeHash, QLabel#gradeObsNote, QLabel#regionEFooter, QLabel#claimsLabel 
     color: #7f858c;
     font-size: 11px;
 }
+QLabel#wheelTitle {
+    color: #c9cdd3;
+    font-size: 12px;
+}
+QLabel#wheelPos {
+    color: #8f959d;
+    font-size: 11px;
+}
+QLabel#wheelHint {
+    color: #6f757d;
+    font-size: 10px;
+}
 QScrollArea {
     border: 0;
 }
 """
+
+
+def apply_theme(app) -> None:
+    font = QFont()
+    for family in FONT_FAMILIES:
+        font.setFamily(family)
+        if font.exactMatch():
+            break
+    font.setPointSize(FONT_POINT_SIZE)
+    app.setFont(font)
+    app.setStyleSheet(STYLESHEET)

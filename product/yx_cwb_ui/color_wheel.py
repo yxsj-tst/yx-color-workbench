@@ -14,6 +14,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QDoubleSpinBox,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QSlider,
@@ -147,46 +148,106 @@ class ColorWheel(QWidget):
 
 
 class WheelPanel(QWidget):
-    """三路色轮 + 亮度滑杆，输出 CDL 向量。"""
+    """四宫格：阴影/中间/高光色轮 + 全局曝光/白平衡，输出 CDL 向量。"""
 
     wheels_changed = Signal(str, object)
+    global_changed = Signal(float, float)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._syncing = False
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        row = QHBoxLayout()
-        row.setSpacing(10)
+        grid = QGridLayout()
+        grid.setSpacing(10)
         self.wheels: dict[str, ColorWheel] = {}
         self.lumas: dict[str, QSlider] = {}
-        for key, label, _neutral, _scale in WHEELS:
-            column = QVBoxLayout()
+        self._pos_labels: dict[str, QLabel] = {}
+        cells = (
+            ("offset", "Lift 阴影", 0, 0),
+            ("power", "Gamma 中间", 0, 1),
+            ("slope", "Gain 高光", 1, 0),
+        )
+        for key, label, row, column in cells:
+            cell = QWidget()
+            cell_layout = QVBoxLayout(cell)
+            cell_layout.setContentsMargins(6, 6, 6, 6)
+            cell_layout.setSpacing(4)
             title = QLabel(label)
+            title.setObjectName("wheelTitle")
             title.setAlignment(Qt.AlignmentFlag.AlignCenter)
             wheel = ColorWheel(key)
             wheel.position_changed.connect(
                 lambda _x, _y, k=key: self._emit(k)
             )
+            pos_label = QLabel("X +0.000   Y +0.000")
+            pos_label.setObjectName("wheelPos")
+            pos_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             luma = QSlider(Qt.Orientation.Horizontal)
             luma.setRange(-100, 100)
             luma.setValue(0)
             luma.setToolTip(f"{key} 亮度")
             luma.valueChanged.connect(lambda _v, k=key: self._emit(k))
-            column.addWidget(title)
-            column.addWidget(wheel, 0, Qt.AlignmentFlag.AlignHCenter)
-            column.addWidget(luma)
-            row.addLayout(column, 1)
+            cell_layout.addWidget(title)
+            cell_layout.addWidget(wheel, 0, Qt.AlignmentFlag.AlignHCenter)
+            cell_layout.addWidget(pos_label)
+            cell_layout.addWidget(luma)
+            grid.addWidget(cell, row, column)
             self.wheels[key] = wheel
             self.lumas[key] = luma
-        layout.addLayout(row)
+            self._pos_labels[key] = pos_label
+        global_cell = QWidget()
+        global_layout = QVBoxLayout(global_cell)
+        global_layout.setContentsMargins(6, 6, 6, 6)
+        global_layout.setSpacing(4)
+        global_title = QLabel("全局 曝光 / 白平衡")
+        global_title.setObjectName("wheelTitle")
+        global_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.global_wheel = ColorWheel("global")
+        self.global_wheel.position_changed.connect(self._emit_global)
+        global_pos = QLabel("X +0.000   Y +0.000")
+        global_pos.setObjectName("wheelPos")
+        global_pos.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hint = QLabel("X 白平衡 · Y 曝光")
+        hint.setObjectName("wheelHint")
+        hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        global_layout.addWidget(global_title)
+        global_layout.addWidget(self.global_wheel, 0, Qt.AlignmentFlag.AlignHCenter)
+        global_layout.addWidget(global_pos)
+        global_layout.addWidget(hint)
+        grid.addWidget(global_cell, 1, 1)
+        self._pos_labels["global"] = global_pos
+        layout.addLayout(grid)
         self.readout = QLabel("拖动色轮；双击复位")
         self.readout.setObjectName("wheelReadout")
         layout.addWidget(self.readout)
 
+    def _update_position_label(self, key: str) -> None:
+        if key == "global":
+            x, y = self.global_wheel.position()
+        else:
+            x, y = self.wheels[key].position()
+        self._pos_labels[key].setText(f"X {x:+.3f}   Y {y:+.3f}")
+
+    def _emit_global(self, *_args) -> None:
+        if self._syncing:
+            return
+        self._update_position_label("global")
+        x, y = self.global_wheel.position()
+        self.global_changed.emit(x, y)
+
+    def set_global(self, x: float, y: float) -> None:
+        self._syncing = True
+        try:
+            self.global_wheel.set_position(x, y)
+            self._update_position_label("global")
+        finally:
+            self._syncing = False
+
     def _emit(self, key: str) -> None:
         if self._syncing:
             return
+        self._update_position_label(key)
         self.wheels_changed.emit(key, self.values_for(key))
         self.readout.setText(
             " / ".join(
@@ -227,6 +288,7 @@ class WheelPanel(QWidget):
                     x, y = x / radius, y / radius
                 self.wheels[key].set_position(x, y)
                 self.lumas[key].setValue(int(round(luma * 100)))
+                self._update_position_label(key)
             finally:
                 self._syncing = False
             return

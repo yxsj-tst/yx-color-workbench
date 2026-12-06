@@ -64,6 +64,16 @@ class WheelTests(unittest.TestCase):
         self.assertEqual(len(panel.values_for("slope")), 3)
 
 
+    def test_global_wheel_signal(self):
+        panel = WheelPanel()
+        received = []
+        panel.global_changed.connect(lambda x, y: received.append((x, y)))
+        panel.set_global(0.25, -0.4)
+        panel._emit_global()
+        self.assertEqual(len(received), 1)
+        self.assertAlmostEqual(received[0][0], 0.25, places=6)
+        self.assertAlmostEqual(received[0][1], -0.4, places=6)
+
 class ScopeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

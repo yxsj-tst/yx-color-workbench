@@ -210,6 +210,19 @@ class GradePreviewWindowTests(unittest.TestCase):
             places=3,
         )
 
+    def test_global_wheel_updates_primary(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        window.grade_panel.wheels.global_changed.emit(0.2, 0.5)
+        state = window.bridge.grade_snapshot()["state"]
+        self.assertAlmostEqual(state["primary"]["wb_temp_offset"], 0.1, places=3)
+        self.assertAlmostEqual(state["primary"]["exposure_ev"], 1.0, places=3)
+        window.refresh()
+        x, y = window.grade_panel.wheels.global_wheel.position()
+        self.assertAlmostEqual(x, 0.2, places=2)
+        self.assertAlmostEqual(y, 0.5, places=2)
+
     def test_secondary_panel_updates_bridge(self):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)
