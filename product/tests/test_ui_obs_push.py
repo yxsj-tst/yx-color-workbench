@@ -213,6 +213,17 @@ class ObsPushTests(unittest.TestCase):
             result["targets"], [{"source": "Image", "filter": "LUT", "enabled": True}]
         )
 
+    def test_missing_websocket_reports_guard(self):
+        import yx_cwb_ui.obs_push as push
+
+        original = push.websocket
+        push.websocket = None
+        try:
+            with self.assertRaises(ObsPushError):
+                push._default_connect("127.0.0.1", 1, 0.1)
+        finally:
+            push.websocket = original
+
     def test_missing_cube_rejected(self):
         with self.assertRaises(ObsPushError):
             push_lut_to_obs(Path("nope.cube"), connect=lambda *args: None)

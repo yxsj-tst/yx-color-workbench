@@ -11,6 +11,11 @@ import hashlib
 import json
 from pathlib import Path
 
+try:
+    import websocket
+except ImportError:  # pragma: no cover - packaging guard
+    websocket = None
+
 LUT_FILTER_KIND = "clut_filter"
 DEFAULT_TIMEOUT = 10.0
 
@@ -29,10 +34,8 @@ def obs_auth(password: str, salt: str, challenge: str) -> str:
 
 
 def _default_connect(host: str, port: int, timeout: float):
-    try:
-        import websocket
-    except ImportError as error:  # pragma: no cover - environment guard
-        raise ObsPushError("缺少 websocket-client，无法连接 OBS") from error
+    if websocket is None:  # pragma: no cover - packaging guard
+        raise ObsPushError("缺少 websocket-client，无法连接 OBS")
     try:
         return websocket.create_connection(f"ws://{host}:{port}", timeout=timeout)
     except Exception as error:
