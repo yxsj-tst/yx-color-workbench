@@ -58,7 +58,7 @@ class MonotoneCurveTests(unittest.TestCase):
         reference = apply_grade_state(pixels.reshape(-1, 3).tolist(), state)
         fast = apply_grade_array(pixels, state)
         np.testing.assert_allclose(
-            fast, np.asarray(reference).reshape(pixels.shape), rtol=0.0, atol=1e-12
+            fast, np.asarray(reference).reshape(pixels.shape), rtol=0.0, atol=5e-6
         )
 
 

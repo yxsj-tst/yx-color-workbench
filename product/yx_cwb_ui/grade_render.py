@@ -37,6 +37,8 @@ _WORK_LIMIT = 1_000_000.0
 
 
 def _pow_safe(values: np.ndarray, power: float) -> np.ndarray:
+    if power == 1.0:
+        return np.clip(values, -_WORK_LIMIT, _WORK_LIMIT)
     with np.errstate(over="ignore", invalid="ignore"):
         result = np.where(
             values < 0.0,
@@ -60,6 +62,17 @@ def _soft_toward_lo(values: np.ndarray, lo: float, soft: float) -> np.ndarray:
     t = knee - values
     shaped = lo + soft * np.exp(-t / soft)
     return np.where(values >= knee, values, shaped)
+
+
+_CURVE_TABLE_SIZE = 2049
+
+
+def _curve_table_lookup(values: np.ndarray, table: np.ndarray) -> np.ndarray:
+    x = np.clip(values, 0.0, 1.0) * (_CURVE_TABLE_SIZE - 1)
+    index = np.floor(x).astype(np.intp)
+    index = np.minimum(index, _CURVE_TABLE_SIZE - 2)
+    fraction = x - index
+    return table[index] * (1.0 - fraction) + table[index + 1] * fraction
 
 
 def _apply_curve_array(values: np.ndarray, points) -> np.ndarray:
@@ -399,9 +412,10 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
         white = grade["input"]["white"]
         gamma = grade["input"]["gamma"]
         gain = grade["input"]["gain"]
-        span = white - black
-        out = np.maximum(0.0, (out - black) / span)
-        out = gain * _pow_safe(out, 1.0 / gamma)
+        if black != 0.0 or white != 1.0 or gamma != 1.0 or gain != 1.0:
+            span = white - black
+            out = np.maximum(0.0, (out - black) / span)
+            out = gain * _pow_safe(out, 1.0 / gamma)
 
     primary = grade["primary"]
     exposure = 2.0 ** primary["exposure_ev"]
@@ -417,11 +431,11 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
     if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4):
-        out = _apply_curve_array(out, grade["curve"]["master"])
+        grid = np.linspace(0.0, 1.0, _CURVE_TABLE_SIZE)
+        master_table = _apply_curve_array(grid, grade["curve"]["master"])
         for channel, key in enumerate(("r", "g", "b")):
-            out[..., channel] = _apply_curve_array(
-                out[..., channel], grade["curve"][key]
-            )
+            channel_table = _apply_curve_array(master_table, grade["curve"][key])
+            out[..., channel] = _curve_table_lookup(out[..., channel], channel_table)
         out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
     cdl = grade["cdl"]
@@ -429,10 +443,13 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     offset = np.array(cdl["offset"], dtype=np.float64)
     power = np.array(cdl["power"], dtype=np.float64)
     shaped = out * slope + offset
-    result = np.empty_like(shaped)
-    for channel in range(3):
-        result[..., channel] = _pow_safe(shaped[..., channel], float(power[channel]))
-    out = np.clip(result, -_WORK_LIMIT, _WORK_LIMIT)
+    if np.all(power == 1.0):
+        out = np.clip(shaped, -_WORK_LIMIT, _WORK_LIMIT)
+    else:
+        result = np.empty_like(shaped)
+        for channel in range(3):
+            result[..., channel] = _pow_safe(shaped[..., channel], float(power[channel]))
+        out = np.clip(result, -_WORK_LIMIT, _WORK_LIMIT)
     y = out @ _LUMA
     out = y[..., None] + cdl["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)

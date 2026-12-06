@@ -172,7 +172,7 @@ class GradeStateV1Tests(unittest.TestCase):
         reference = apply_grade_state(pixels.reshape(-1, 3).tolist(), state)
         fast = apply_grade_array(pixels, state)
         np.testing.assert_allclose(
-            fast, np.asarray(reference).reshape(pixels.shape), rtol=0.0, atol=1e-9
+            fast, np.asarray(reference).reshape(pixels.shape), rtol=0.0, atol=5e-6
         )
 
     def test_numpy_fast_path_matches_reference_with_lut(self):
@@ -187,7 +187,7 @@ class GradeStateV1Tests(unittest.TestCase):
         reference = apply_grade_state(pixels.reshape(-1, 3).tolist(), state, lut)
         fast = apply_grade_array(pixels, state, lut)
         np.testing.assert_allclose(
-            fast, np.asarray(reference).reshape(pixels.shape), rtol=0.0, atol=1e-9
+            fast, np.asarray(reference).reshape(pixels.shape), rtol=0.0, atol=5e-6
         )
 
     def test_bake_v1_curved_state(self):

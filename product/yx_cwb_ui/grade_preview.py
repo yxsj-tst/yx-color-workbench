@@ -324,6 +324,10 @@ class GradeImagePreview(QWidget):
         self.obs_push_btn.setObjectName("btnPushToObs")
         self.obs_push_btn.setToolTip("烘焙当前调色为 65³ LUT，并写入 OBS 的“应用 LUT”滤镜")
         self.obs_push_btn.clicked.connect(self._on_obs_push_clicked)
+        self.obs_auto_push = QCheckBox("自动推送")
+        self.obs_auto_push.setObjectName("chkObsAutoPush")
+        self.obs_auto_push.setToolTip("改参数后 350ms 自动把 33³ LUT 推给 OBS")
+        self.obs_auto_push.toggled.connect(self._on_auto_push_toggled)
         obs_form.addRow("地址", address_row)
         obs_form.addRow("密码", self.obs_password)
         target_row = QWidget()
@@ -333,11 +337,21 @@ class GradeImagePreview(QWidget):
         target_layout.addWidget(self.obs_refresh_btn, 1)
         obs_form.addRow("目标", target_row)
         obs_form.addRow("状态", self.obs_status)
-        obs_form.addRow(self.obs_push_btn)
+        auto_row = QWidget()
+        auto_layout = QHBoxLayout(auto_row)
+        auto_layout.setContentsMargins(0, 0, 0, 0)
+        auto_layout.addWidget(self.obs_push_btn, 2)
+        auto_layout.addWidget(self.obs_auto_push, 1)
+        obs_form.addRow(auto_row)
         controls.addWidget(self.obs_group)
         self._obs_worker = None
         self._obs_list_worker = None
         self._batch_worker = None
+        self._obs_connected = False
+        self._auto_push_timer = QTimer(self)
+        self._auto_push_timer.setSingleShot(True)
+        self._auto_push_timer.setInterval(350)
+        self._auto_push_timer.timeout.connect(self._auto_push_now)
         self.obs_refresh_btn.clicked.connect(self._on_obs_refresh_clicked)
         self.obs_target.currentIndexChanged.connect(self._on_obs_target_changed)
         self._load_obs_settings()
@@ -406,6 +420,7 @@ class GradeImagePreview(QWidget):
             return
         self._state = state
         self._schedule()
+        self._maybe_auto_push()
 
     def _on_hold_pressed(self) -> None:
         if self._source is None or self._mode != "graded":
@@ -494,6 +509,7 @@ class GradeImagePreview(QWidget):
             self.obs_port.blockSignals(True)
             self.obs_port.setValue(int(detected))
             self.obs_port.blockSignals(False)
+        self._obs_connected = True
         self._on_obs_targets_loaded(targets)
         version = result.get("obs_version") or "未知版本"
         port_text = f"端口 {int(detected)} · " if detected else ""
@@ -518,8 +534,39 @@ class GradeImagePreview(QWidget):
             self._set_status("OBS 里没有带“应用 LUT”滤镜的源")
 
     def _on_obs_targets_failed(self, message: str) -> None:
+        self._obs_connected = False
         self.obs_status.setText(f"OBS：连接失败（{message}）")
         self._set_status(f"读取 OBS 目标失败：{message}")
+
+    def _maybe_auto_push(self) -> None:
+        if not self.obs_auto_push.isChecked() or not self._obs_connected:
+            return
+        if not self.obs_target.currentData():
+            return
+        self._auto_push_timer.start()
+
+    def _on_auto_push_toggled(self, checked: bool) -> None:
+        if checked:
+            self._maybe_auto_push()
+
+    def _auto_push_now(self) -> None:
+        target = self.obs_target.currentData()
+        if not target or not self._obs_connected:
+            return
+        params = {
+            "host": self.obs_host.text().strip() or "127.0.0.1",
+            "port": int(self.obs_port.value()),
+            "password": self.obs_password.text(),
+            "source": str(target[0]),
+            "filter": str(target[1]),
+            "size": 33,
+        }
+        self._set_status("自动推送 LUT（33³）…")
+        worker = ObsPushWorker(self, params, self)
+        worker.completed.connect(lambda _result: self._set_status("已自动推送 LUT（33³）"))
+        worker.failed.connect(lambda message: self._set_status(f"自动推送失败：{message}"))
+        self._obs_worker = worker
+        worker.start()
 
     def _on_obs_push_clicked(self) -> None:
         if self._state is None:

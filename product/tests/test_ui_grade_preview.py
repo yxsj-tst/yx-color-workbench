@@ -436,6 +436,38 @@ class GradePreviewWindowTests(unittest.TestCase):
         self.assertEqual(preview.obs_port.value(), 4456)
         self.assertIn("4456", preview.obs_status.text())
 
+    def test_auto_push_requires_connection_and_target(self):
+        from yx_cwb_ui.grade_preview import GradeImagePreview
+
+        preview = GradeImagePreview()
+        self.assertFalse(preview.obs_auto_push.isChecked())
+        preview._maybe_auto_push()
+        self.assertFalse(preview._auto_push_timer.isActive())
+        preview._obs_connected = True
+        preview.obs_target.addItem("S / F", ("S", "F"))
+        preview.obs_target.setCurrentIndex(preview.obs_target.count() - 1)
+        preview.obs_auto_push.setChecked(True)
+        self.assertTrue(preview._auto_push_timer.isActive())
+        preview._auto_push_timer.stop()
+
+    def test_push_to_obs_size_33(self):
+        from unittest.mock import patch
+
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        calls = {}
+
+        def fake(cube, **kwargs):
+            calls["cube"] = Path(cube)
+            return {"source": "S", "filter": "F", "filter_kind": "clut_filter"}
+
+        with patch("yx_cwb_ui.grade_preview.push_lut_to_obs", fake):
+            window.grade_preview.push_to_obs(
+                host="127.0.0.1", port=4455, source="S", filter="F", size=33
+            )
+        self.assertIn("LUT_3D_SIZE 33", calls["cube"].read_text(encoding="utf-8"))
+
     def test_obs_connection_status(self):
         from yx_cwb_ui.grade_preview import GradeImagePreview
 
