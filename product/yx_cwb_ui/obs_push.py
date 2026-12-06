@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import os
+import re
 import json
 from pathlib import Path
 
@@ -22,6 +24,10 @@ DEFAULT_TIMEOUT = 10.0
 
 class ObsPushError(RuntimeError):
     """OBS is unreachable or the requested filter cannot be updated."""
+
+
+class ObsAuthRequired(ObsPushError):
+    """OBS answered the handshake but requires a WebSocket password."""
 
 
 def obs_auth(password: str, salt: str, challenge: str) -> str:
@@ -84,7 +90,7 @@ def _identify(ws, password: str) -> dict:
     identify = {"rpcVersion": 1}
     if authentication:
         if not password:
-            raise ObsPushError("OBS 启用了鉴权，请填写 WebSocket 密码")
+            raise ObsAuthRequired("OBS 启用了鉴权，请填写 WebSocket 密码")
         identify["authentication"] = obs_auth(
             password,
             str(authentication.get("salt", "")),
@@ -196,6 +202,60 @@ def probe_obs(
     }
 
 
+DEFAULT_SCAN_PORTS = tuple(range(4455, 4462))
+
+
+def _config_ports(paths: list[Path] | None = None) -> list[int]:
+    candidates = paths
+    if candidates is None:
+        appdata = os.environ.get("APPDATA", "")
+        candidates = [
+            Path(appdata) / "obs-studio" / "global.ini",
+            Path(appdata) / "obs-studio" / "plugin_config" / "obs-websocket" / "config.json",
+        ]
+    ports: list[int] = []
+    for path in candidates:
+        try:
+            text = Path(path).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        match = re.search(r'"?server_port"?\s*[:=]\s*(\d{2,5})', text, re.IGNORECASE)
+        if not match:
+            match = re.search(r"ServerPort\s*=\s*(\d{2,5})", text)
+        if match:
+            port = int(match.group(1))
+            if 1 <= port <= 65535:
+                ports.append(port)
+    return ports
+
+
+def detect_obs_port(
+    *,
+    host: str = "127.0.0.1",
+    password: str = "",
+    ports: list[int] | None = None,
+    timeout: float = 1.0,
+    probe=None,
+    config_paths: list[Path] | None = None,
+) -> dict:
+    """Find the OBS WebSocket port: config first, then 4455..4461."""
+    prober = probe or probe_obs
+    candidates = list(ports) if ports is not None else _config_ports(config_paths) + list(DEFAULT_SCAN_PORTS)
+    seen: set[int] = set()
+    for port in candidates:
+        if port in seen:
+            continue
+        seen.add(port)
+        try:
+            result = prober(host=host, port=int(port), password=password, timeout=timeout)
+        except ObsAuthRequired as error:
+            return {"port": int(port), "probe": None, "requires_password": True, "error": str(error)}
+        except ObsPushError:
+            continue
+        return {"port": int(port), "probe": result, "requires_password": False}
+    raise ObsPushError("未检测到 OBS WebSocket，请确认 OBS 已启动且服务器已开启")
+
+
 def push_lut_to_obs(
     cube_path: str | Path,
     *,
@@ -257,7 +317,9 @@ def push_lut_to_obs(
 __all__ = [
     "DEFAULT_TIMEOUT",
     "LUT_FILTER_KIND",
+    "ObsAuthRequired",
     "ObsPushError",
+    "detect_obs_port",
     "choose_filter",
     "list_filters",
     "list_inputs",

@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from .grade_lut import DEFAULT_GRID, bake_grade_lut, read_cube, write_cube
-from .obs_push import probe_obs, push_lut_to_obs
+from .obs_push import ObsPushError, detect_obs_port, probe_obs, push_lut_to_obs
 from .grade_render import (
     array_to_qimage,
     luma_histogram,
@@ -115,7 +115,23 @@ class ObsListWorker(QThread):
 
     def run(self) -> None:  # noqa: D102 - QThread override
         try:
-            self.completed.emit(probe_obs(**self._params))
+            params = dict(self._params)
+            auto = bool(params.pop("auto", False))
+            if auto:
+                found = detect_obs_port(
+                    host=params["host"], password=params["password"], timeout=1.5
+                )
+                result = found["probe"]
+                if result is None:
+                    raise ObsPushError(
+                        found.get("error")
+                        or f"检测到 OBS（端口 {found['port']}），请填写 WebSocket 密码"
+                    )
+                result["detected_port"] = found["port"]
+            else:
+                result = probe_obs(**params)
+                result["detected_port"] = int(params["port"])
+            self.completed.emit(result)
         except Exception as error:
             self.failed.emit(str(error))
 
@@ -286,9 +302,14 @@ class GradeImagePreview(QWidget):
         self.obs_port.setObjectName("obsPort")
         self.obs_port.setRange(1, 65535)
         self.obs_port.setValue(4455)
+        self.obs_auto = QCheckBox("自动")
+        self.obs_auto.setObjectName("chkObsAutoPort")
+        self.obs_auto.setChecked(True)
+        self.obs_auto.setToolTip("优先读取 OBS 配置端口，再扫描 4455–4461")
         address_layout.addWidget(self.obs_host, 2)
         address_layout.addWidget(QLabel(":"))
         address_layout.addWidget(self.obs_port, 1)
+        address_layout.addWidget(self.obs_auto)
         self.obs_password = QLineEdit()
         self.obs_password.setObjectName("obsPassword")
         self.obs_password.setEchoMode(QLineEdit.EchoMode.Password)
@@ -454,6 +475,7 @@ class GradeImagePreview(QWidget):
             "host": self.obs_host.text().strip() or "127.0.0.1",
             "port": int(self.obs_port.value()),
             "password": self.obs_password.text(),
+            "auto": self.obs_auto.isChecked(),
         }
         self.obs_refresh_btn.setEnabled(False)
         self.obs_status.setText("OBS：连接中…")
@@ -467,24 +489,32 @@ class GradeImagePreview(QWidget):
 
     def _on_obs_probe_loaded(self, result) -> None:
         targets = result.get("targets", [])
+        detected = result.get("detected_port")
+        if detected:
+            self.obs_port.blockSignals(True)
+            self.obs_port.setValue(int(detected))
+            self.obs_port.blockSignals(False)
         self._on_obs_targets_loaded(targets)
         version = result.get("obs_version") or "未知版本"
+        port_text = f"端口 {int(detected)} · " if detected else ""
         self.obs_status.setText(
-            f"OBS：已连接 · {version} · {len(targets)} 个 LUT 目标"
+            f"OBS：已连接 · {port_text}{version} · {len(targets)} 个 LUT 目标"
         )
 
     def _on_obs_targets_loaded(self, targets) -> None:
         self.obs_target.blockSignals(True)
         self.obs_target.clear()
-        for target in targets:
-            label = f"{target['source']} / {target['filter']}"
-            self.obs_target.addItem(label, (target["source"], target["filter"]))
+        if targets:
+            for target in targets:
+                label = f"{target['source']} / {target['filter']}"
+                self.obs_target.addItem(label, (target["source"], target["filter"]))
+        else:
+            self.obs_target.addItem("（没有带 LUT 滤镜的源）", None)
         self.obs_target.blockSignals(False)
         if targets:
             self._restore_obs_target()
             self._set_status(f"找到 {len(targets)} 个 OBS LUT 目标")
         else:
-            self.obs_target.addItem("（没有带 LUT 滤镜的源）", None)
             self._set_status("OBS 里没有带“应用 LUT”滤镜的源")
 
     def _on_obs_targets_failed(self, message: str) -> None:

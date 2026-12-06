@@ -12,7 +12,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "product"))
 
 from yx_cwb_ui.obs_push import (  # noqa: E402
+    ObsAuthRequired,
     ObsPushError,
+    detect_obs_port,
     list_lut_targets,
     obs_auth,
     probe_obs,
@@ -223,6 +225,49 @@ class ObsPushTests(unittest.TestCase):
                 push._default_connect("127.0.0.1", 1, 0.1)
         finally:
             push.websocket = original
+
+    def test_detect_port_scans_until_success(self):
+        attempts = []
+
+        def fake(host, port, password, timeout):
+            attempts.append(port)
+            if port == 4456:
+                return {"obs_version": "30.0.0", "targets": []}
+            raise ObsPushError("refused")
+
+        result = detect_obs_port(ports=[4455, 4456], probe=fake)
+        self.assertEqual(result["port"], 4456)
+        self.assertFalse(result["requires_password"])
+        self.assertEqual(attempts, [4455, 4456])
+
+    def test_detect_port_reports_auth_requirement(self):
+        def fake(host, port, password, timeout):
+            raise ObsAuthRequired("password required")
+
+        result = detect_obs_port(ports=[4455], probe=fake)
+        self.assertEqual(result["port"], 4455)
+        self.assertTrue(result["requires_password"])
+        self.assertIsNone(result["probe"])
+
+    def test_detect_port_reads_config_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory) / "global.ini"
+            config.write_text("[OBSWebSocket]\nServerPort=4460\n", encoding="utf-8")
+
+            def fake(host, port, password, timeout):
+                if port == 4460:
+                    return {"obs_version": "30.0.0", "targets": []}
+                raise ObsPushError("refused")
+
+            result = detect_obs_port(config_paths=[config], probe=fake)
+        self.assertEqual(result["port"], 4460)
+
+    def test_detect_port_fails_when_nothing_answers(self):
+        def fake(host, port, password, timeout):
+            raise ObsPushError("refused")
+
+        with self.assertRaises(ObsPushError):
+            detect_obs_port(ports=[4455, 4456], probe=fake)
 
     def test_missing_cube_rejected(self):
         with self.assertRaises(ObsPushError):

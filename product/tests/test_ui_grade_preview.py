@@ -421,6 +421,21 @@ class GradePreviewWindowTests(unittest.TestCase):
             self.assertEqual(restored.obs_password.text(), "")
             self.assertNotIn("obs/password", settings.allKeys())
 
+    def test_obs_auto_port_updates_field(self):
+        from yx_cwb_ui.grade_preview import GradeImagePreview
+
+        preview = GradeImagePreview()
+        self.assertTrue(preview.obs_auto.isChecked())
+        preview._on_obs_probe_loaded(
+            {
+                "detected_port": 4456,
+                "obs_version": "30.0.0",
+                "targets": [],
+            }
+        )
+        self.assertEqual(preview.obs_port.value(), 4456)
+        self.assertIn("4456", preview.obs_status.text())
+
     def test_obs_connection_status(self):
         from yx_cwb_ui.grade_preview import GradeImagePreview
 
