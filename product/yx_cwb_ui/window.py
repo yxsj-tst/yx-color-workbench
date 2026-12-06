@@ -736,9 +736,9 @@ class WorkbenchMainWindow(QMainWindow):
             pass
         self.refresh()
 
-    def _on_graph_node_added(self) -> None:
+    def _on_graph_node_added(self, branch: int = 0) -> None:
         try:
-            self._bridge.add_graph_grade_node()
+            self._bridge.add_graph_grade_node(branch=int(branch))
         except Exception:
             pass
         self.refresh()

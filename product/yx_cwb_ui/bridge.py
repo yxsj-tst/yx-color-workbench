@@ -349,28 +349,41 @@ class WorkbenchUiBridge:
         draft["graph"]["enabled"] = enabled
         return self._commit(draft)
 
-    def add_graph_grade_node(self, name: str = "调色") -> dict:
+    def add_graph_grade_node(self, name: str = "调色", branch: int | None = None) -> dict:
         self._require_grade_editable()
         draft = copy.deepcopy(self._grade)
         graph = draft["graph"]
         if len(graph["nodes"]) >= 9:
             raise ProtocolError("graph supports at most 9 nodes")
-        output = next(node for node in graph["nodes"] if node["type"] == 5)
-        previous_edge = next(edge for edge in graph["edges"] if edge["to"] == output["id"])
         new_id = max(node["id"] for node in graph["nodes"]) + 1
-        graph["nodes"].append(
-            {
-                "id": new_id,
-                "type": 1,
-                "name": str(name)[:32] or "调色",
-                "enabled": True,
-                "mix": 1.0,
-                "grade": {},
-            }
-        )
-        graph["edges"] = [edge for edge in graph["edges"] if edge is not previous_edge]
-        graph["edges"].append({"from": previous_edge["from"], "to": new_id, "fromPort": 0, "toPort": 0})
-        graph["edges"].append({"from": new_id, "to": output["id"], "fromPort": 0, "toPort": 0})
+        node = {
+            "id": new_id,
+            "type": 1,
+            "name": str(name)[:32] or "调色",
+            "enabled": True,
+            "mix": 1.0,
+            "grade": {},
+        }
+        mixes = [item for item in graph["nodes"] if item["type"] == 2]
+        if mixes:
+            require(branch in (0, 1), "parallel graph needs branch 0 or 1")
+            mix = mixes[0]
+            incoming = next(
+                edge
+                for edge in graph["edges"]
+                if edge["to"] == mix["id"] and edge["toPort"] == branch
+            )
+            previous = incoming["from"]
+            graph["edges"] = [edge for edge in graph["edges"] if edge is not incoming]
+            graph["edges"].append({"from": previous, "to": new_id, "fromPort": 0, "toPort": 0})
+            graph["edges"].append({"from": new_id, "to": mix["id"], "fromPort": 0, "toPort": branch})
+        else:
+            output = next(item for item in graph["nodes"] if item["type"] == 5)
+            previous_edge = next(edge for edge in graph["edges"] if edge["to"] == output["id"])
+            graph["edges"] = [edge for edge in graph["edges"] if edge is not previous_edge]
+            graph["edges"].append({"from": previous_edge["from"], "to": new_id, "fromPort": 0, "toPort": 0})
+            graph["edges"].append({"from": new_id, "to": output["id"], "fromPort": 0, "toPort": 0})
+        graph["nodes"].append(node)
         return self._commit(draft)
 
     def remove_graph_grade_node(self, node_id: int) -> dict:
@@ -386,7 +399,12 @@ class WorkbenchUiBridge:
             edge for edge in graph["edges"] if edge not in (incoming, outgoing)
         ]
         graph["edges"].append(
-            {"from": incoming["from"], "to": outgoing["to"], "fromPort": 0, "toPort": 0}
+            {
+                "from": incoming["from"],
+                "to": outgoing["to"],
+                "fromPort": 0,
+                "toPort": outgoing["toPort"],
+            }
         )
         graph["nodes"] = [node for node in graph["nodes"] if node["id"] != node_id]
         return self._commit(draft)

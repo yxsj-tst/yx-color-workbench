@@ -211,6 +211,31 @@ class GradePreviewWindowTests(unittest.TestCase):
             places=3,
         )
 
+    def test_parallel_branch_add_and_remove(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        panel = window.grade_panel
+        panel.graph_parallel_btn.click()
+        before = len(
+            [n for n in window.bridge.grade_snapshot()["state"]["graph"]["nodes"] if n["type"] == 1]
+        )
+        panel.graph_branch_combo.setCurrentIndex(1)
+        panel.graph_add_btn.click()
+        state = window.bridge.grade_snapshot()["state"]
+        self.assertEqual(
+            len([n for n in state["graph"]["nodes"] if n["type"] == 1]), before + 1
+        )
+        grade_row = next(
+            index for index, node in enumerate(state["graph"]["nodes"]) if node["type"] == 1
+        )
+        panel.graph_list.setCurrentRow(grade_row)
+        panel.graph_remove_btn.click()
+        state = window.bridge.grade_snapshot()["state"]
+        self.assertEqual(
+            len([n for n in state["graph"]["nodes"] if n["type"] == 1]), before
+        )
+
     def test_parallel_graph_button_and_mix_control(self):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)

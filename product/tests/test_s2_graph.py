@@ -190,6 +190,25 @@ class GraphApplyTests(unittest.TestCase):
 
 
 class GraphBridgeTests(unittest.TestCase):
+    def test_add_and_remove_node_in_branch(self):
+        from yx_cwb_s3.stages import GRADE_STAGE_ID
+        from yx_cwb_ui.bridge import WorkbenchUiBridge
+
+        bridge = WorkbenchUiBridge()
+        bridge.select_stage(GRADE_STAGE_ID)
+        bridge.make_parallel_graph()
+        before = len([n for n in bridge.grade_snapshot()["state"]["graph"]["nodes"] if n["type"] == 1])
+        bridge.add_graph_grade_node("B 追加", branch=1)
+        state = bridge.grade_snapshot()["state"]
+        after = [n for n in state["graph"]["nodes"] if n["type"] == 1]
+        self.assertEqual(len(after), before + 1)
+        added = next(node for node in after if node["name"] == "B 追加")
+        bridge.remove_graph_grade_node(added["id"])
+        state = bridge.grade_snapshot()["state"]
+        self.assertEqual(
+            len([n for n in state["graph"]["nodes"] if n["type"] == 1]), before
+        )
+
     def test_make_parallel_graph_and_edit_mix(self):
         from yx_cwb_s3.stages import GRADE_STAGE_ID
         from yx_cwb_ui.bridge import WorkbenchUiBridge

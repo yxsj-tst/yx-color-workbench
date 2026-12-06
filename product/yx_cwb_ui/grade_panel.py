@@ -61,7 +61,7 @@ class GradeControlsPanel(QWidget):
     style_lut_changed = Signal(bool, float)
     lut_domain_changed = Signal(str, object)
     graph_enabled_changed = Signal(bool)
-    graph_node_added = Signal()
+    graph_node_added = Signal(int)
     graph_node_removed = Signal(int)
     graph_node_changed = Signal(int, str, float)
     graph_parallel_requested = Signal()
@@ -270,12 +270,17 @@ class GradeControlsPanel(QWidget):
         node_button_layout = QHBoxLayout(node_buttons)
         node_button_layout.setContentsMargins(0, 0, 0, 0)
         self.graph_add_btn = QPushButton("添加一级节点")
-        self.graph_add_btn.clicked.connect(self.graph_node_added.emit)
+        self.graph_branch_combo = QComboBox()
+        self.graph_branch_combo.addItems(["A 支路", "B 支路"])
+        self.graph_add_btn.clicked.connect(
+            lambda: self.graph_node_added.emit(self.graph_branch_combo.currentIndex())
+        )
         self.graph_remove_btn = QPushButton("删除选中")
         self.graph_remove_btn.clicked.connect(self._on_graph_remove)
         self.graph_parallel_btn = QPushButton("切换并行图")
         self.graph_parallel_btn.clicked.connect(self.graph_parallel_requested.emit)
         node_button_layout.addWidget(self.graph_add_btn)
+        node_button_layout.addWidget(self.graph_branch_combo)
         node_button_layout.addWidget(self.graph_remove_btn)
         node_button_layout.addWidget(self.graph_parallel_btn)
         self.graph_exposure = _spin(-8.0, 8.0, 0.05)
@@ -542,6 +547,7 @@ class GradeControlsPanel(QWidget):
             return
         is_grade = node["type"] == 1
         is_mix = node["type"] == 2
+        self.graph_remove_btn.setEnabled(bool(self._graph_editable) and is_grade)
         self._syncing = True
         try:
             self.graph_exposure.setEnabled(is_grade)
@@ -644,8 +650,11 @@ class GradeControlsPanel(QWidget):
             self._load_hue_sector(self.hue_sector_combo.currentIndex())
             self.graph_enabled.setChecked(bool(state["graph"]["enabled"]))
             has_mix = any(node["type"] == 2 for node in state["graph"]["nodes"])
-            self.graph_add_btn.setEnabled(editable and not has_mix)
-            self.graph_remove_btn.setEnabled(editable and not has_mix)
+            self._graph_editable = editable
+            self.graph_add_btn.setEnabled(editable)
+            self.graph_branch_combo.setVisible(has_mix)
+            self.graph_parallel_btn.setEnabled(editable and not has_mix)
+            self.graph_remove_btn.setEnabled(False)
             self._graph_nodes = {node["id"]: node for node in state["graph"]["nodes"]}
             self.graph_list.blockSignals(True)
             self.graph_list.clear()
@@ -712,6 +721,7 @@ class GradeControlsPanel(QWidget):
                 self.graph_enabled,
                 self.graph_list,
                 self.graph_add_btn,
+                self.graph_branch_combo,
                 self.graph_remove_btn,
                 self.graph_parallel_btn,
                 self.graph_exposure,
