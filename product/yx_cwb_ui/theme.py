@@ -22,7 +22,13 @@ QLabel#appTitle {
     color: #f5f6f7;
 }
 QLabel#appSubtitle {
-    color: #9aa0a6;
+    color: #8f959d;
+    font-size: 12px;
+}
+QLabel#regionASummary {
+    color: #c9cdd3;
+    font-size: 12px;
+    padding: 2px 4px;
 }
 QLabel#regionTitle {
     color: #c9cdd3;
@@ -57,6 +63,7 @@ QListWidget::item {
 QListWidget::item:selected {
     background: #2f6feb;
     color: #ffffff;
+    border-left: 3px solid #8ab4ff;
 }
 QPushButton {
     background: #2a2d33;
@@ -97,6 +104,19 @@ QComboBox::drop-down {
 }
 QCheckBox {
     spacing: 6px;
+}
+QGroupBox#sessionBox QCheckBox {
+    background: #202226;
+    border: 1px solid #343841;
+    border-radius: 10px;
+    padding: 3px 9px;
+}
+QGroupBox#sessionBox QCheckBox:hover {
+    border-color: #4a4f57;
+}
+QGroupBox#sessionBox QCheckBox:checked {
+    background: #1f3355;
+    border-color: #2f6feb;
 }
 QLabel#gradePreviewImage {
     background: #121316;

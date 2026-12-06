@@ -67,6 +67,15 @@ class WindowSmokeTests(unittest.TestCase):
         self.assertIn("tex=live/ok", window.preview_label.text())
         self.assertIn("src=mock", window.preview_label.text())
 
+    def test_session_summary_is_readable_chinese(self):
+        bridge = WorkbenchUiBridge()
+        window = create_main_window(bridge)
+        window.refresh()
+        text = window.a_summary.text()
+        self.assertIn("OBS", text)
+        self.assertIn("目标", text)
+        self.assertNotIn("connected=", text)
+
     def test_undo_button_restores_previous_grade(self):
         bridge = WorkbenchUiBridge()
         window = create_main_window(bridge)

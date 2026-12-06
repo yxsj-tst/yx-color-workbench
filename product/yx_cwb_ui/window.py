@@ -56,7 +56,7 @@ class WorkbenchMainWindow(QMainWindow):
         title_box = QVBoxLayout()
         app_title = QLabel("YX 调色工作台")
         app_title.setObjectName("appTitle")
-        subtitle = QLabel("本地图片调色预览 · 未连接 OBS")
+        subtitle = QLabel("本地图片调色 · 参考预览")
         subtitle.setObjectName("appSubtitle")
         title_box.addWidget(app_title)
         title_box.addWidget(subtitle)
@@ -64,6 +64,7 @@ class WorkbenchMainWindow(QMainWindow):
         header.addStretch(1)
 
         session_box = QGroupBox("会话")
+        session_box.setObjectName("sessionBox")
         session_row = QHBoxLayout(session_box)
         session_row.setContentsMargins(10, 8, 10, 8)
         self.chk_connected = QCheckBox("OBS 已连接")
@@ -92,6 +93,7 @@ class WorkbenchMainWindow(QMainWindow):
         self.a_summary = QLabel()
         self.a_summary.setObjectName("regionASummary")
         self.a_summary.setWordWrap(True)
+        self.a_summary.setTextFormat(Qt.TextFormat.RichText)
         outer.addWidget(self.a_summary)
 
         main = QHBoxLayout()
@@ -266,12 +268,35 @@ class WorkbenchMainWindow(QMainWindow):
 
         self._syncing = False
 
+    @staticmethod
+    def _session_summary(top: dict) -> str:
+        def chip(active: bool, colour: str, text: str) -> str:
+            dot = colour if active else "#4d525a"
+            return f"<span style='color:{dot}'>●</span>&nbsp;{text}"
+
+        parts = [
+            chip(top["connected"], "#69db7c", "OBS 已连接" if top["connected"] else "OBS 未连接"),
+            chip(
+                top["target_confirmed"],
+                "#5aa0ff",
+                "目标已确认" if top["target_confirmed"] else "目标未确认",
+            ),
+            chip(
+                top["signal_confirmed"],
+                "#69db7c",
+                "信号已确认" if top["signal_confirmed"] else "信号未确认",
+            ),
+        ]
+        if top["ambiguous_target"]:
+            parts.append(chip(True, "#ffa94d", "目标不明确"))
+        return "&nbsp;&nbsp;&nbsp;&nbsp;".join(parts)
+
     def refresh(self) -> None:
         vm = self._bridge.view_model()
         self._syncing = True
         try:
             self.setWindowTitle("YX 调色工作台 — 本地预览")
-            self.a_summary.setText(vm["A_top"]["summary"])
+            self.a_summary.setText(self._session_summary(vm["A_top"]))
             self.chk_connected.setChecked(vm["A_top"]["connected"])
             self.chk_target.setChecked(vm["A_top"]["target_confirmed"])
             self.chk_signal.setChecked(vm["A_top"]["signal_confirmed"])
@@ -336,7 +361,7 @@ class WorkbenchMainWindow(QMainWindow):
             )
             self.status_hint.setText(
                 f"{vm['B_stages']['stages'][current_row]['name']} · 显示{mode_text} · "
-                f"{image_text} · 本地预览，未连接 OBS"
+                f"{image_text} · 本地参考预览"
             )
         finally:
             self._syncing = False
