@@ -11,6 +11,7 @@ from yx_cwb_s2.grade_state import (
     neutral_grade_state_v2,
     neutral_grade_state_v3,
     neutral_grade_state_v4,
+    neutral_grade_state_v5,
     upgrade_grade_state,
     validate_grade_state,
 )
@@ -42,7 +43,7 @@ class WorkbenchUiBridge:
         texture_path: UiTexturePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
-        raw = neutral_grade_state_v4() if grade_state is None else grade_state
+        raw = neutral_grade_state_v5() if grade_state is None else grade_state
         self._grade = validate_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
         self._preview = (
@@ -309,7 +310,7 @@ class WorkbenchUiBridge:
 
     def reset_grade(self) -> dict:
         self._require_grade_editable()
-        return self._commit(neutral_grade_state_v4(revision=0))
+        return self._commit(neutral_grade_state_v5(revision=0))
 
     def update_primary_wheel(self, x: float, y: float) -> dict:
         self._require_grade_editable()
@@ -393,6 +394,39 @@ class WorkbenchUiBridge:
         require(type(layer) is dict, "secondary layer must be an object")
         draft = copy.deepcopy(self._grade)
         draft["secondaries"] = [copy.deepcopy(layer)]
+        return self._commit(draft)
+
+    def update_levels(self, channel: str, field: str, value: float) -> dict:
+        self._require_grade_editable()
+        require(channel in ("r", "g", "b"), "unknown levels channel")
+        require(field in ("in", "gamma", "out"), "unknown levels field")
+        draft = copy.deepcopy(self._grade)
+        draft["levels"][channel][field] = float(value)
+        return self._commit(draft)
+
+    def update_split_tone(self, field: str, value) -> dict:
+        self._require_grade_editable()
+        require(
+            field
+            in (
+                "enabled",
+                "shadow_hue",
+                "shadow_strength",
+                "highlight_hue",
+                "highlight_strength",
+                "balance",
+            ),
+            "unknown split tone field",
+        )
+        draft = copy.deepcopy(self._grade)
+        draft["split_tone"][field] = value
+        return self._commit(draft)
+
+    def update_monochrome(self, field: str, value) -> dict:
+        self._require_grade_editable()
+        require(field in ("enabled", "amount"), "unknown monochrome field")
+        draft = copy.deepcopy(self._grade)
+        draft["monochrome"][field] = value
         return self._commit(draft)
 
     def update_input_range(self, range_value: str) -> dict:

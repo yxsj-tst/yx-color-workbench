@@ -7,6 +7,7 @@ reference implementation.  It never touches OBS, GPU shared textures or devices.
 
 from __future__ import annotations
 
+import colorsys
 import math
 
 import numpy as np
@@ -15,7 +16,14 @@ from PySide6.QtGui import QImage
 
 from yx_cwb_s2.apply import apply_grade_state
 from yx_cwb_s2.curve import curve_tangents
-from yx_cwb_s2.grade_state import SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, validate_grade_state
+from yx_cwb_s2.grade_state import (
+    SCHEMA_V1,
+    SCHEMA_V2,
+    SCHEMA_V3,
+    SCHEMA_V4,
+    SCHEMA_V5,
+    validate_grade_state,
+)
 from yx_cwb_s2.hlg import (
     BT2020_LUMA,
     RGB2020_TO_XYZ,
@@ -384,6 +392,48 @@ def _slog3_to_rec709_array(values: np.ndarray) -> np.ndarray:
     return np.clip(encoded, 0.0, 1.0)
 
 
+
+
+def _apply_levels_array(out: np.ndarray, levels: dict) -> np.ndarray:
+    for channel, key in enumerate(("r", "g", "b")):
+        level = levels[key]
+        span = 1.0 - level["in"]
+        values = np.clip(out[..., channel], 0.0, 1.0)
+        values = np.clip((values - level["in"]) / span, 0.0, None) ** (1.0 / level["gamma"])
+        out[..., channel] = values * level["out"]
+    return out
+
+
+def _hue_direction_array(hue: float) -> np.ndarray:
+    red, green, blue = colorsys.hsv_to_rgb((hue % 360.0) / 360.0, 1.0, 1.0)
+    mean = (red + green + blue) / 3.0
+    return np.array([red - mean, green - mean, blue - mean], dtype=np.float64)
+
+
+def _apply_creative_array(out: np.ndarray, grade: dict) -> np.ndarray:
+    out = _apply_levels_array(out, grade["levels"])
+    split = grade["split_tone"]
+    if split["enabled"]:
+        luma = out @ _LUMA
+        balance = split["balance"]
+        if balance > 0.0:
+            shadow_weight = np.clip((balance - luma) / balance, 0.0, 1.0)
+        else:
+            shadow_weight = np.where(luma <= 0.0, 1.0, 0.0)
+        if balance < 1.0:
+            highlight_weight = np.clip((luma - balance) / (1.0 - balance), 0.0, 1.0)
+        else:
+            highlight_weight = np.where(luma >= 1.0, 1.0, 0.0)
+        shadow = _hue_direction_array(split["shadow_hue"]) * split["shadow_strength"]
+        highlight = _hue_direction_array(split["highlight_hue"]) * split["highlight_strength"]
+        out = out + shadow * shadow_weight[..., None] + highlight * highlight_weight[..., None]
+    mono = grade["monochrome"]
+    if mono["enabled"]:
+        luma = out @ _LUMA
+        out = out * (1.0 - mono["amount"]) + luma[..., None] * mono["amount"]
+    return out
+
+
 def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     """Apply a validated grade_state to an (h, w, 3) float array; returns a new array."""
     pixels = np.asarray(rgb, dtype=np.float64)
@@ -430,7 +480,7 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = y[..., None] + primary["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4):
+    if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5):
         grid = np.linspace(0.0, 1.0, _CURVE_TABLE_SIZE)
         master_table = _apply_curve_array(grid, grade["curve"]["master"])
         for channel, key in enumerate(("r", "g", "b")):
@@ -454,13 +504,21 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = y[..., None] + cdl["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    if grade["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4):
+    if grade["schema"] == SCHEMA_V5:
+        levels_neutral = all(
+            level["in"] == 0.0 and level["gamma"] == 1.0 and level["out"] == 1.0
+            for level in grade["levels"].values()
+        )
+        if not levels_neutral or grade["split_tone"]["enabled"] or grade["monochrome"]["enabled"]:
+            out = _apply_creative_array(out, grade)
+
+    if grade["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5):
         out = _apply_secondaries_array(out, grade["secondaries"])
 
     lut_state = grade["lut"]
     if lut_state["enabled"] and lut_state["intensity"] > 0.0:
         t = float(lut_state["intensity"])
-        if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4):
+        if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5):
             if lut is None:
                 raise ValueError("enabled v1 LUT requires lut data")
             looked = _sample_lut_array(lut, int(lut_state["size"]), out)

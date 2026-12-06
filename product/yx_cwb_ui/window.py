@@ -143,6 +143,9 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.wheel_changed.connect(self._on_wheel)
         self.grade_panel.primary_wheel_changed.connect(self._on_primary_wheel)
         self.grade_panel.curve_changed.connect(self._on_curve)
+        self.grade_panel.levels_changed.connect(self._on_levels)
+        self.grade_panel.split_changed.connect(self._on_split)
+        self.grade_panel.mono_changed.connect(self._on_mono)
         self.grade_panel.secondary_changed.connect(self._on_secondary)
         self.grade_panel.eyedropper_toggled.connect(self.grade_preview.set_pick_mode)
         self.grade_panel.mask_toggled.connect(self.grade_preview.set_mask_view)
@@ -672,6 +675,27 @@ class WorkbenchMainWindow(QMainWindow):
 
     def _on_picked_hsl(self, hue: float, saturation: float, value: float) -> None:
         self.grade_panel.secondaries.apply_pick(hue, saturation, value)
+        self.refresh()
+
+    def _on_levels(self, channel: str, field: str, value: float) -> None:
+        try:
+            self._bridge.update_levels(channel, field, value)
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_split(self, field: str, value) -> None:
+        try:
+            self._bridge.update_split_tone(field, value)
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_mono(self, field: str, value) -> None:
+        try:
+            self._bridge.update_monochrome(field, value)
+        except Exception:
+            pass
         self.refresh()
 
     def _on_curve(self, channel: str, points) -> None:

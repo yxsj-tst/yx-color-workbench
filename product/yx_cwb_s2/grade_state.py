@@ -20,6 +20,7 @@ SCHEMA_V1 = "yx-color-workbench.grade-state.v1"
 SCHEMA_V2 = "yx-color-workbench.grade-state.v2"
 SCHEMA_V3 = "yx-color-workbench.grade-state.v3"
 SCHEMA_V4 = "yx-color-workbench.grade-state.v4"
+SCHEMA_V5 = "yx-color-workbench.grade-state.v5"
 MAX_SECONDARIES = 4
 INPUT_PROFILES = frozenset(
     {
@@ -41,6 +42,7 @@ _ROOT_V1 = {"schema", "revision", "input", "primary", "curve", "cdl", "lut", "ou
 _ROOT_V2 = _ROOT_V1 | {"secondaries"}
 _ROOT_V3 = _ROOT_V2
 _ROOT_V4 = _ROOT_V3
+_ROOT_V5 = _ROOT_V4 | {"levels", "split_tone", "monochrome"}
 _RANGE_VALUES = frozenset({"full", "limited"})
 _SECONDARY = {"enabled", "name", "qualifier", "window", "adjust"}
 _QUALIFIER = {"hue_center", "hue_width", "sat_range", "luma_range", "softness"}
@@ -90,6 +92,26 @@ def neutral_grade_state(*, revision: int = 0) -> dict:
         "lut": {"enabled": False, "intensity": 0.0},
         "output": {"black": 0.0, "white": 1.0, "softclip": 0.0},
     }
+
+
+def neutral_grade_state_v5(*, revision: int = 0) -> dict:
+    """Current neutral state: v4 plus Levels, split tone and monochrome."""
+    state = neutral_grade_state_v4(revision=revision)
+    state["schema"] = SCHEMA_V5
+    state["levels"] = {
+        channel: {"in": 0.0, "gamma": 1.0, "out": 1.0}
+        for channel in ("r", "g", "b")
+    }
+    state["split_tone"] = {
+        "enabled": False,
+        "shadow_hue": 210.0,
+        "shadow_strength": 0.0,
+        "highlight_hue": 45.0,
+        "highlight_strength": 0.0,
+        "balance": 0.5,
+    }
+    state["monochrome"] = {"enabled": False, "amount": 1.0}
+    return state
 
 
 def neutral_grade_state_v4(*, revision: int = 0) -> dict:
@@ -223,6 +245,60 @@ def _validate_secondary(raw, index: int, with_hue_shift: bool = False) -> dict:
     }
 
 
+def _validate_level_channel(raw, label: str) -> dict:
+    exact_fields(raw, {"in", "gamma", "out"}, label)
+    low = as_number(raw["in"], label=f"{label}.in")
+    gamma = as_number(raw["gamma"], label=f"{label}.gamma")
+    high = as_number(raw["out"], label=f"{label}.out")
+    require(0.0 <= low < 1.0, f"{label}.in out of range")
+    require(0.1 <= gamma <= 10.0, f"{label}.gamma out of range")
+    require(0.0 < high <= 4.0, f"{label}.out out of range")
+    return {"in": low, "gamma": gamma, "out": high}
+
+
+def _validate_levels(raw) -> dict:
+    exact_fields(raw, {"r", "g", "b"}, "levels")
+    return {
+        channel: _validate_level_channel(raw[channel], f"levels.{channel}")
+        for channel in ("r", "g", "b")
+    }
+
+
+def _validate_split_tone(raw) -> dict:
+    exact_fields(
+        raw,
+        {"enabled", "shadow_hue", "shadow_strength", "highlight_hue", "highlight_strength", "balance"},
+        "split_tone",
+    )
+    enabled = as_bool(raw["enabled"], label="split_tone.enabled")
+    shadow_hue = as_number(raw["shadow_hue"], label="split_tone.shadow_hue")
+    shadow_strength = as_number(raw["shadow_strength"], label="split_tone.shadow_strength")
+    highlight_hue = as_number(raw["highlight_hue"], label="split_tone.highlight_hue")
+    highlight_strength = as_number(raw["highlight_strength"], label="split_tone.highlight_strength")
+    balance = as_number(raw["balance"], label="split_tone.balance")
+    require(0.0 <= shadow_hue <= 360.0, "split_tone.shadow_hue out of range")
+    require(0.0 <= highlight_hue <= 360.0, "split_tone.highlight_hue out of range")
+    require(0.0 <= shadow_strength <= 1.0, "split_tone.shadow_strength out of range")
+    require(0.0 <= highlight_strength <= 1.0, "split_tone.highlight_strength out of range")
+    require(0.0 <= balance <= 1.0, "split_tone.balance out of range")
+    return {
+        "enabled": enabled,
+        "shadow_hue": shadow_hue,
+        "shadow_strength": shadow_strength,
+        "highlight_hue": highlight_hue,
+        "highlight_strength": highlight_strength,
+        "balance": balance,
+    }
+
+
+def _validate_monochrome(raw) -> dict:
+    exact_fields(raw, {"enabled", "amount"}, "monochrome")
+    enabled = as_bool(raw["enabled"], label="monochrome.enabled")
+    amount = as_number(raw["amount"], label="monochrome.amount")
+    require(0.0 <= amount <= 1.0, "monochrome.amount out of range")
+    return {"enabled": enabled, "amount": amount}
+
+
 def _validate_secondaries(raw, with_hue_shift: bool = False) -> list[dict]:
     require(type(raw) is list and len(raw) <= MAX_SECONDARIES, "secondaries out of range")
     return [
@@ -338,6 +414,23 @@ def _validate_lut_v1(raw) -> dict:
 def validate_grade_state(raw: dict) -> dict:
     require(type(raw) is dict, "grade_state must be an object")
     schema = raw.get("schema")
+    if schema == SCHEMA_V5:
+        exact_fields(raw, _ROOT_V5, "grade_state")
+        require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
+        return {
+            "schema": SCHEMA_V5,
+            "revision": raw["revision"],
+            "input": _validate_input(raw["input"], with_range=True),
+            "primary": _validate_primary(raw["primary"]),
+            "curve": _validate_curve(raw["curve"]),
+            "cdl": _validate_cdl(raw["cdl"]),
+            "lut": _validate_lut_v1(raw["lut"]),
+            "output": _validate_output(raw["output"]),
+            "secondaries": _validate_secondaries(raw["secondaries"], with_hue_shift=True),
+            "levels": _validate_levels(raw["levels"]),
+            "split_tone": _validate_split_tone(raw["split_tone"]),
+            "monochrome": _validate_monochrome(raw["monochrome"]),
+        }
     if schema == SCHEMA_V4:
         exact_fields(raw, _ROOT_V4, "grade_state")
         require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
@@ -411,7 +504,7 @@ def validate_grade_state(raw: dict) -> dict:
 def upgrade_grade_state(raw: dict) -> dict:
     """Return a v3 state; older schemas are lifted with identity/empty additions."""
     state = validate_grade_state(raw)
-    if state["schema"] == SCHEMA_V4:
+    if state["schema"] == SCHEMA_V5:
         return state
     if state["schema"] == SCHEMA:
         upgraded = copy.deepcopy(state)
@@ -436,9 +529,22 @@ def upgrade_grade_state(raw: dict) -> dict:
     for layer in layers:
         layer["adjust"].setdefault("hue_shift", 0.0)
     final = copy.deepcopy(state)
-    final["schema"] = SCHEMA_V4
+    final["schema"] = SCHEMA_V5
     final["input"].setdefault("range", "full")
     final["secondaries"] = layers
+    final["levels"] = {
+        channel: {"in": 0.0, "gamma": 1.0, "out": 1.0}
+        for channel in ("r", "g", "b")
+    }
+    final["split_tone"] = {
+        "enabled": False,
+        "shadow_hue": 210.0,
+        "shadow_strength": 0.0,
+        "highlight_hue": 45.0,
+        "highlight_strength": 0.0,
+        "balance": 0.5,
+    }
+    final["monochrome"] = {"enabled": False, "amount": 1.0}
     return validate_grade_state(final)
 
 
@@ -456,6 +562,7 @@ __all__ = [
     "SCHEMA_V2",
     "SCHEMA_V3",
     "SCHEMA_V4",
+    "SCHEMA_V5",
     "MAX_SECONDARIES",
     "INPUT_PROFILES",
     "LUT_SIZES",
@@ -466,6 +573,7 @@ __all__ = [
     "neutral_grade_state_v2",
     "neutral_grade_state_v3",
     "neutral_grade_state_v4",
+    "neutral_grade_state_v5",
     "upgrade_grade_state",
     "validate_grade_state",
     "content_hash",

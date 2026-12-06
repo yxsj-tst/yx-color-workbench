@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -57,6 +58,9 @@ class GradeControlsPanel(QWidget):
     input_changed = Signal(str, float)
     input_profile_changed = Signal(str)
     input_range_changed = Signal(str)
+    levels_changed = Signal(str, str, float)
+    split_changed = Signal(str, object)
+    mono_changed = Signal(str, object)
     output_changed = Signal(str, float)
     wheel_changed = Signal(str, object)
     primary_wheel_changed = Signal(float, float)
@@ -141,6 +145,80 @@ class GradeControlsPanel(QWidget):
         cdl_form.addRow("幂 Power", _rgb_row(self.cdl_power))
         cdl_form.addRow("CDL 饱和", self.cdl_sat)
         self.tabs.addTab(_page(cdl_form), "CDL")
+
+        # 风格：Levels / 分离色调 / 单色
+        creative = QWidget()
+        creative_layout = QVBoxLayout(creative)
+        creative_layout.setContentsMargins(8, 8, 8, 8)
+        levels_group = QGroupBox("Levels（每通道）")
+        levels_form = QFormLayout(levels_group)
+        self.levels_boxes: dict[str, dict[str, QDoubleSpinBox]] = {}
+        for channel in ("r", "g", "b"):
+            boxes = {
+                "in": _spin(0.0, 0.99, 0.01),
+                "gamma": _spin(0.1, 10.0, 0.05, 2),
+                "out": _spin(0.01, 4.0, 0.01),
+            }
+            self.levels_boxes[channel] = boxes
+            row = QWidget()
+            row_layout = QHBoxLayout(row)
+            row_layout.setContentsMargins(0, 0, 0, 0)
+            for label, field in (("入", "in"), ("γ", "gamma"), ("出", "out")):
+                row_layout.addWidget(QLabel(label))
+                row_layout.addWidget(boxes[field], 1)
+                boxes[field].valueChanged.connect(
+                    lambda value, c=channel, f=field: self._emit_level(c, f, value)
+                )
+            levels_form.addRow(channel.upper(), row)
+        creative_layout.addWidget(levels_group)
+        split_group = QGroupBox("分离色调")
+        split_form = QFormLayout(split_group)
+        self.split_enabled = QCheckBox("启用")
+        self.split_enabled.toggled.connect(
+            lambda checked: self._emit_split("enabled", checked)
+        )
+        self.split_shadow_hue = _spin(0.0, 360.0, 1.0, 1)
+        self.split_shadow_strength = _spin(0.0, 1.0, 0.01)
+        self.split_highlight_hue = _spin(0.0, 360.0, 1.0, 1)
+        self.split_highlight_strength = _spin(0.0, 1.0, 0.01)
+        self.split_balance = _spin(0.0, 1.0, 0.01)
+        for field, box in (
+            ("shadow_hue", self.split_shadow_hue),
+            ("shadow_strength", self.split_shadow_strength),
+            ("highlight_hue", self.split_highlight_hue),
+            ("highlight_strength", self.split_highlight_strength),
+            ("balance", self.split_balance),
+        ):
+            box.valueChanged.connect(lambda value, f=field: self._emit_split(f, value))
+        shadow_row = QWidget()
+        shadow_layout = QHBoxLayout(shadow_row)
+        shadow_layout.setContentsMargins(0, 0, 0, 0)
+        shadow_layout.addWidget(self.split_shadow_hue, 1)
+        shadow_layout.addWidget(self.split_shadow_strength, 1)
+        highlight_row = QWidget()
+        highlight_layout = QHBoxLayout(highlight_row)
+        highlight_layout.setContentsMargins(0, 0, 0, 0)
+        highlight_layout.addWidget(self.split_highlight_hue, 1)
+        highlight_layout.addWidget(self.split_highlight_strength, 1)
+        split_form.addRow(self.split_enabled)
+        split_form.addRow("阴影 色相/强度", shadow_row)
+        split_form.addRow("高光 色相/强度", highlight_row)
+        split_form.addRow("平衡", self.split_balance)
+        creative_layout.addWidget(split_group)
+        mono_group = QGroupBox("单色")
+        mono_form = QFormLayout(mono_group)
+        self.mono_enabled = QCheckBox("启用")
+        self.mono_enabled.toggled.connect(
+            lambda checked: self._emit_mono("enabled", checked)
+        )
+        self.mono_amount = _spin(0.0, 1.0, 0.01)
+        self.mono_amount.valueChanged.connect(lambda value: self._emit_mono("amount", value))
+        mono_form.addRow(self.mono_enabled)
+        mono_form.addRow("强度", self.mono_amount)
+        creative_layout.addWidget(mono_group)
+        creative_layout.addStretch(1)
+        self.tabs.addTab(creative, "风格")
+
 
         # 输入解释
         input_form = QFormLayout()
@@ -309,6 +387,19 @@ class GradeControlsPanel(QWidget):
             return
         self.lut_changed.emit(self.lut_enabled.isChecked(), float(self.lut_intensity.value()))
 
+
+    def _emit_level(self, channel: str, field: str, value: float) -> None:
+        if not self._syncing:
+            self.levels_changed.emit(channel, field, float(value))
+
+    def _emit_split(self, field: str, value) -> None:
+        if not self._syncing:
+            self.split_changed.emit(field, value)
+
+    def _emit_mono(self, field: str, value) -> None:
+        if not self._syncing:
+            self.mono_changed.emit(field, value)
+
     def _emit_lut_intensity(self, _value: float) -> None:
         if not self._syncing:
             self._emit_lut()
@@ -331,6 +422,18 @@ class GradeControlsPanel(QWidget):
             )
             self.curves.set_curves(state["curve"], editable)
             self.secondaries.set_layers(state.get("secondaries", []), editable)
+            for channel, boxes in self.levels_boxes.items():
+                for field, box in boxes.items():
+                    box.setValue(float(state["levels"][channel][field]))
+            self.split_enabled.setChecked(bool(state["split_tone"]["enabled"]))
+            self.split_shadow_hue.setValue(float(state["split_tone"]["shadow_hue"]))
+            self.split_shadow_strength.setValue(float(state["split_tone"]["shadow_strength"]))
+            self.split_highlight_hue.setValue(float(state["split_tone"]["highlight_hue"]))
+            self.split_highlight_strength.setValue(float(state["split_tone"]["highlight_strength"]))
+            self.split_balance.setValue(float(state["split_tone"]["balance"]))
+            self.mono_enabled.setChecked(bool(state["monochrome"]["enabled"]))
+            self.mono_amount.setValue(float(state["monochrome"]["amount"]))
+
             for channel in range(3):
                 self.cdl_slope[channel].setValue(float(state["cdl"]["slope"][channel]))
                 self.cdl_offset[channel].setValue(float(state["cdl"]["offset"][channel]))
@@ -355,6 +458,14 @@ class GradeControlsPanel(QWidget):
                 self.wheels,
                 self.curves,
                 self.secondaries,
+                self.split_enabled,
+                self.split_shadow_hue,
+                self.split_shadow_strength,
+                self.split_highlight_hue,
+                self.split_highlight_strength,
+                self.split_balance,
+                self.mono_enabled,
+                self.mono_amount,
                 self.exposure,
                 self.wb,
                 self.contrast,

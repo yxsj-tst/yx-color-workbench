@@ -19,6 +19,7 @@ from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V2,
     SCHEMA_V3,
     SCHEMA_V4,
+    SCHEMA_V5,
     ProtocolError,
     content_hash,
     neutral_grade_state,
@@ -73,7 +74,7 @@ class GradeStateV1Tests(unittest.TestCase):
         v0 = neutral_grade_state(revision=5)
         v0["primary"]["exposure_ev"] = 0.5
         upgraded = upgrade_grade_state(v0)
-        self.assertEqual(upgraded["schema"], SCHEMA_V4)
+        self.assertEqual(upgraded["schema"], SCHEMA_V5)
         self.assertEqual(upgraded["secondaries"], [])
         self.assertEqual(upgraded["revision"], 5)
         self.assertEqual(upgraded["primary"]["exposure_ev"], 0.5)

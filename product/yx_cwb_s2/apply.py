@@ -11,7 +11,14 @@ import colorsys
 import math
 from typing import Sequence
 
-from .grade_state import SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, validate_grade_state
+from .grade_state import (
+    SCHEMA_V1,
+    SCHEMA_V2,
+    SCHEMA_V3,
+    SCHEMA_V4,
+    SCHEMA_V5,
+    validate_grade_state,
+)
 from .curve import curve_value
 from .hlg import hlg_to_sdr_signal
 from .input_transforms import (
@@ -286,6 +293,54 @@ def _secondary_adjust(pixel: list[float], layer: dict, mask: float) -> list[floa
     return [value + mask * (new - value) for value, new in zip(pixel[:3], adjusted)]
 
 
+def _levels_value(value: float, level: dict) -> float:
+    x = _clamp01(value)
+    span = 1.0 - level["in"]
+    t = max(0.0, (x - level["in"]) / span)
+    if t > 0.0:
+        t = t ** (1.0 / level["gamma"])
+    return t * level["out"]
+
+
+def _hue_direction(hue: float) -> tuple[float, float, float]:
+    red, green, blue = colorsys.hsv_to_rgb((hue % 360.0) / 360.0, 1.0, 1.0)
+    mean = (red + green + blue) / 3.0
+    return red - mean, green - mean, blue - mean
+
+
+def _apply_creative(pixels: list[list[float]], levels: dict, split_tone: dict, monochrome: dict) -> None:
+    for pixel in pixels:
+        for channel, key in enumerate(("r", "g", "b")):
+            pixel[channel] = _levels_value(pixel[channel], levels[key])
+    if split_tone["enabled"]:
+        shadow = _hue_direction(split_tone["shadow_hue"])
+        highlight = _hue_direction(split_tone["highlight_hue"])
+        balance = split_tone["balance"]
+        for pixel in pixels:
+            luma = _LUMA[0] * pixel[0] + _LUMA[1] * pixel[1] + _LUMA[2] * pixel[2]
+            shadow_weight = (
+                min(1.0, max(0.0, (balance - luma) / balance))
+                if balance > 0.0
+                else (1.0 if luma <= 0.0 else 0.0)
+            )
+            highlight_weight = (
+                min(1.0, max(0.0, (luma - balance) / (1.0 - balance)))
+                if balance < 1.0
+                else (1.0 if luma >= 1.0 else 0.0)
+            )
+            for channel in range(3):
+                pixel[channel] += (
+                    shadow[channel] * split_tone["shadow_strength"] * shadow_weight
+                    + highlight[channel] * split_tone["highlight_strength"] * highlight_weight
+                )
+    if monochrome["enabled"]:
+        amount = monochrome["amount"]
+        for pixel in pixels:
+            luma = _LUMA[0] * pixel[0] + _LUMA[1] * pixel[1] + _LUMA[2] * pixel[2]
+            for channel in range(3):
+                pixel[channel] = pixel[channel] * (1.0 - amount) + luma * amount
+
+
 def _apply_secondaries(
     pixels: list[list[float]], layers: list[dict], size: tuple[int, int] | None
 ) -> None:
@@ -338,10 +393,12 @@ def apply_grade_state(
 
     _apply_input(pixels, gs["input"])
     _apply_primary(pixels, gs["primary"])
-    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4):
+    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5):
         _apply_curves(pixels, gs["curve"])
         _apply_cdl(pixels, gs["cdl"])
-        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4):
+        if gs["schema"] == SCHEMA_V5:
+            _apply_creative(pixels, gs["levels"], gs["split_tone"], gs["monochrome"])
+        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5):
             _apply_secondaries(pixels, gs["secondaries"], size)
         _apply_lut_v1(pixels, gs["lut"], lut)
     else:
