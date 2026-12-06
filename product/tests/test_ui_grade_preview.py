@@ -187,10 +187,10 @@ class GradePreviewWindowTests(unittest.TestCase):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)
         window.refresh()
-        self.assertEqual(window.grade_panel.tabs.count(), 10)
+        self.assertEqual(window.grade_panel.tabs.count(), 11)
         self.assertEqual(
-            [window.grade_panel.tabs.tabText(i) for i in range(10)],
-            ["色轮", "曲线", "一级", "CDL", "风格", "色相扇区", "输入", "输出", "二级", "LUT"],
+            [window.grade_panel.tabs.tabText(i) for i in range(11)],
+            ["色轮", "曲线", "一级", "CDL", "风格", "色相扇区", "节点", "输入", "输出", "二级", "LUT"],
         )
         window.grade_panel.cdl_slope[0].setValue(1.2)
         self.assertAlmostEqual(
@@ -210,6 +210,20 @@ class GradePreviewWindowTests(unittest.TestCase):
             0.1,
             places=3,
         )
+
+    def test_graph_node_controls_update_bridge(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        panel = window.grade_panel
+        panel.graph_add_btn.click()
+        self.assertEqual(len(window.bridge.grade_snapshot()["state"]["graph"]["nodes"]), 3)
+        panel.graph_exposure.setValue(0.7)
+        panel.graph_enabled.setChecked(True)
+        state = window.bridge.grade_snapshot()["state"]
+        node = next(item for item in state["graph"]["nodes"] if item["type"] == 1)
+        self.assertAlmostEqual(node["grade"]["exposure_ev"], 0.7, places=2)
+        self.assertTrue(state["graph"]["enabled"])
 
     def test_global_wheel_updates_primary(self):
         window = create_main_window(WorkbenchUiBridge())

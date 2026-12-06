@@ -151,6 +151,10 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.hue_sector_changed.connect(self._on_hue_sector)
         self.grade_panel.style_lut_changed.connect(self._on_style_lut)
         self.grade_panel.lut_domain_changed.connect(self._on_lut_domain)
+        self.grade_panel.graph_enabled_changed.connect(self._on_graph_enabled)
+        self.grade_panel.graph_node_added.connect(self._on_graph_node_added)
+        self.grade_panel.graph_node_removed.connect(self._on_graph_node_removed)
+        self.grade_panel.graph_node_changed.connect(self._on_graph_node_changed)
         self.grade_panel.secondary_changed.connect(self._on_secondary)
         self.grade_panel.eyedropper_toggled.connect(self.grade_preview.set_pick_mode)
         self.grade_panel.mask_toggled.connect(self.grade_preview.set_mask_view)
@@ -720,6 +724,34 @@ class WorkbenchMainWindow(QMainWindow):
     def _on_curve(self, channel: str, points) -> None:
         try:
             self._bridge.update_curve(str(channel), [list(point) for point in points])
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_graph_enabled(self, enabled: bool) -> None:
+        try:
+            self._bridge.update_graph_enabled(bool(enabled))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_graph_node_added(self) -> None:
+        try:
+            self._bridge.add_graph_grade_node()
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_graph_node_removed(self, node_id: int) -> None:
+        try:
+            self._bridge.remove_graph_grade_node(int(node_id))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_graph_node_changed(self, node_id: int, field: str, value: float) -> None:
+        try:
+            self._bridge.update_graph_node(int(node_id), field, value)
         except Exception:
             pass
         self.refresh()

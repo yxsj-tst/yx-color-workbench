@@ -20,6 +20,7 @@ from .grade_state import (
     SCHEMA_V6,
     SCHEMA_V7,
     SCHEMA_V8,
+    SCHEMA_V9,
     validate_grade_state,
 )
 from .curve import curve_value
@@ -94,6 +95,39 @@ def _soft_toward_lo(x: float, lo: float, soft: float) -> float:
         return x
     t = knee - x
     return lo + soft * math.exp(-t / soft)
+
+
+def _graph_order(graph: dict) -> list[dict]:
+    by_id = {node["id"]: node for node in graph["nodes"]}
+    outgoing = {edge["from"]: edge["to"] for edge in graph["edges"]}
+    start = next(node["id"] for node in graph["nodes"] if node["type"] == 0)
+    order: list[dict] = []
+    current = start
+    while current in by_id:
+        node = by_id[current]
+        order.append(node)
+        if node["type"] == 5:
+            break
+        current = outgoing[current]
+    return order
+
+
+def _apply_graph_primary(pixels: list[list[float]], graph: dict, base_primary: dict) -> None:
+    for node in _graph_order(graph):
+        if node["type"] != 1 or not node["enabled"]:
+            continue
+        merged = dict(base_primary)
+        merged.update(node["grade"])
+        previous = [list(pixel) for pixel in pixels]
+        _apply_primary(pixels, merged)
+        mix = node["mix"]
+        if mix < 1.0:
+            for index, pixel in enumerate(pixels):
+                old = previous[index]
+                pixels[index] = [
+                    old[channel] + mix * (pixel[channel] - old[channel])
+                    for channel in range(3)
+                ]
 
 
 def _apply_input(pixels: list[list[float]], inp: dict) -> None:
@@ -445,17 +479,20 @@ def apply_grade_state(
     pixels = _as_pixels(rgb)
 
     _apply_input(pixels, gs["input"])
-    _apply_primary(pixels, gs["primary"])
-    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8):
+    if gs["schema"] == SCHEMA_V9 and gs["graph"]["enabled"]:
+        _apply_graph_primary(pixels, gs["graph"], gs["primary"])
+    else:
+        _apply_primary(pixels, gs["primary"])
+    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9):
         _apply_curves(pixels, gs["curve"])
         _apply_cdl(pixels, gs["cdl"])
-        if gs["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8):
+        if gs["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9):
             _apply_creative(pixels, gs["levels"], gs["split_tone"], gs["monochrome"])
-        if gs["schema"] in (SCHEMA_V6, SCHEMA_V7, SCHEMA_V8):
+        if gs["schema"] in (SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9):
             _apply_hue_sectors(pixels, gs["hue_sectors"])
-        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8):
+        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9):
             _apply_secondaries(pixels, gs["secondaries"], size)
-        if gs["schema"] == SCHEMA_V8:
+        if gs["schema"] in (SCHEMA_V8, SCHEMA_V9):
             _apply_lut_v2(pixels, gs["lut"], lut)
             _apply_lut_v2(pixels, gs["style_lut"], style_lut)
         else:

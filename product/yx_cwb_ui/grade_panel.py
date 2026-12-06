@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QLineEdit,
     QCheckBox,
@@ -12,6 +12,8 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QListWidget,
+    QListWidgetItem,
     QPushButton,
     QTabWidget,
     QVBoxLayout,
@@ -58,6 +60,10 @@ class GradeControlsPanel(QWidget):
     lut_changed = Signal(bool, float)
     style_lut_changed = Signal(bool, float)
     lut_domain_changed = Signal(str, object)
+    graph_enabled_changed = Signal(bool)
+    graph_node_added = Signal()
+    graph_node_removed = Signal(int)
+    graph_node_changed = Signal(int, str, float)
     input_changed = Signal(str, float)
     input_profile_changed = Signal(str)
     input_range_changed = Signal(str)
@@ -251,6 +257,44 @@ class GradeControlsPanel(QWidget):
             "luma": [0.0] * 18,
         }
         self.tabs.addTab(hue_page, "色相扇区")
+
+        # 节点图（一级节点链）
+        node_page = QWidget()
+        node_form = QFormLayout(node_page)
+        self.graph_enabled = QCheckBox("启用节点图")
+        self.graph_enabled.toggled.connect(self.graph_enabled_changed.emit)
+        self.graph_list = QListWidget()
+        self.graph_list.currentRowChanged.connect(self._on_graph_node_selected)
+        node_buttons = QWidget()
+        node_button_layout = QHBoxLayout(node_buttons)
+        node_button_layout.setContentsMargins(0, 0, 0, 0)
+        self.graph_add_btn = QPushButton("添加一级节点")
+        self.graph_add_btn.clicked.connect(self.graph_node_added.emit)
+        self.graph_remove_btn = QPushButton("删除选中")
+        self.graph_remove_btn.clicked.connect(self._on_graph_remove)
+        node_button_layout.addWidget(self.graph_add_btn)
+        node_button_layout.addWidget(self.graph_remove_btn)
+        self.graph_exposure = _spin(-8.0, 8.0, 0.05)
+        self.graph_contrast = _spin(0.01, 8.0, 0.05)
+        self.graph_saturation = _spin(0.0, 8.0, 0.05)
+        self.graph_mix = _spin(0.0, 1.0, 0.05)
+        for field, box in (
+            ("exposure_ev", self.graph_exposure),
+            ("contrast", self.graph_contrast),
+            ("saturation", self.graph_saturation),
+        ):
+            box.valueChanged.connect(lambda value, f=field: self._emit_graph_node(f, value))
+        self.graph_mix.valueChanged.connect(lambda value: self._emit_graph_node("mix", value))
+        node_form.addRow(self.graph_enabled)
+        node_form.addRow(self.graph_list)
+        node_form.addRow(node_buttons)
+        node_form.addRow("曝光 (EV)", self.graph_exposure)
+        node_form.addRow("对比度", self.graph_contrast)
+        node_form.addRow("饱和度", self.graph_saturation)
+        node_form.addRow("节点混合", self.graph_mix)
+        self._graph_nodes = {}
+        self.tabs.addTab(node_page, "节点")
+
 
 
 
@@ -482,6 +526,39 @@ class GradeControlsPanel(QWidget):
 
 
 
+
+    def _on_graph_node_selected(self, row: int) -> None:
+        if self._syncing:
+            return
+        item = self.graph_list.item(row)
+        if item is None:
+            return
+        node = self._graph_nodes.get(item.data(Qt.ItemDataRole.UserRole))
+        if node is None:
+            return
+        self._syncing = True
+        try:
+            self.graph_exposure.setValue(float(node["grade"].get("exposure_ev", 0.0)))
+            self.graph_contrast.setValue(float(node["grade"].get("contrast", 1.0)))
+            self.graph_saturation.setValue(float(node["grade"].get("saturation", 1.0)))
+            self.graph_mix.setValue(float(node["mix"]))
+        finally:
+            self._syncing = False
+
+    def _on_graph_remove(self) -> None:
+        item = self.graph_list.currentItem()
+        if item is not None:
+            self.graph_node_removed.emit(int(item.data(Qt.ItemDataRole.UserRole)))
+
+    def _emit_graph_node(self, field: str, value: float) -> None:
+        if self._syncing:
+            return
+        item = self.graph_list.currentItem()
+        if item is not None:
+            self.graph_node_changed.emit(
+                int(item.data(Qt.ItemDataRole.UserRole)), field, float(value)
+            )
+
     def _on_hue_sector_selected(self, index: int) -> None:
         if self._syncing or index < 0:
             return
@@ -554,6 +631,22 @@ class GradeControlsPanel(QWidget):
             self._hue_sectors["luma"] = list(state["hue_sectors"]["luma"])
             self.hue_sectors_enabled.setChecked(bool(state["hue_sectors"]["enabled"]))
             self._load_hue_sector(self.hue_sector_combo.currentIndex())
+            self.graph_enabled.setChecked(bool(state["graph"]["enabled"]))
+            self._graph_nodes = {
+                node["id"]: node for node in state["graph"]["nodes"] if node["type"] == 1
+            }
+            self.graph_list.blockSignals(True)
+            self.graph_list.clear()
+            for node in state["graph"]["nodes"]:
+                if node["type"] == 1:
+                    item = QListWidgetItem(node["name"])
+                    item.setData(Qt.ItemDataRole.UserRole, node["id"])
+                    self.graph_list.addItem(item)
+            self.graph_list.blockSignals(False)
+            if self.graph_list.count() > 0:
+                self.graph_list.setCurrentRow(0)
+                self._on_graph_node_selected(0)
+
 
 
             for channel in range(3):
@@ -599,6 +692,14 @@ class GradeControlsPanel(QWidget):
                 self.hue_shift,
                 self.hue_sat,
                 self.hue_luma,
+                self.graph_enabled,
+                self.graph_list,
+                self.graph_add_btn,
+                self.graph_remove_btn,
+                self.graph_exposure,
+                self.graph_contrast,
+                self.graph_saturation,
+                self.graph_mix,
                 self.exposure,
                 self.wb,
                 self.contrast,

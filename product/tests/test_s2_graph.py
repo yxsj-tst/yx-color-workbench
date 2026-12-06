@@ -1,0 +1,146 @@
+"""v9 node graph: chain validation and primary-node execution."""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "product"))
+
+from yx_cwb_s2.apply import apply_grade_state  # noqa: E402
+from yx_cwb_s2.grade_state import (  # noqa: E402
+    SCHEMA_V9,
+    ProtocolError,
+    neutral_grade_state_v8,
+    neutral_grade_state_v9,
+    upgrade_grade_state,
+    validate_grade_state,
+)
+from yx_cwb_ui.grade_render import apply_grade_array  # noqa: E402
+
+
+def _node(node_id: int, node_type: int, name: str, **grade) -> dict:
+    return {
+        "id": node_id,
+        "type": node_type,
+        "name": name,
+        "enabled": True,
+        "mix": 1.0,
+        "grade": grade,
+    }
+
+
+def _chain(*grade_nodes: dict) -> dict:
+    nodes = [_node(1, 0, "输入")]
+    edges = []
+    previous = 1
+    for index, grade in enumerate(grade_nodes, start=2):
+        nodes.append(grade)
+        edges.append({"from": previous, "to": grade["id"], "fromPort": 0, "toPort": 0})
+        previous = grade["id"]
+    nodes.append(_node(99, 5, "输出"))
+    edges.append({"from": previous, "to": 99, "fromPort": 0, "toPort": 0})
+    return {"enabled": True, "nodes": nodes, "edges": edges}
+
+
+class GraphSchemaTests(unittest.TestCase):
+    def test_upgrade_v8_adds_graph_skeleton(self):
+        upgraded = upgrade_grade_state(neutral_grade_state_v8())
+        self.assertEqual(upgraded["schema"], SCHEMA_V9)
+        self.assertFalse(upgraded["graph"]["enabled"])
+        self.assertEqual(len(upgraded["graph"]["nodes"]), 2)
+
+    def test_rejects_broken_topology(self):
+        state = neutral_grade_state_v9()
+        state["graph"] = _chain(_node(2, 1, "调色"))
+        state["graph"]["edges"] = [{"from": 1, "to": 99, "fromPort": 0, "toPort": 0}]
+        with self.assertRaises(ProtocolError):
+            validate_grade_state(state)
+
+    def test_rejects_parallel_node_type(self):
+        state = neutral_grade_state_v9()
+        state["graph"] = _chain(_node(2, 2, "并行"))
+        with self.assertRaises(ProtocolError):
+            validate_grade_state(state)
+
+
+class GraphApplyTests(unittest.TestCase):
+    def _state(self) -> dict:
+        state = neutral_grade_state_v9()
+        state["graph"] = _chain(_node(2, 1, "曝光", exposure_ev=1.0))
+        return validate_grade_state(state)
+
+    def test_single_node_matches_primary(self):
+        reference = neutral_grade_state_v9()
+        reference["primary"]["exposure_ev"] = 1.0
+        reference = validate_grade_state(reference)
+        graph = apply_grade_state([[0.2, 0.2, 0.2]], self._state())
+        base = apply_grade_state([[0.2, 0.2, 0.2]], reference)
+        for channel in range(3):
+            self.assertAlmostEqual(graph[0][channel], base[0][channel], places=6)
+
+    def test_two_nodes_chain(self):
+        state = neutral_grade_state_v9()
+        state["graph"] = _chain(
+            _node(2, 1, "曝光1", exposure_ev=1.0),
+            _node(3, 1, "曝光2", exposure_ev=1.0),
+        )
+        state = validate_grade_state(state)
+        reference = neutral_grade_state_v9()
+        reference["primary"]["exposure_ev"] = 2.0
+        reference = validate_grade_state(reference)
+        graph = apply_grade_state([[0.2, 0.2, 0.2]], state)
+        base = apply_grade_state([[0.2, 0.2, 0.2]], reference)
+        for channel in range(3):
+            self.assertAlmostEqual(graph[0][channel], base[0][channel], places=6)
+
+    def test_node_mix_blends(self):
+        state = neutral_grade_state_v9()
+        node = _node(2, 1, "曝光", exposure_ev=2.0)
+        node["mix"] = 0.5
+        state["graph"] = _chain(node)
+        state = validate_grade_state(state)
+        out = apply_grade_state([[0.25, 0.25, 0.25]], state)
+        self.assertAlmostEqual(out[0][0], 0.625, places=6)
+
+    def test_numpy_parity(self):
+        rng = np.random.default_rng(101)
+        pixels = rng.uniform(0.0, 1.0, size=(5, 6, 3))
+        state = neutral_grade_state_v9()
+        state["graph"] = _chain(
+            _node(2, 1, "曝光", exposure_ev=0.5),
+            _node(3, 1, "饱和", saturation=0.6),
+        )
+        state = validate_grade_state(state)
+        reference = apply_grade_state(pixels.reshape(-1, 3).tolist(), state)
+        fast = apply_grade_array(pixels, state)
+        np.testing.assert_allclose(
+            fast, np.asarray(reference).reshape(pixels.shape), rtol=0.0, atol=1e-6
+        )
+
+
+class GraphBridgeTests(unittest.TestCase):
+    def test_add_update_remove_node(self):
+        from yx_cwb_s3.stages import GRADE_STAGE_ID
+        from yx_cwb_ui.bridge import WorkbenchUiBridge
+
+        bridge = WorkbenchUiBridge()
+        bridge.select_stage(GRADE_STAGE_ID)
+        bridge.add_graph_grade_node("节点 A")
+        state = bridge.grade_snapshot()["state"]
+        self.assertEqual(len(state["graph"]["nodes"]), 3)
+        node = next(item for item in state["graph"]["nodes"] if item["type"] == 1)
+        bridge.update_graph_node(node["id"], "exposure_ev", 0.7)
+        state = bridge.grade_snapshot()["state"]
+        node = next(item for item in state["graph"]["nodes"] if item["type"] == 1)
+        self.assertAlmostEqual(node["grade"]["exposure_ev"], 0.7, places=3)
+        bridge.remove_graph_grade_node(node["id"])
+        self.assertEqual(len(bridge.grade_snapshot()["state"]["graph"]["nodes"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

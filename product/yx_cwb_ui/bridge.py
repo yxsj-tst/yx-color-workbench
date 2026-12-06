@@ -15,6 +15,7 @@ from yx_cwb_s2.grade_state import (
     neutral_grade_state_v6,
     neutral_grade_state_v7,
     neutral_grade_state_v8,
+    neutral_grade_state_v9,
     upgrade_grade_state,
     validate_grade_state,
 )
@@ -46,7 +47,7 @@ class WorkbenchUiBridge:
         texture_path: UiTexturePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
-        raw = neutral_grade_state_v8() if grade_state is None else grade_state
+        raw = neutral_grade_state_v9() if grade_state is None else grade_state
         self._grade = validate_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
         self._preview = (
@@ -313,7 +314,7 @@ class WorkbenchUiBridge:
 
     def reset_grade(self) -> dict:
         self._require_grade_editable()
-        return self._commit(neutral_grade_state_v8(revision=0))
+        return self._commit(neutral_grade_state_v9(revision=0))
 
     def update_primary_wheel(self, x: float, y: float) -> dict:
         self._require_grade_editable()
@@ -338,6 +339,68 @@ class WorkbenchUiBridge:
         require(type(value) is float, "cdl.saturation must be float")
         draft = copy.deepcopy(self._grade)
         draft["cdl"]["saturation"] = value
+        return self._commit(draft)
+
+    def update_graph_enabled(self, enabled: bool) -> dict:
+        self._require_grade_editable()
+        require(type(enabled) is bool, "enabled must be bool")
+        draft = copy.deepcopy(self._grade)
+        draft["graph"]["enabled"] = enabled
+        return self._commit(draft)
+
+    def add_graph_grade_node(self, name: str = "调色") -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        graph = draft["graph"]
+        if len(graph["nodes"]) >= 9:
+            raise ProtocolError("graph supports at most 9 nodes")
+        output = next(node for node in graph["nodes"] if node["type"] == 5)
+        previous_edge = next(edge for edge in graph["edges"] if edge["to"] == output["id"])
+        new_id = max(node["id"] for node in graph["nodes"]) + 1
+        graph["nodes"].append(
+            {
+                "id": new_id,
+                "type": 1,
+                "name": str(name)[:32] or "调色",
+                "enabled": True,
+                "mix": 1.0,
+                "grade": {},
+            }
+        )
+        graph["edges"] = [edge for edge in graph["edges"] if edge is not previous_edge]
+        graph["edges"].append({"from": previous_edge["from"], "to": new_id, "fromPort": 0, "toPort": 0})
+        graph["edges"].append({"from": new_id, "to": output["id"], "fromPort": 0, "toPort": 0})
+        return self._commit(draft)
+
+    def remove_graph_grade_node(self, node_id: int) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        graph = draft["graph"]
+        target = next((node for node in graph["nodes"] if node["id"] == node_id), None)
+        if target is None or target["type"] != 1:
+            raise ProtocolError("node is not a grade node")
+        incoming = next(edge for edge in graph["edges"] if edge["to"] == node_id)
+        outgoing = next(edge for edge in graph["edges"] if edge["from"] == node_id)
+        graph["edges"] = [
+            edge for edge in graph["edges"] if edge not in (incoming, outgoing)
+        ]
+        graph["edges"].append(
+            {"from": incoming["from"], "to": outgoing["to"], "fromPort": 0, "toPort": 0}
+        )
+        graph["nodes"] = [node for node in graph["nodes"] if node["id"] != node_id]
+        return self._commit(draft)
+
+    def update_graph_node(self, node_id: int, field: str, value) -> dict:
+        self._require_grade_editable()
+        require(field in ("name", "enabled", "mix", "exposure_ev", "contrast", "saturation", "wb_temp_offset"), "unknown graph field")
+        draft = copy.deepcopy(self._grade)
+        node = next((item for item in draft["graph"]["nodes"] if item["id"] == node_id), None)
+        if node is None or node["type"] != 1:
+            raise ProtocolError("node is not a grade node")
+        if field in ("exposure_ev", "contrast", "saturation", "wb_temp_offset"):
+            node["grade"][field] = value
+        else:
+            node[field] = value
         return self._commit(draft)
 
     def update_lut_domain(self, which: str, domain_min: list, domain_max: list) -> dict:
