@@ -61,6 +61,8 @@ class GradeControlsPanel(QWidget):
     levels_changed = Signal(str, str, float)
     split_changed = Signal(str, object)
     mono_changed = Signal(str, object)
+    hue_sector_enabled_changed = Signal(bool)
+    hue_sector_changed = Signal(str, int, float)
     output_changed = Signal(str, float)
     wheel_changed = Signal(str, object)
     primary_wheel_changed = Signal(float, float)
@@ -218,6 +220,35 @@ class GradeControlsPanel(QWidget):
         creative_layout.addWidget(mono_group)
         creative_layout.addStretch(1)
         self.tabs.addTab(creative, "风格")
+
+        # 色相扇区
+        hue_page = QWidget()
+        hue_form = QFormLayout(hue_page)
+        self.hue_sectors_enabled = QCheckBox("启用色相扇区")
+        self.hue_sectors_enabled.toggled.connect(self.hue_sector_enabled_changed.emit)
+        self.hue_sector_combo = QComboBox()
+        for index in range(18):
+            self.hue_sector_combo.addItem(f"{index * 20}°–{(index + 1) * 20}°")
+        self.hue_sector_combo.currentIndexChanged.connect(self._on_hue_sector_selected)
+        self.hue_shift = _spin(-60.0, 60.0, 1.0, 1)
+        self.hue_sat = _spin(-1.0, 1.0, 0.01)
+        self.hue_luma = _spin(-1.0, 1.0, 0.01)
+        self.hue_shift.valueChanged.connect(lambda value: self._emit_hue_sector("hue_shift", value))
+        self.hue_sat.valueChanged.connect(lambda value: self._emit_hue_sector("saturation", value))
+        self.hue_luma.valueChanged.connect(lambda value: self._emit_hue_sector("luma", value))
+        hue_form.addRow(self.hue_sectors_enabled)
+        hue_form.addRow("扇区", self.hue_sector_combo)
+        hue_form.addRow("色相偏移°", self.hue_shift)
+        hue_form.addRow("饱和度", self.hue_sat)
+        hue_form.addRow("亮度", self.hue_luma)
+        self._hue_sectors = {
+            "enabled": False,
+            "hue_shift": [0.0] * 18,
+            "saturation": [0.0] * 18,
+            "luma": [0.0] * 18,
+        }
+        self.tabs.addTab(hue_page, "色相扇区")
+
 
 
         # 输入解释
@@ -388,6 +419,28 @@ class GradeControlsPanel(QWidget):
         self.lut_changed.emit(self.lut_enabled.isChecked(), float(self.lut_intensity.value()))
 
 
+
+    def _on_hue_sector_selected(self, index: int) -> None:
+        if self._syncing or index < 0:
+            return
+        self._load_hue_sector(index)
+
+    def _load_hue_sector(self, index: int) -> None:
+        self._syncing = True
+        try:
+            self.hue_shift.setValue(float(self._hue_sectors["hue_shift"][index]))
+            self.hue_sat.setValue(float(self._hue_sectors["saturation"][index]))
+            self.hue_luma.setValue(float(self._hue_sectors["luma"][index]))
+        finally:
+            self._syncing = False
+
+    def _emit_hue_sector(self, field: str, value: float) -> None:
+        if self._syncing:
+            return
+        index = self.hue_sector_combo.currentIndex()
+        self._hue_sectors[field][index] = float(value)
+        self.hue_sector_changed.emit(field, index, float(value))
+
     def _emit_level(self, channel: str, field: str, value: float) -> None:
         if not self._syncing:
             self.levels_changed.emit(channel, field, float(value))
@@ -433,6 +486,13 @@ class GradeControlsPanel(QWidget):
             self.split_balance.setValue(float(state["split_tone"]["balance"]))
             self.mono_enabled.setChecked(bool(state["monochrome"]["enabled"]))
             self.mono_amount.setValue(float(state["monochrome"]["amount"]))
+            self._hue_sectors = dict(state["hue_sectors"])
+            self._hue_sectors["hue_shift"] = list(state["hue_sectors"]["hue_shift"])
+            self._hue_sectors["saturation"] = list(state["hue_sectors"]["saturation"])
+            self._hue_sectors["luma"] = list(state["hue_sectors"]["luma"])
+            self.hue_sectors_enabled.setChecked(bool(state["hue_sectors"]["enabled"]))
+            self._load_hue_sector(self.hue_sector_combo.currentIndex())
+
 
             for channel in range(3):
                 self.cdl_slope[channel].setValue(float(state["cdl"]["slope"][channel]))
@@ -466,6 +526,11 @@ class GradeControlsPanel(QWidget):
                 self.split_balance,
                 self.mono_enabled,
                 self.mono_amount,
+                self.hue_sectors_enabled,
+                self.hue_sector_combo,
+                self.hue_shift,
+                self.hue_sat,
+                self.hue_luma,
                 self.exposure,
                 self.wb,
                 self.contrast,

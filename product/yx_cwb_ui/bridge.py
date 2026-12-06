@@ -12,6 +12,7 @@ from yx_cwb_s2.grade_state import (
     neutral_grade_state_v3,
     neutral_grade_state_v4,
     neutral_grade_state_v5,
+    neutral_grade_state_v6,
     upgrade_grade_state,
     validate_grade_state,
 )
@@ -43,7 +44,7 @@ class WorkbenchUiBridge:
         texture_path: UiTexturePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
-        raw = neutral_grade_state_v5() if grade_state is None else grade_state
+        raw = neutral_grade_state_v6() if grade_state is None else grade_state
         self._grade = validate_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
         self._preview = (
@@ -310,7 +311,7 @@ class WorkbenchUiBridge:
 
     def reset_grade(self) -> dict:
         self._require_grade_editable()
-        return self._commit(neutral_grade_state_v5(revision=0))
+        return self._commit(neutral_grade_state_v6(revision=0))
 
     def update_primary_wheel(self, x: float, y: float) -> dict:
         self._require_grade_editable()
@@ -394,6 +395,21 @@ class WorkbenchUiBridge:
         require(type(layer) is dict, "secondary layer must be an object")
         draft = copy.deepcopy(self._grade)
         draft["secondaries"] = [copy.deepcopy(layer)]
+        return self._commit(draft)
+
+    def update_hue_sectors_enabled(self, enabled: bool) -> dict:
+        self._require_grade_editable()
+        require(type(enabled) is bool, "enabled must be bool")
+        draft = copy.deepcopy(self._grade)
+        draft["hue_sectors"]["enabled"] = enabled
+        return self._commit(draft)
+
+    def update_hue_sector(self, field: str, index: int, value: float) -> dict:
+        self._require_grade_editable()
+        require(field in ("hue_shift", "saturation", "luma"), "unknown hue sector field")
+        require(type(index) is int and 0 <= index < 18, "hue sector index out of range")
+        draft = copy.deepcopy(self._grade)
+        draft["hue_sectors"][field][index] = float(value)
         return self._commit(draft)
 
     def update_levels(self, channel: str, field: str, value: float) -> dict:

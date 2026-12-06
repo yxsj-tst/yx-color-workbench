@@ -15,6 +15,7 @@ from yx_cwb_s2.apply import apply_grade_state  # noqa: E402
 from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V4,
     SCHEMA_V5,
+    SCHEMA_V6,
     ProtocolError,
     neutral_grade_state_v3,
     neutral_grade_state_v4,
@@ -49,7 +50,7 @@ class InputRangeSchemaTests(unittest.TestCase):
 
     def test_upgrade_v3_fills_full(self):
         upgraded = upgrade_grade_state(neutral_grade_state_v3())
-        self.assertEqual(upgraded["schema"], SCHEMA_V5)
+        self.assertEqual(upgraded["schema"], SCHEMA_V6)
         self.assertEqual(upgraded["input"]["range"], "full")
 
 
@@ -108,7 +109,7 @@ class InputRangeUiTests(unittest.TestCase):
             window.bridge.grade_snapshot()["state"]["input"]["range"], "limited"
         )
         self.assertEqual(
-            window.bridge.grade_snapshot()["state"]["schema"], SCHEMA_V5
+            window.bridge.grade_snapshot()["state"]["schema"], SCHEMA_V6
         )
 
 

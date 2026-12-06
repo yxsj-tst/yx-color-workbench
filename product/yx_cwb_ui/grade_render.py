@@ -22,6 +22,8 @@ from yx_cwb_s2.grade_state import (
     SCHEMA_V3,
     SCHEMA_V4,
     SCHEMA_V5,
+    SCHEMA_V6,
+    HUE_SECTORS,
     validate_grade_state,
 )
 from yx_cwb_s2.hlg import (
@@ -434,6 +436,29 @@ def _apply_creative_array(out: np.ndarray, grade: dict) -> np.ndarray:
     return out
 
 
+
+
+def _apply_hue_sectors_array(out: np.ndarray, sectors: dict) -> np.ndarray:
+    if not sectors["enabled"]:
+        return out
+    hue, saturation, value = _rgb_to_hsv_array(np.clip(out, 0.0, 1.0))
+    shifts = np.asarray(sectors["hue_shift"], dtype=np.float64)
+    sats = np.asarray(sectors["saturation"], dtype=np.float64)
+    lumas = np.asarray(sectors["luma"], dtype=np.float64)
+    index = np.floor((hue + 10.0) / 20.0).astype(np.int64) % HUE_SECTORS
+    center = index * 20.0
+    distance = np.abs(hue - center)
+    distance = np.minimum(distance, 360.0 - distance)
+    other = (index + np.where(hue >= center, 1, -1)) % HUE_SECTORS
+    weight = np.clip(1.0 - distance / 20.0, 0.0, 1.0)
+    shift = weight * shifts[index] + (1.0 - weight) * shifts[other]
+    sat_factor = weight * sats[index] + (1.0 - weight) * sats[other]
+    luma_factor = weight * lumas[index] + (1.0 - weight) * lumas[other]
+    new_hue = (hue + shift) % 360.0
+    new_sat = np.clip(saturation * (1.0 + sat_factor), 0.0, 2.0)
+    new_value = np.clip(value * (1.0 + luma_factor), 0.0, 4.0)
+    return _hsv_to_rgb_array(new_hue, new_sat, new_value)
+
 def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     """Apply a validated grade_state to an (h, w, 3) float array; returns a new array."""
     pixels = np.asarray(rgb, dtype=np.float64)
@@ -480,7 +505,7 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = y[..., None] + primary["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5):
+    if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6):
         grid = np.linspace(0.0, 1.0, _CURVE_TABLE_SIZE)
         master_table = _apply_curve_array(grid, grade["curve"]["master"])
         for channel, key in enumerate(("r", "g", "b")):
@@ -504,21 +529,23 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = y[..., None] + cdl["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    if grade["schema"] == SCHEMA_V5:
+    if grade["schema"] in (SCHEMA_V5, SCHEMA_V6):
         levels_neutral = all(
             level["in"] == 0.0 and level["gamma"] == 1.0 and level["out"] == 1.0
             for level in grade["levels"].values()
         )
         if not levels_neutral or grade["split_tone"]["enabled"] or grade["monochrome"]["enabled"]:
             out = _apply_creative_array(out, grade)
+    if grade["schema"] == SCHEMA_V6:
+        out = _apply_hue_sectors_array(out, grade["hue_sectors"])
 
-    if grade["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5):
+    if grade["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6):
         out = _apply_secondaries_array(out, grade["secondaries"])
 
     lut_state = grade["lut"]
     if lut_state["enabled"] and lut_state["intensity"] > 0.0:
         t = float(lut_state["intensity"])
-        if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5):
+        if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6):
             if lut is None:
                 raise ValueError("enabled v1 LUT requires lut data")
             looked = _sample_lut_array(lut, int(lut_state["size"]), out)

@@ -146,6 +146,8 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.levels_changed.connect(self._on_levels)
         self.grade_panel.split_changed.connect(self._on_split)
         self.grade_panel.mono_changed.connect(self._on_mono)
+        self.grade_panel.hue_sector_enabled_changed.connect(self._on_hue_sector_enabled)
+        self.grade_panel.hue_sector_changed.connect(self._on_hue_sector)
         self.grade_panel.secondary_changed.connect(self._on_secondary)
         self.grade_panel.eyedropper_toggled.connect(self.grade_preview.set_pick_mode)
         self.grade_panel.mask_toggled.connect(self.grade_preview.set_mask_view)
@@ -675,6 +677,20 @@ class WorkbenchMainWindow(QMainWindow):
 
     def _on_picked_hsl(self, hue: float, saturation: float, value: float) -> None:
         self.grade_panel.secondaries.apply_pick(hue, saturation, value)
+        self.refresh()
+
+    def _on_hue_sector_enabled(self, enabled: bool) -> None:
+        try:
+            self._bridge.update_hue_sectors_enabled(bool(enabled))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_hue_sector(self, field: str, index: int, value: float) -> None:
+        try:
+            self._bridge.update_hue_sector(field, int(index), float(value))
+        except Exception:
+            pass
         self.refresh()
 
     def _on_levels(self, channel: str, field: str, value: float) -> None:

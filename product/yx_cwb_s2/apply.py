@@ -17,6 +17,7 @@ from .grade_state import (
     SCHEMA_V3,
     SCHEMA_V4,
     SCHEMA_V5,
+    SCHEMA_V6,
     validate_grade_state,
 )
 from .curve import curve_value
@@ -341,6 +342,32 @@ def _apply_creative(pixels: list[list[float]], levels: dict, split_tone: dict, m
                 pixel[channel] = pixel[channel] * (1.0 - amount) + luma * amount
 
 
+def _apply_hue_sectors(pixels: list[list[float]], sectors: dict) -> None:
+    if not sectors["enabled"]:
+        return
+    shifts = sectors["hue_shift"]
+    sats = sectors["saturation"]
+    lumas = sectors["luma"]
+    for pixel in pixels:
+        red, green, blue = (_clamp01(pixel[0]), _clamp01(pixel[1]), _clamp01(pixel[2]))
+        hue, sat, value = colorsys.rgb_to_hsv(red, green, blue)
+        hue_deg = hue * 360.0
+        shift = sat_factor = luma_factor = 0.0
+        for index in range(18):
+            center = index * 20.0
+            distance = abs(hue_deg - center)
+            distance = min(distance, 360.0 - distance)
+            weight = max(0.0, 1.0 - distance / 20.0)
+            if weight > 0.0:
+                shift += weight * shifts[index]
+                sat_factor += weight * sats[index]
+                luma_factor += weight * lumas[index]
+        new_hue = ((hue_deg + shift) % 360.0) / 360.0
+        new_sat = min(2.0, max(0.0, sat * (1.0 + sat_factor)))
+        new_value = min(4.0, max(0.0, value * (1.0 + luma_factor)))
+        pixel[:] = colorsys.hsv_to_rgb(new_hue, new_sat, new_value)
+
+
 def _apply_secondaries(
     pixels: list[list[float]], layers: list[dict], size: tuple[int, int] | None
 ) -> None:
@@ -393,12 +420,14 @@ def apply_grade_state(
 
     _apply_input(pixels, gs["input"])
     _apply_primary(pixels, gs["primary"])
-    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5):
+    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6):
         _apply_curves(pixels, gs["curve"])
         _apply_cdl(pixels, gs["cdl"])
-        if gs["schema"] == SCHEMA_V5:
+        if gs["schema"] in (SCHEMA_V5, SCHEMA_V6):
             _apply_creative(pixels, gs["levels"], gs["split_tone"], gs["monochrome"])
-        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5):
+        if gs["schema"] == SCHEMA_V6:
+            _apply_hue_sectors(pixels, gs["hue_sectors"])
+        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6):
             _apply_secondaries(pixels, gs["secondaries"], size)
         _apply_lut_v1(pixels, gs["lut"], lut)
     else:
