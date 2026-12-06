@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
@@ -333,6 +334,44 @@ class GradePreviewWindowTests(unittest.TestCase):
                 )
                 actual = qimage_to_array(QImage(str(target)))
                 np.testing.assert_allclose(actual, expected, atol=1.0 / 255.0 + 1e-9)
+
+    def test_batch_writes_record_and_handles_duplicate_names(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.bridge.update_primary(exposure_ev=0.2)
+        preview = window.grade_preview
+        preview.set_grade_state(window.bridge.grade_snapshot()["state"])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "a").mkdir()
+            (root / "b").mkdir()
+            first = root / "a" / "same.png"
+            second = root / "b" / "same.png"
+            _gradient_image(24, 16).save(str(first))
+            _gradient_image(24, 16).save(str(second))
+            written = preview.batch_render([first, second], root / "out")
+            names = sorted(path.name for path in written)
+            self.assertEqual(names, ["same-graded-2.png", "same-graded.png"])
+            record = preview.last_export_record
+            self.assertIsNotNone(record)
+            self.assertTrue(record.is_file())
+            payload = json.loads(record.read_text(encoding="utf-8"))
+            self.assertEqual(payload["schema"], "yx-cwb.still-export-record.v1")
+            self.assertEqual(payload["count"], 2)
+            self.assertEqual(len(payload["items"]), 2)
+            self.assertEqual(payload["items"][0]["width"], 24)
+
+    def test_batch_rejects_more_than_10000(self):
+        from yx_cwb_ui.grade_preview import GradeImagePreview
+
+        preview = GradeImagePreview()
+        preview._state = {"schema": "dummy"}
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(ValueError):
+                preview.batch_render(
+                    [Path(directory) / f"{i}.png" for i in range(10001)],
+                    Path(directory) / "out",
+                )
 
     def test_batch_render_requires_state(self):
         from yx_cwb_ui.grade_preview import GradeImagePreview

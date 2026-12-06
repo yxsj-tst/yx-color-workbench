@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import colorsys
+import json
+import shutil
 import tempfile
+import time
 import time
 from pathlib import Path
 
@@ -354,6 +357,7 @@ class GradeImagePreview(QWidget):
         self._obs_worker = None
         self._obs_list_worker = None
         self._batch_worker = None
+        self.last_export_record = None
         self._obs_connected = False
         self._auto_push_timer = QTimer(self)
         self._auto_push_timer.setSingleShot(True)
@@ -843,9 +847,20 @@ class GradeImagePreview(QWidget):
     def batch_render(self, files, output_dir, on_progress=None) -> list[Path]:
         if self._state is None:
             raise ValueError("还没有调色参数")
+        if len(files) > 10000:
+            raise ValueError("单批最多 10000 张，整批未开始")
         destination = Path(output_dir)
         destination.mkdir(parents=True, exist_ok=True)
+        try:
+            usage = shutil.disk_usage(destination)
+        except OSError as error:
+            raise ValueError(f"导出目录不可用：{destination}") from error
+        estimated = sum(Path(source).stat().st_size for source in files if Path(source).is_file())
+        if usage.free < estimated * 2:
+            raise ValueError("导出目录剩余空间不足（需约为源图两倍）")
         written: list[Path] = []
+        record_items: list[dict] = []
+        used_names: dict[str, int] = {}
         total = len(files)
         for index, source in enumerate(files, start=1):
             image = QImage(str(source))
@@ -854,12 +869,34 @@ class GradeImagePreview(QWidget):
             graded = render_qimage(
                 image, self._state, "graded", self._lut_data, self._style_lut_data
             )
-            target = destination / f"{Path(source).stem}-graded.png"
+            stem = Path(source).stem
+            used_names[stem] = used_names.get(stem, 0) + 1
+            suffix = "" if used_names[stem] == 1 else f"-{used_names[stem]}"
+            target = destination / f"{stem}-graded{suffix}.png"
             if not graded.save(str(target), "PNG"):
                 raise ValueError(f"无法保存图片：{target}")
             written.append(target)
+            record_items.append(
+                {
+                    "source": str(source),
+                    "target": str(target),
+                    "width": int(graded.width()),
+                    "height": int(graded.height()),
+                }
+            )
             if on_progress is not None:
                 on_progress(index, total)
+        record = {
+            "schema": "yx-cwb.still-export-record.v1",
+            "exported_at_ms": int(time.time() * 1000),
+            "count": len(written),
+            "items": record_items,
+        }
+        record_path = destination / f"导出记录-{record['exported_at_ms']}.json"
+        record_path.write_text(
+            json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        self.last_export_record = record_path
         return written
 
     def export_comparison(self, path: str | Path, gap: int = 8) -> Path:
@@ -963,7 +1000,9 @@ class GradeImagePreview(QWidget):
         worker.start()
 
     def _on_batch_done(self, written) -> None:
-        self._set_status(f"批量完成：导出 {len(written)} 张")
+        record = self.last_export_record
+        suffix = f"；记录 {record.name}" if record is not None else ""
+        self._set_status(f"批量完成：导出 {len(written)} 张{suffix}")
 
     def _on_batch_failed(self, message: str) -> None:
         self._set_status(f"批量失败：{message}")
