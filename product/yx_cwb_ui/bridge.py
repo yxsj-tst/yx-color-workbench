@@ -16,6 +16,7 @@ from yx_cwb_s2.grade_state import (
     neutral_grade_state_v7,
     neutral_grade_state_v8,
     neutral_grade_state_v9,
+    neutral_grade_state_v10,
     upgrade_grade_state,
     validate_grade_state,
 )
@@ -47,7 +48,7 @@ class WorkbenchUiBridge:
         texture_path: UiTexturePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
-        raw = neutral_grade_state_v9() if grade_state is None else grade_state
+        raw = neutral_grade_state_v10() if grade_state is None else grade_state
         self._grade = validate_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
         self._preview = (
@@ -314,7 +315,7 @@ class WorkbenchUiBridge:
 
     def reset_grade(self) -> dict:
         self._require_grade_editable()
-        return self._commit(neutral_grade_state_v9(revision=0))
+        return self._commit(neutral_grade_state_v10(revision=0))
 
     def update_primary_wheel(self, x: float, y: float) -> dict:
         self._require_grade_editable()

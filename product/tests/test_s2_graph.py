@@ -14,9 +14,11 @@ sys.path.insert(0, str(ROOT / "product"))
 from yx_cwb_s2.apply import apply_grade_state  # noqa: E402
 from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V9,
+    SCHEMA_V10,
     ProtocolError,
     neutral_grade_state_v8,
     neutral_grade_state_v9,
+    neutral_grade_state_v10,
     upgrade_grade_state,
     validate_grade_state,
 )
@@ -114,7 +116,7 @@ class GraphToolNodeTests(unittest.TestCase):
 class GraphSchemaTests(unittest.TestCase):
     def test_upgrade_v8_adds_graph_skeleton(self):
         upgraded = upgrade_grade_state(neutral_grade_state_v8())
-        self.assertEqual(upgraded["schema"], SCHEMA_V9)
+        self.assertEqual(upgraded["schema"], SCHEMA_V10)
         self.assertFalse(upgraded["graph"]["enabled"])
         self.assertEqual(len(upgraded["graph"]["nodes"]), 2)
 
@@ -204,6 +206,67 @@ class GraphBridgeTests(unittest.TestCase):
         self.assertAlmostEqual(node["grade"]["exposure_ev"], 0.7, places=3)
         bridge.remove_graph_grade_node(node["id"])
         self.assertEqual(len(bridge.grade_snapshot()["state"]["graph"]["nodes"]), 2)
+
+
+def _parallel_graph() -> dict:
+    nodes = [
+        {"id": 1, "type": 0, "name": "输入", "enabled": True, "mix": 1.0, "grade": {}},
+        {"id": 2, "type": 1, "name": "A 曝光", "enabled": True, "mix": 1.0, "grade": {"exposure_ev": 1.0}},
+        {"id": 3, "type": 1, "name": "B 单色", "enabled": True, "mix": 1.0, "grade": {"saturation": 0.0}},
+        {"id": 4, "type": 2, "name": "并行混合", "enabled": True, "mix": 0.5, "grade": {}, "inputCount": 2},
+        {"id": 5, "type": 5, "name": "输出", "enabled": True, "mix": 1.0, "grade": {}},
+    ]
+    edges = [
+        {"from": 1, "to": 2, "fromPort": 0, "toPort": 0},
+        {"from": 2, "to": 4, "fromPort": 0, "toPort": 0},
+        {"from": 1, "to": 3, "fromPort": 0, "toPort": 0},
+        {"from": 3, "to": 4, "fromPort": 0, "toPort": 1},
+        {"from": 4, "to": 5, "fromPort": 0, "toPort": 0},
+    ]
+    return {"enabled": True, "nodes": nodes, "edges": edges}
+
+
+class ParallelGraphTests(unittest.TestCase):
+    def test_parallel_graph_validates(self):
+        state = neutral_grade_state_v10()
+        state["graph"] = _parallel_graph()
+        validated = validate_grade_state(state)
+        self.assertEqual(len(validated["graph"]["nodes"]), 5)
+
+    def test_parallel_graph_rejects_shared_branch(self):
+        graph = _parallel_graph()
+        graph["edges"][2]["from"] = 2
+        state = neutral_grade_state_v10()
+        state["graph"] = graph
+        with self.assertRaises(ProtocolError):
+            validate_grade_state(state)
+
+    def test_parallel_mix_blends_two_lanes(self):
+        state = neutral_grade_state_v10()
+        state["graph"] = _parallel_graph()
+        state = validate_grade_state(state)
+        out = apply_grade_state([[0.8, 0.2, 0.2]], state)
+        luma = 0.2126 * 0.8 + 0.7152 * 0.2 + 0.0722 * 0.2
+        expected = [
+            (0.8 * 2.0 + luma) / 2.0,
+            (0.2 * 2.0 + luma) / 2.0,
+            (0.2 * 2.0 + luma) / 2.0,
+        ]
+        for channel in range(3):
+            self.assertAlmostEqual(out[0][channel], expected[channel], places=6)
+
+    def test_parallel_numpy_parity(self):
+        state = neutral_grade_state_v10()
+        state["graph"] = _parallel_graph()
+        state = validate_grade_state(state)
+        rng = np.random.default_rng(121)
+        pixels = rng.uniform(0.0, 1.0, size=(5, 4, 3))
+        reference = apply_grade_state(pixels.reshape(-1, 3).tolist(), state)
+        fast = apply_grade_array(pixels, state)
+        np.testing.assert_allclose(
+            fast, np.asarray(reference).reshape(pixels.shape), rtol=0.0, atol=1e-6
+        )
+
 
 
 if __name__ == "__main__":

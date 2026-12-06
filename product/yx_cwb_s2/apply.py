@@ -21,6 +21,7 @@ from .grade_state import (
     SCHEMA_V7,
     SCHEMA_V8,
     SCHEMA_V9,
+    SCHEMA_V10,
     validate_grade_state,
 )
 from .curve import curve_value
@@ -124,38 +125,81 @@ _NEUTRAL_SPLIT = {
 _NEUTRAL_MONO = {"enabled": False, "amount": 1.0}
 
 
+def _apply_graph_node(pixels: list[list[float]], node: dict, base_primary: dict) -> None:
+    grade = node["grade"]
+    merged = dict(base_primary)
+    for key in ("exposure_ev", "contrast", "saturation", "wb_temp_offset"):
+        if key in grade:
+            merged[key] = grade[key]
+    previous = [list(pixel) for pixel in pixels]
+    _apply_primary(pixels, merged)
+    if "curve" in grade:
+        _apply_curves(pixels, grade["curve"])
+    if "cdl" in grade:
+        _apply_cdl(pixels, grade["cdl"])
+    if any(key in grade for key in ("levels", "split_tone", "monochrome")):
+        _apply_creative(
+            pixels,
+            grade.get("levels", _NEUTRAL_LEVELS),
+            grade.get("split_tone", _NEUTRAL_SPLIT),
+            grade.get("monochrome", _NEUTRAL_MONO),
+        )
+    if "hue_sectors" in grade:
+        _apply_hue_sectors(pixels, grade["hue_sectors"])
+    mix = node["mix"]
+    if mix < 1.0:
+        for index, pixel in enumerate(pixels):
+            old = previous[index]
+            pixels[index] = [
+                old[channel] + mix * (pixel[channel] - old[channel])
+                for channel in range(3)
+            ]
+
+
 def _apply_graph(pixels: list[list[float]], graph: dict, base: dict) -> None:
-    for node in _graph_order(graph):
-        if node["type"] != 1 or not node["enabled"]:
-            continue
-        grade = node["grade"]
-        merged = dict(base["primary"])
-        for key in ("exposure_ev", "contrast", "saturation", "wb_temp_offset"):
-            if key in grade:
-                merged[key] = grade[key]
-        previous = [list(pixel) for pixel in pixels]
-        _apply_primary(pixels, merged)
-        if "curve" in grade:
-            _apply_curves(pixels, grade["curve"])
-        if "cdl" in grade:
-            _apply_cdl(pixels, grade["cdl"])
-        if any(key in grade for key in ("levels", "split_tone", "monochrome")):
-            _apply_creative(
-                pixels,
-                grade.get("levels", _NEUTRAL_LEVELS),
-                grade.get("split_tone", _NEUTRAL_SPLIT),
-                grade.get("monochrome", _NEUTRAL_MONO),
+    by_id = {node["id"]: node for node in graph["nodes"]}
+    incoming = {edge["to"]: edge for edge in graph["edges"]}
+    outgoing = {edge["from"]: edge["to"] for edge in graph["edges"]}
+    input_id = next(node["id"] for node in graph["nodes"] if node["type"] == 0)
+    mixes = [node for node in graph["nodes"] if node["type"] == 2]
+    if mixes:
+        mix = mixes[0]
+        chains = []
+        for port in (0, 1):
+            edge = next(
+                item
+                for item in graph["edges"]
+                if item["to"] == mix["id"] and item["toPort"] == port
             )
-        if "hue_sectors" in grade:
-            _apply_hue_sectors(pixels, grade["hue_sectors"])
-        mix = node["mix"]
-        if mix < 1.0:
-            for index, pixel in enumerate(pixels):
-                old = previous[index]
-                pixels[index] = [
-                    old[channel] + mix * (pixel[channel] - old[channel])
-                    for channel in range(3)
-                ]
+            chain = []
+            current = edge["from"]
+            while current != input_id:
+                chain.append(by_id[current])
+                current = incoming[current]["from"]
+            chains.append(list(reversed(chain)))
+        lanes = [[list(pixel) for pixel in pixels] for _ in range(2)]
+        for lane, chain in zip(lanes, chains):
+            for node in chain:
+                if node["enabled"]:
+                    _apply_graph_node(lane, node, base["primary"])
+        if not mix["enabled"]:
+            t = 0.0
+        else:
+            t = mix["mix"]
+        for index in range(len(pixels)):
+            pixels[index] = [
+                lanes[0][index][channel] * (1.0 - t) + lanes[1][index][channel] * t
+                for channel in range(3)
+            ]
+        return
+    current = input_id
+    while True:
+        node = by_id[current]
+        if node["type"] == 1 and node["enabled"]:
+            _apply_graph_node(pixels, node, base["primary"])
+        if node["type"] == 5:
+            break
+        current = outgoing[current]
 
 
 def _apply_input(pixels: list[list[float]], inp: dict) -> None:
@@ -507,7 +551,7 @@ def apply_grade_state(
     pixels = _as_pixels(rgb)
 
     _apply_input(pixels, gs["input"])
-    if gs["schema"] == SCHEMA_V9 and gs["graph"]["enabled"]:
+    if gs["schema"] in (SCHEMA_V9, SCHEMA_V10) and gs["graph"]["enabled"]:
         _apply_graph(pixels, gs["graph"], gs)
     else:
         _apply_primary(pixels, gs["primary"])

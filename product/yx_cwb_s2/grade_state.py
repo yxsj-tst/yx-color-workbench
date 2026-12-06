@@ -25,6 +25,7 @@ SCHEMA_V6 = "yx-color-workbench.grade-state.v6"
 SCHEMA_V7 = "yx-color-workbench.grade-state.v7"
 SCHEMA_V8 = "yx-color-workbench.grade-state.v8"
 SCHEMA_V9 = "yx-color-workbench.grade-state.v9"
+SCHEMA_V10 = "yx-color-workbench.grade-state.v10"
 HUE_SECTORS = 18
 MAX_SECONDARIES = 4
 INPUT_PROFILES = frozenset(
@@ -52,6 +53,7 @@ _ROOT_V6 = _ROOT_V5 | {"hue_sectors"}
 _ROOT_V7 = _ROOT_V6 | {"style_lut"}
 _ROOT_V8 = _ROOT_V7
 _ROOT_V9 = _ROOT_V8 | {"graph"}
+_ROOT_V10 = _ROOT_V9
 _RANGE_VALUES = frozenset({"full", "limited"})
 _SECONDARY = {"enabled", "name", "qualifier", "window", "adjust"}
 _QUALIFIER = {"hue_center", "hue_width", "sat_range", "luma_range", "softness"}
@@ -111,6 +113,13 @@ def neutral_hue_sectors() -> dict:
         "saturation": [0.0] * HUE_SECTORS,
         "luma": [0.0] * HUE_SECTORS,
     }
+
+
+def neutral_grade_state_v10(*, revision: int = 0) -> dict:
+    """Current neutral state: v9 plus the parallel-mix graph option."""
+    state = neutral_grade_state_v9(revision=revision)
+    state["schema"] = SCHEMA_V10
+    return state
 
 
 def neutral_grade_state_v9(*, revision: int = 0) -> dict:
@@ -533,11 +542,14 @@ _GRAPH_GRADE = {
 
 def _validate_graph_node(raw, index: int) -> dict:
     label = f"graph.nodes[{index}]"
-    exact_fields(raw, {"id", "type", "name", "enabled", "mix", "grade"}, label)
+    node_type = raw["type"]
+    fields = {"id", "type", "name", "enabled", "mix", "grade"}
+    if node_type == 2:
+        fields = fields | {"inputCount"}
+    exact_fields(raw, fields, label)
     node_id = raw["id"]
     require(type(node_id) is int and 1 <= node_id <= 999, f"{label}.id out of range")
-    node_type = raw["type"]
-    require(type(node_type) is int and node_type in (0, 1, 5), f"{label}.type unsupported")
+    require(type(node_type) is int and node_type in (0, 1, 2, 5), f"{label}.type unsupported")
     name = raw["name"]
     require(type(name) is str and len(name) <= 32, f"{label}.name must be short")
     enabled = as_bool(raw["enabled"], label=f"{label}.enabled")
@@ -546,6 +558,11 @@ def _validate_graph_node(raw, index: int) -> dict:
     grade_raw = raw["grade"]
     require(type(grade_raw) is dict, f"{label}.grade must be object")
     require(set(grade_raw).issubset(_GRAPH_GRADE), f"{label}.grade has unknown keys")
+    input_count = None
+    if node_type == 2:
+        input_count = raw["inputCount"]
+        require(type(input_count) is int and input_count == 2, f"{label}.inputCount must be 2 for now")
+        require(not grade_raw, f"{label}.grade must be empty for a mix node")
     grade: dict = {}
     for key, value in grade_raw.items():
         if key == "curve":
@@ -571,7 +588,7 @@ def _validate_graph_node(raw, index: int) -> dict:
             else:
                 require(-1.0 <= number <= 1.0, f"{label}.wb_temp_offset out of range")
             grade[key] = number
-    return {
+    result = {
         "id": node_id,
         "type": node_type,
         "name": name,
@@ -579,6 +596,9 @@ def _validate_graph_node(raw, index: int) -> dict:
         "mix": mix,
         "grade": grade,
     }
+    if input_count is not None:
+        result["inputCount"] = input_count
+    return result
 
 
 def _validate_graph(raw) -> dict:
@@ -605,40 +625,104 @@ def _validate_graph(raw) -> dict:
         require(type(edge_raw["to"]) is int and edge_raw["to"] in ids, f"{label}.to unknown")
         require(edge_raw["from"] != edge_raw["to"], f"{label} self loop")
         require(type(edge_raw["fromPort"]) is int and edge_raw["fromPort"] == 0, f"{label}.fromPort")
-        require(type(edge_raw["toPort"]) is int and edge_raw["toPort"] == 0, f"{label}.toPort")
+        require(type(edge_raw["toPort"]) is int and edge_raw["toPort"] >= 0, f"{label}.toPort")
+        target = next(node for node in nodes if node["id"] == edge_raw["to"])
+        if target["type"] == 2:
+            require(edge_raw["toPort"] < target["inputCount"], f"{label}.toPort out of range")
+        else:
+            require(edge_raw["toPort"] == 0, f"{label}.toPort must be 0")
         edges.append(
             {
                 "from": edge_raw["from"],
                 "to": edge_raw["to"],
                 "fromPort": 0,
-                "toPort": 0,
+                "toPort": edge_raw["toPort"],
             }
         )
-    outgoing: dict[int, int] = {}
-    incoming: dict[int, int] = {}
+    by_id = {node["id"]: node for node in nodes}
+    inputs = [node for node in nodes if node["type"] == 0]
+    outputs = [node for node in nodes if node["type"] == 5]
+    mixes = [node for node in nodes if node["type"] == 2]
+    require(len(mixes) <= 1, "graph supports at most one mix node")
+    incoming: dict[int, list[dict]] = {}
+    outgoing: dict[int, list[dict]] = {}
     for edge in edges:
-        require(edge["from"] not in outgoing, "graph node has multiple outputs")
-        require(edge["to"] not in incoming, "graph node has multiple inputs")
-        outgoing[edge["from"]] = edge["to"]
-        incoming[edge["to"]] = edge["from"]
-    order: list[int] = []
-    current = inputs[0]["id"]
-    seen: set[int] = set()
-    while True:
-        require(current not in seen, "graph has a cycle")
-        seen.add(current)
-        order.append(current)
-        if current == outputs[0]["id"]:
-            break
-        require(current in outgoing, "graph chain is broken")
-        current = outgoing[current]
-    require(len(seen) == len(nodes), "graph has disconnected nodes")
+        incoming.setdefault(edge["to"], []).append(edge)
+        outgoing.setdefault(edge["from"], []).append(edge)
+    for node in nodes:
+        node_id = node["id"]
+        if node["type"] == 0:
+            require(node_id not in incoming, "input node cannot have inputs")
+        if node["type"] == 5:
+            require(not outgoing.get(node_id), "output node cannot have outputs")
+            require(len(incoming.get(node_id, [])) == 1, "output node needs one input")
+        if node["type"] == 1:
+            require(len(incoming.get(node_id, [])) == 1, "grade node needs one input")
+            require(len(outgoing.get(node_id, [])) == 1, "grade node needs one output")
+        if node["type"] == 2:
+            require(len(incoming.get(node_id, [])) == 2, "mix node needs two inputs")
+            require(len(outgoing.get(node_id, [])) == 1, "mix node needs one output")
+            require(sorted(edge["toPort"] for edge in incoming[node_id]) == [0, 1], "mix ports must be 0 and 1")
+    input_node = inputs[0]
+    output_node = outputs[0]
+    if mixes:
+        mix = mixes[0]
+        require(outgoing[mix["id"]][0]["to"] == output_node["id"], "mix must feed the output")
+        branch_nodes: set[int] = set()
+        for port in (0, 1):
+            edge = next(item for item in incoming[mix["id"]] if item["toPort"] == port)
+            current = edge["from"]
+            seen: set[int] = set()
+            while current != input_node["id"]:
+                if current in seen:
+                    raise ProtocolError("graph has a cycle")
+                seen.add(current)
+                node = by_id[current]
+                require(node["type"] == 1, "mix branches may only contain grade nodes")
+                current = incoming[node["id"]][0]["from"]
+            require(not (branch_nodes & seen), "mix branches share nodes")
+            branch_nodes |= seen
+        expected = {input_node["id"], output_node["id"], mix["id"]} | branch_nodes
+        require(expected == set(by_id), "graph has disconnected nodes")
+    else:
+        current = input_node["id"]
+        seen: set[int] = set()
+        while True:
+            if current in seen:
+                raise ProtocolError("graph has a cycle")
+            seen.add(current)
+            if current == output_node["id"]:
+                break
+            require(current in outgoing, "graph chain is broken")
+            require(len(outgoing[current]) == 1, "graph node has multiple outputs")
+            current = outgoing[current][0]["to"]
+        require(len(seen) == len(nodes), "graph has disconnected nodes")
     return {"enabled": enabled, "nodes": nodes, "edges": edges}
 
 
 def validate_grade_state(raw: dict) -> dict:
     require(type(raw) is dict, "grade_state must be an object")
     schema = raw.get("schema")
+    if schema == SCHEMA_V10:
+        exact_fields(raw, _ROOT_V10, "grade_state")
+        require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
+        return {
+            "schema": SCHEMA_V10,
+            "revision": raw["revision"],
+            "input": _validate_input(raw["input"], with_range=True),
+            "primary": _validate_primary(raw["primary"]),
+            "curve": _validate_curve(raw["curve"]),
+            "cdl": _validate_cdl(raw["cdl"]),
+            "lut": _validate_lut_v2(raw["lut"]),
+            "style_lut": _validate_lut_v2(raw["style_lut"]),
+            "output": _validate_output(raw["output"]),
+            "secondaries": _validate_secondaries(raw["secondaries"], with_hue_shift=True),
+            "levels": _validate_levels(raw["levels"]),
+            "split_tone": _validate_split_tone(raw["split_tone"]),
+            "monochrome": _validate_monochrome(raw["monochrome"]),
+            "hue_sectors": _validate_hue_sectors(raw["hue_sectors"]),
+            "graph": _validate_graph(raw["graph"]),
+        }
     if schema == SCHEMA_V9:
         exact_fields(raw, _ROOT_V9, "grade_state")
         require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
@@ -805,7 +889,7 @@ def validate_grade_state(raw: dict) -> dict:
 def upgrade_grade_state(raw: dict) -> dict:
     """Return a v3 state; older schemas are lifted with identity/empty additions."""
     state = validate_grade_state(raw)
-    if state["schema"] == SCHEMA_V9:
+    if state["schema"] == SCHEMA_V10:
         return state
     if state["schema"] == SCHEMA:
         upgraded = copy.deepcopy(state)
@@ -830,7 +914,7 @@ def upgrade_grade_state(raw: dict) -> dict:
     for layer in layers:
         layer["adjust"].setdefault("hue_shift", 0.0)
     final = copy.deepcopy(state)
-    final["schema"] = SCHEMA_V9
+    final["schema"] = SCHEMA_V10
     final["hue_sectors"] = neutral_hue_sectors()
     final["style_lut"] = {
         "enabled": False,
@@ -880,6 +964,7 @@ __all__ = [
     "SCHEMA_V7",
     "SCHEMA_V8",
     "SCHEMA_V9",
+    "SCHEMA_V10",
     "HUE_SECTORS",
     "MAX_SECONDARIES",
     "INPUT_PROFILES",
@@ -896,6 +981,7 @@ __all__ = [
     "neutral_grade_state_v7",
     "neutral_grade_state_v8",
     "neutral_grade_state_v9",
+    "neutral_grade_state_v10",
     "neutral_graph",
     "neutral_hue_sectors",
     "upgrade_grade_state",
