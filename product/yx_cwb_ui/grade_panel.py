@@ -64,6 +64,7 @@ class GradeControlsPanel(QWidget):
     graph_node_added = Signal()
     graph_node_removed = Signal(int)
     graph_node_changed = Signal(int, str, float)
+    graph_parallel_requested = Signal()
     input_changed = Signal(str, float)
     input_profile_changed = Signal(str)
     input_range_changed = Signal(str)
@@ -272,8 +273,11 @@ class GradeControlsPanel(QWidget):
         self.graph_add_btn.clicked.connect(self.graph_node_added.emit)
         self.graph_remove_btn = QPushButton("删除选中")
         self.graph_remove_btn.clicked.connect(self._on_graph_remove)
+        self.graph_parallel_btn = QPushButton("切换并行图")
+        self.graph_parallel_btn.clicked.connect(self.graph_parallel_requested.emit)
         node_button_layout.addWidget(self.graph_add_btn)
         node_button_layout.addWidget(self.graph_remove_btn)
+        node_button_layout.addWidget(self.graph_parallel_btn)
         self.graph_exposure = _spin(-8.0, 8.0, 0.05)
         self.graph_contrast = _spin(0.01, 8.0, 0.05)
         self.graph_saturation = _spin(0.0, 8.0, 0.05)
@@ -536,11 +540,18 @@ class GradeControlsPanel(QWidget):
         node = self._graph_nodes.get(item.data(Qt.ItemDataRole.UserRole))
         if node is None:
             return
+        is_grade = node["type"] == 1
+        is_mix = node["type"] == 2
         self._syncing = True
         try:
-            self.graph_exposure.setValue(float(node["grade"].get("exposure_ev", 0.0)))
-            self.graph_contrast.setValue(float(node["grade"].get("contrast", 1.0)))
-            self.graph_saturation.setValue(float(node["grade"].get("saturation", 1.0)))
+            self.graph_exposure.setEnabled(is_grade)
+            self.graph_contrast.setEnabled(is_grade)
+            self.graph_saturation.setEnabled(is_grade)
+            self.graph_mix.setEnabled(is_grade or is_mix)
+            if is_grade:
+                self.graph_exposure.setValue(float(node["grade"].get("exposure_ev", 0.0)))
+                self.graph_contrast.setValue(float(node["grade"].get("contrast", 1.0)))
+                self.graph_saturation.setValue(float(node["grade"].get("saturation", 1.0)))
             self.graph_mix.setValue(float(node["mix"]))
         finally:
             self._syncing = False
@@ -632,20 +643,23 @@ class GradeControlsPanel(QWidget):
             self.hue_sectors_enabled.setChecked(bool(state["hue_sectors"]["enabled"]))
             self._load_hue_sector(self.hue_sector_combo.currentIndex())
             self.graph_enabled.setChecked(bool(state["graph"]["enabled"]))
-            self._graph_nodes = {
-                node["id"]: node for node in state["graph"]["nodes"] if node["type"] == 1
-            }
+            self._graph_nodes = {node["id"]: node for node in state["graph"]["nodes"]}
             self.graph_list.blockSignals(True)
             self.graph_list.clear()
+            prefix = {0: "输入", 1: "", 2: "并行混合 · ", 5: "输出"}
             for node in state["graph"]["nodes"]:
-                if node["type"] == 1:
-                    item = QListWidgetItem(node["name"])
-                    item.setData(Qt.ItemDataRole.UserRole, node["id"])
-                    self.graph_list.addItem(item)
+                label = prefix[node["type"]] + (node["name"] if node["type"] == 1 else "")
+                item = QListWidgetItem(label)
+                item.setData(Qt.ItemDataRole.UserRole, node["id"])
+                self.graph_list.addItem(item)
             self.graph_list.blockSignals(False)
             if self.graph_list.count() > 0:
-                self.graph_list.setCurrentRow(0)
-                self._on_graph_node_selected(0)
+                grade_row = next(
+                    (index for index, node in enumerate(state["graph"]["nodes"]) if node["type"] == 1),
+                    0,
+                )
+                self.graph_list.setCurrentRow(grade_row)
+                self._on_graph_node_selected(grade_row)
 
 
 
@@ -696,6 +710,7 @@ class GradeControlsPanel(QWidget):
                 self.graph_list,
                 self.graph_add_btn,
                 self.graph_remove_btn,
+                self.graph_parallel_btn,
                 self.graph_exposure,
                 self.graph_contrast,
                 self.graph_saturation,

@@ -190,6 +190,22 @@ class GraphApplyTests(unittest.TestCase):
 
 
 class GraphBridgeTests(unittest.TestCase):
+    def test_make_parallel_graph_and_edit_mix(self):
+        from yx_cwb_s3.stages import GRADE_STAGE_ID
+        from yx_cwb_ui.bridge import WorkbenchUiBridge
+
+        bridge = WorkbenchUiBridge()
+        bridge.select_stage(GRADE_STAGE_ID)
+        bridge.add_graph_grade_node("A")
+        bridge.make_parallel_graph()
+        state = bridge.grade_snapshot()["state"]
+        mix = next(node for node in state["graph"]["nodes"] if node["type"] == 2)
+        self.assertEqual(mix["inputCount"], 2)
+        bridge.update_graph_node(mix["id"], "mix", 0.8)
+        state = bridge.grade_snapshot()["state"]
+        mix = next(node for node in state["graph"]["nodes"] if node["type"] == 2)
+        self.assertAlmostEqual(mix["mix"], 0.8, places=3)
+
     def test_add_update_remove_node(self):
         from yx_cwb_s3.stages import GRADE_STAGE_ID
         from yx_cwb_ui.bridge import WorkbenchUiBridge

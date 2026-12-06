@@ -391,14 +391,70 @@ class WorkbenchUiBridge:
         graph["nodes"] = [node for node in graph["nodes"] if node["id"] != node_id]
         return self._commit(draft)
 
+    def make_parallel_graph(self) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        graph = draft["graph"]
+        if any(node["type"] == 2 for node in graph["nodes"]):
+            return self.grade_snapshot()
+        input_node = next(node for node in graph["nodes"] if node["type"] == 0)
+        output_node = next(node for node in graph["nodes"] if node["type"] == 5)
+        grades = [node for node in graph["nodes"] if node["type"] == 1]
+        next_id = max(node["id"] for node in graph["nodes"]) + 1
+        mix_id = next_id
+        next_id += 1
+        if not grades:
+            branch_a = [
+                {"id": next_id, "type": 1, "name": "支路 A", "enabled": True, "mix": 1.0, "grade": {}}
+            ]
+            next_id += 1
+            branch_b = [
+                {"id": next_id, "type": 1, "name": "支路 B", "enabled": True, "mix": 1.0, "grade": {}}
+            ]
+            next_id += 1
+        else:
+            branch_a = grades
+            branch_b = [
+                {"id": next_id, "type": 1, "name": "支路 B", "enabled": True, "mix": 1.0, "grade": {}}
+            ]
+            next_id += 1
+        mix = {
+            "id": mix_id,
+            "type": 2,
+            "name": "并行混合",
+            "enabled": True,
+            "mix": 0.5,
+            "grade": {},
+            "inputCount": 2,
+        }
+        nodes = [input_node] + branch_a + branch_b + [mix, output_node]
+        if len(nodes) > 9:
+            raise ProtocolError("graph supports at most 9 nodes")
+        edges = []
+        previous = input_node["id"]
+        for node in branch_a:
+            edges.append({"from": previous, "to": node["id"], "fromPort": 0, "toPort": 0})
+            previous = node["id"]
+        edges.append({"from": previous, "to": mix_id, "fromPort": 0, "toPort": 0})
+        previous = input_node["id"]
+        for node in branch_b:
+            edges.append({"from": previous, "to": node["id"], "fromPort": 0, "toPort": 0})
+            previous = node["id"]
+        edges.append({"from": previous, "to": mix_id, "fromPort": 0, "toPort": 1})
+        edges.append({"from": mix_id, "to": output_node["id"], "fromPort": 0, "toPort": 0})
+        draft["graph"] = {"enabled": True, "nodes": nodes, "edges": edges}
+        return self._commit(draft)
+
     def update_graph_node(self, node_id: int, field: str, value) -> dict:
         self._require_grade_editable()
         require(field in ("name", "enabled", "mix", "exposure_ev", "contrast", "saturation", "wb_temp_offset"), "unknown graph field")
         draft = copy.deepcopy(self._grade)
         node = next((item for item in draft["graph"]["nodes"] if item["id"] == node_id), None)
-        if node is None or node["type"] != 1:
-            raise ProtocolError("node is not a grade node")
+        if node is None:
+            raise ProtocolError("unknown graph node")
         if field in ("exposure_ev", "contrast", "saturation", "wb_temp_offset"):
+            if node["type"] != 1:
+                raise ProtocolError("node is not a grade node")
             node["grade"][field] = value
         else:
             node[field] = value

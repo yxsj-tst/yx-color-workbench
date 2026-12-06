@@ -211,6 +211,28 @@ class GradePreviewWindowTests(unittest.TestCase):
             places=3,
         )
 
+    def test_parallel_graph_button_and_mix_control(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+        panel = window.grade_panel
+        panel.graph_parallel_btn.click()
+        state = window.bridge.grade_snapshot()["state"]
+        mix = next(node for node in state["graph"]["nodes"] if node["type"] == 2)
+        self.assertEqual(mix["inputCount"], 2)
+        mix_row = next(
+            index
+            for index, node in enumerate(state["graph"]["nodes"])
+            if node["type"] == 2
+        )
+        panel.graph_list.setCurrentRow(mix_row)
+        self.assertTrue(panel.graph_mix.isEnabled())
+        self.assertFalse(panel.graph_exposure.isEnabled())
+        panel.graph_mix.setValue(0.75)
+        state = window.bridge.grade_snapshot()["state"]
+        mix = next(node for node in state["graph"]["nodes"] if node["type"] == 2)
+        self.assertAlmostEqual(mix["mix"], 0.75, places=2)
+
     def test_graph_node_controls_update_bridge(self):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)
