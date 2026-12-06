@@ -289,6 +289,46 @@ class GradePreviewWindowTests(unittest.TestCase):
         self.assertEqual(calls["password"], "pw")
         self.assertEqual(calls["port"], 4455)
 
+    def test_batch_render_exports_each_file(self):
+        from PySide6.QtGui import QImage
+        from yx_cwb_ui.grade_render import render_qimage
+
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.bridge.update_primary(exposure_ev=0.4)
+        state = window.bridge.grade_snapshot()["state"]
+        preview = window.grade_preview
+        preview.set_grade_state(state)
+        with tempfile.TemporaryDirectory() as directory:
+            source_dir = Path(directory) / "in"
+            output_dir = Path(directory) / "out"
+            source_dir.mkdir()
+            progress = []
+            sources = []
+            for index in range(3):
+                path = source_dir / f"frame-{index}.png"
+                _gradient_image(32 + index * 8, 24).save(str(path))
+                sources.append(path)
+            written = preview.batch_render(
+                sources, output_dir, on_progress=lambda done, total: progress.append((done, total))
+            )
+            self.assertEqual(len(written), 3)
+            self.assertEqual(progress[-1], (3, 3))
+            for source, target in zip(sources, written):
+                expected = qimage_to_array(
+                    render_qimage(QImage(str(source)), state, "graded", None)
+                )
+                actual = qimage_to_array(QImage(str(target)))
+                np.testing.assert_allclose(actual, expected, atol=1.0 / 255.0 + 1e-9)
+
+    def test_batch_render_requires_state(self):
+        from yx_cwb_ui.grade_preview import GradeImagePreview
+
+        preview = GradeImagePreview()
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(ValueError):
+                preview.batch_render([], Path(directory) / "out")
+
     def test_secondary_rename_and_reorder(self):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)

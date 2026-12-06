@@ -84,6 +84,27 @@ class HistogramView(QWidget):
         painter.end()
 
 
+class BatchWorker(QThread):
+    progress = Signal(int, int)
+    completed = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, preview, files: list[Path], output_dir: Path, parent=None) -> None:
+        super().__init__(parent)
+        self._preview = preview
+        self._files = files
+        self._output_dir = output_dir
+
+    def run(self) -> None:  # noqa: D102 - QThread override
+        try:
+            written = self._preview.batch_render(
+                self._files, self._output_dir, on_progress=self.progress.emit
+            )
+            self.completed.emit(written)
+        except Exception as error:
+            self.failed.emit(str(error))
+
+
 class ObsListWorker(QThread):
     completed = Signal(object)
     failed = Signal(str)
@@ -225,6 +246,10 @@ class GradeImagePreview(QWidget):
         self.compare_btn.setObjectName("btnGradePreviewExportCompare")
         self.compare_btn.setToolTip("全分辨率并排导出：左原图、右调色")
         self.compare_btn.clicked.connect(self._on_export_compare_clicked)
+        self.batch_btn = QPushButton("批量调色…")
+        self.batch_btn.setObjectName("btnGradeBatch")
+        self.batch_btn.setToolTip("把当前调色套用到多张图片并导出 PNG")
+        self.batch_btn.clicked.connect(self._on_batch_clicked)
         self.import_lut_btn = QPushButton("导入 .cube…")
         self.import_lut_btn.setObjectName("btnGradePreviewImportLut")
         self.import_lut_btn.setToolTip("载入 3D .cube，并写入 grade_state 的 LUT 引用")
@@ -243,6 +268,7 @@ class GradeImagePreview(QWidget):
             self.load_btn,
             self.export_btn,
             self.compare_btn,
+            self.batch_btn,
             self.import_lut_btn,
             self.export_lut_btn,
             self.hold_btn,
@@ -290,6 +316,7 @@ class GradeImagePreview(QWidget):
         controls.addWidget(self.obs_group)
         self._obs_worker = None
         self._obs_list_worker = None
+        self._batch_worker = None
         self.obs_refresh_btn.clicked.connect(self._on_obs_refresh_clicked)
         self.obs_target.currentIndexChanged.connect(self._on_obs_target_changed)
         self._load_obs_settings()
@@ -721,6 +748,26 @@ class GradeImagePreview(QWidget):
         super().resizeEvent(event)
         self._update_pixmap()
 
+    def batch_render(self, files, output_dir, on_progress=None) -> list[Path]:
+        if self._state is None:
+            raise ValueError("还没有调色参数")
+        destination = Path(output_dir)
+        destination.mkdir(parents=True, exist_ok=True)
+        written: list[Path] = []
+        total = len(files)
+        for index, source in enumerate(files, start=1):
+            image = QImage(str(source))
+            if image.isNull():
+                raise ValueError(f"无法加载图片：{source}")
+            graded = render_qimage(image, self._state, "graded", self._lut_data)
+            target = destination / f"{Path(source).stem}-graded.png"
+            if not graded.save(str(target), "PNG"):
+                raise ValueError(f"无法保存图片：{target}")
+            written.append(target)
+            if on_progress is not None:
+                on_progress(index, total)
+        return written
+
     def export_comparison(self, path: str | Path, gap: int = 8) -> Path:
         if self._source is None:
             raise ValueError("还没有加载图片")
@@ -779,6 +826,36 @@ class GradeImagePreview(QWidget):
                 self.load_image(path)
             except ValueError as error:
                 self._set_status(str(error))
+
+    def _on_batch_clicked(self) -> None:
+        if self._state is None:
+            self._set_status("还没有调色参数")
+            return
+        files, _ = QFileDialog.getOpenFileNames(
+            self, "选择要批量调色的图片", "", "图片 (*.png *.jpg *.jpeg *.bmp)"
+        )
+        if not files:
+            return
+        output_dir = QFileDialog.getExistingDirectory(self, "选择导出目录")
+        if not output_dir:
+            return
+        self.batch_btn.setEnabled(False)
+        self._set_status(f"批量调色中 0/{len(files)}…")
+        worker = BatchWorker(self, [Path(item) for item in files], Path(output_dir), self)
+        worker.progress.connect(
+            lambda done, total: self._set_status(f"批量调色中 {done}/{total}…")
+        )
+        worker.completed.connect(self._on_batch_done)
+        worker.failed.connect(self._on_batch_failed)
+        worker.finished.connect(lambda: self.batch_btn.setEnabled(True))
+        self._batch_worker = worker
+        worker.start()
+
+    def _on_batch_done(self, written) -> None:
+        self._set_status(f"批量完成：导出 {len(written)} 张")
+
+    def _on_batch_failed(self, message: str) -> None:
+        self._set_status(f"批量失败：{message}")
 
     def _on_export_compare_clicked(self) -> None:
         path, _ = QFileDialog.getSaveFileName(
