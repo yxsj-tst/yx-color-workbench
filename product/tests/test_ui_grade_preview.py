@@ -368,6 +368,22 @@ class GradePreviewWindowTests(unittest.TestCase):
             self.assertEqual(restored.obs_password.text(), "")
             self.assertNotIn("obs/password", settings.allKeys())
 
+    def test_obs_connection_status(self):
+        from yx_cwb_ui.grade_preview import GradeImagePreview
+
+        preview = GradeImagePreview()
+        preview._on_obs_probe_loaded(
+            {
+                "obs_version": "30.0.0",
+                "targets": [{"source": "S", "filter": "F", "enabled": True}],
+            }
+        )
+        self.assertIn("已连接", preview.obs_status.text())
+        self.assertIn("30.0.0", preview.obs_status.text())
+        self.assertEqual(preview.obs_target.count(), 1)
+        preview._on_obs_targets_failed("boom")
+        self.assertIn("连接失败", preview.obs_status.text())
+
     def test_obs_targets_populate_combo(self):
         from yx_cwb_ui.grade_preview import GradeImagePreview
 

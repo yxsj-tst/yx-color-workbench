@@ -15,6 +15,7 @@ from yx_cwb_ui.obs_push import (  # noqa: E402
     ObsPushError,
     list_lut_targets,
     obs_auth,
+    probe_obs,
     push_lut_to_obs,
 )
 
@@ -193,6 +194,24 @@ class ObsPushTests(unittest.TestCase):
     def test_list_targets_without_lut_returns_empty(self):
         fake = FakeWs(_hello(), _responses([]))
         self.assertEqual(list_lut_targets(connect=lambda *args: fake), [])
+
+    def test_probe_returns_versions_and_targets(self):
+        responses = _responses(
+            [{"filterName": "LUT", "filterKind": "clut_filter", "filterEnabled": True}],
+            inputs=[{"inputName": "Image"}],
+        )
+        responses["GetVersion"] = {
+            "obsVersion": "30.0.0",
+            "obsWebSocketVersion": "5.3.3",
+            "rpcVersion": 1,
+        }
+        fake = FakeWs(_hello(), responses)
+        result = probe_obs(connect=lambda *args: fake)
+        self.assertEqual(result["obs_version"], "30.0.0")
+        self.assertEqual(result["websocket_version"], "5.3.3")
+        self.assertEqual(
+            result["targets"], [{"source": "Image", "filter": "LUT", "enabled": True}]
+        )
 
     def test_missing_cube_rejected(self):
         with self.assertRaises(ObsPushError):

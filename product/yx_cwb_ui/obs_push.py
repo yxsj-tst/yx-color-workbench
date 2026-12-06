@@ -152,6 +152,47 @@ def list_lut_targets(
     return targets
 
 
+def probe_obs(
+    *,
+    host: str = "127.0.0.1",
+    port: int = 4455,
+    password: str = "",
+    timeout: float = DEFAULT_TIMEOUT,
+    connect=None,
+) -> dict:
+    """Connect to OBS and return versions plus every LUT-capable target."""
+    connector = connect or _default_connect
+    ws = connector(host, int(port), float(timeout))
+    session = _Session(ws, float(timeout))
+    targets: list[dict] = []
+    try:
+        hello = _identify(ws, password)
+        version = session.request("GetVersion").get("responseData", {})
+        for candidate in list_inputs(session):
+            source = str(candidate.get("inputName", ""))
+            if not source:
+                continue
+            for entry in list_filters(session, source):
+                if entry.get("filterKind") == LUT_FILTER_KIND:
+                    targets.append(
+                        {
+                            "source": source,
+                            "filter": entry.get("filterName", ""),
+                            "enabled": bool(entry.get("filterEnabled", True)),
+                        }
+                    )
+    finally:
+        session.close()
+    return {
+        "obs_version": str(version.get("obsVersion", "")),
+        "websocket_version": str(
+            version.get("obsWebSocketVersion", hello.get("obsWebSocketVersion", ""))
+        ),
+        "rpc_version": version.get("rpcVersion"),
+        "targets": targets,
+    }
+
+
 def push_lut_to_obs(
     cube_path: str | Path,
     *,
@@ -219,5 +260,6 @@ __all__ = [
     "list_inputs",
     "list_lut_targets",
     "obs_auth",
+    "probe_obs",
     "push_lut_to_obs",
 ]

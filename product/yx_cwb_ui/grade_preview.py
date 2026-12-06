@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from .grade_lut import DEFAULT_GRID, bake_grade_lut, read_cube, write_cube
-from .obs_push import list_lut_targets, push_lut_to_obs
+from .obs_push import probe_obs, push_lut_to_obs
 from .grade_render import (
     array_to_qimage,
     luma_histogram,
@@ -94,7 +94,7 @@ class ObsListWorker(QThread):
 
     def run(self) -> None:  # noqa: D102 - QThread override
         try:
-            self.completed.emit(list_lut_targets(**self._params))
+            self.completed.emit(probe_obs(**self._params))
         except Exception as error:
             self.failed.emit(str(error))
 
@@ -270,7 +270,9 @@ class GradeImagePreview(QWidget):
         self.obs_target = QComboBox()
         self.obs_target.setObjectName("obsTarget")
         self.obs_target.addItem("（点“刷新 OBS 源”读取）", None)
-        self.obs_refresh_btn = QPushButton("刷新 OBS 源")
+        self.obs_refresh_btn = QPushButton("连接 / 刷新 OBS")
+        self.obs_status = QLabel("OBS：未连接")
+        self.obs_status.setObjectName("obsStatus")
         self.obs_push_btn = QPushButton("推送到 OBS")
         self.obs_push_btn.setObjectName("btnPushToObs")
         self.obs_push_btn.setToolTip("烘焙当前调色为 65³ LUT，并写入 OBS 的“应用 LUT”滤镜")
@@ -283,6 +285,7 @@ class GradeImagePreview(QWidget):
         target_layout.addWidget(self.obs_target, 2)
         target_layout.addWidget(self.obs_refresh_btn, 1)
         obs_form.addRow("目标", target_row)
+        obs_form.addRow("状态", self.obs_status)
         obs_form.addRow(self.obs_push_btn)
         controls.addWidget(self.obs_group)
         self._obs_worker = None
@@ -426,13 +429,22 @@ class GradeImagePreview(QWidget):
             "password": self.obs_password.text(),
         }
         self.obs_refresh_btn.setEnabled(False)
-        self._set_status("正在读取 OBS 目标…")
+        self.obs_status.setText("OBS：连接中…")
+        self._set_status("正在连接 OBS…")
         worker = ObsListWorker(params, self)
-        worker.completed.connect(self._on_obs_targets_loaded)
+        worker.completed.connect(self._on_obs_probe_loaded)
         worker.failed.connect(self._on_obs_targets_failed)
         worker.finished.connect(lambda: self.obs_refresh_btn.setEnabled(True))
         self._obs_list_worker = worker
         worker.start()
+
+    def _on_obs_probe_loaded(self, result) -> None:
+        targets = result.get("targets", [])
+        self._on_obs_targets_loaded(targets)
+        version = result.get("obs_version") or "未知版本"
+        self.obs_status.setText(
+            f"OBS：已连接 · {version} · {len(targets)} 个 LUT 目标"
+        )
 
     def _on_obs_targets_loaded(self, targets) -> None:
         self.obs_target.blockSignals(True)
@@ -449,6 +461,7 @@ class GradeImagePreview(QWidget):
             self._set_status("OBS 里没有带“应用 LUT”滤镜的源")
 
     def _on_obs_targets_failed(self, message: str) -> None:
+        self.obs_status.setText(f"OBS：连接失败（{message}）")
         self._set_status(f"读取 OBS 目标失败：{message}")
 
     def _on_obs_push_clicked(self) -> None:

@@ -6,11 +6,15 @@
   "obs_exe_sha256": "c061f9ec41422e763017a58fc7080883049411dca19690909315ba3f4899ab8f",
   "lut_size": 65,
   "lut_sha256": "a408d70071d674f27b4c80396226614510a9936d0e45412d1f4ca18f7f5a2e04",
-  "collection_sha256": "99119686a6e951707bdeb23dfdfa97c693d9a6fe075eb163345ae30fe507910c",
-  "work_dir": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\58e7460292",
+  "collection_sha256": "892c293247e36ba3cf75d1f83d5cfadf9515b3c26078b925c171b857b6247667",
+  "work_dir": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\3d0e73b261",
   "thresholds": {
     "max_diff": 3,
     "mean_diff": 0.5
+  },
+  "probe": {
+    "obs_version": "30.0.0",
+    "websocket_version": "5.3.3"
   },
   "targets": [
     {
@@ -39,11 +43,11 @@
       3
     ]
   },
-  "screenshot": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\58e7460292\\obs-screenshot.png",
-  "expected": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\58e7460292\\expected.png",
-  "source": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\58e7460292\\source.png",
-  "collection": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench\\review\\runtime-private\\config\\obs-studio\\basic\\scenes\\YXGPUb50021.json",
-  "note": "OBS GPU path verified end-to-end through the preview UI: the app discovers LUT targets over obs-websocket, bakes the current grade to a 65^3 cube, pushes it, and OBS's built-in clut_filter samples it on the GPU. Not a custom OBS plugin.",
+  "screenshot": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\3d0e73b261\\obs-screenshot.png",
+  "expected": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\3d0e73b261\\expected.png",
+  "source": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\3d0e73b261\\source.png",
+  "collection": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench\\review\\runtime-private\\config\\obs-studio\\basic\\scenes\\YXGPU6a245a.json",
+  "note": "OBS GPU path verified end-to-end through the preview UI: probe_obs reports the OBS version and LUT targets, GradeImagePreview.push_to_obs bakes and pushes the 65^3 cube, and OBS's built-in clut_filter samples it on the GPU. Not a custom OBS plugin.",
   "evidence": {
     "obs_screenshot": "review/generated/synthetic-v0/obs-lut-gpu-obs.png",
     "expected": "review/generated/synthetic-v0/obs-lut-gpu-expected.png",
