@@ -67,6 +67,12 @@ class WindowSmokeTests(unittest.TestCase):
         self.assertIn("tex=live/ok", window.preview_label.text())
         self.assertIn("src=mock", window.preview_label.text())
 
+    def test_menu_bar_has_expected_sections(self):
+        window = create_main_window(WorkbenchUiBridge())
+        titles = [action.text() for action in window.menuBar().actions()]
+        for expected in ("文件", "编辑", "视图", "调色", "帮助"):
+            self.assertIn(expected, titles)
+
     def test_session_summary_is_readable_chinese(self):
         bridge = WorkbenchUiBridge()
         window = create_main_window(bridge)

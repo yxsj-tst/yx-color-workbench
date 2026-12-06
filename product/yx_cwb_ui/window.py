@@ -10,6 +10,7 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
+    QMenu,
     QFileDialog,
     QGroupBox,
     QHBoxLayout,
@@ -17,6 +18,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -266,6 +268,7 @@ class WorkbenchMainWindow(QMainWindow):
         outer.addLayout(status_row)
         QShortcut(QKeySequence.StandardKey.Undo, self, activated=self._on_undo)
         QShortcut(QKeySequence.StandardKey.Redo, self, activated=self._on_redo)
+        self._build_menu()
 
         self._syncing = False
 
@@ -291,6 +294,78 @@ class WorkbenchMainWindow(QMainWindow):
         if top["ambiguous_target"]:
             parts.append(chip(True, "#ffa94d", "目标不明确"))
         return "&nbsp;&nbsp;&nbsp;&nbsp;".join(parts)
+
+
+    def _build_menu(self) -> None:
+        menu = self.menuBar()
+
+        file_menu = menu.addMenu("文件")
+        load = file_menu.addAction("加载图片…")
+        load.triggered.connect(self.grade_preview._on_load_clicked)
+        export = file_menu.addAction("导出调色 PNG…")
+        export.triggered.connect(self.grade_preview._on_export_clicked)
+        compare = file_menu.addAction("导出对比 PNG…")
+        compare.triggered.connect(self.grade_preview._on_export_compare_clicked)
+        file_menu.addSeparator()
+        quit_action = file_menu.addAction("退出")
+        quit_action.triggered.connect(self.close)
+
+        edit_menu = menu.addMenu("编辑")
+        undo = edit_menu.addAction("撤销")
+        undo.setShortcut(QKeySequence.StandardKey.Undo)
+        undo.triggered.connect(self._on_undo)
+        redo = edit_menu.addAction("重做")
+        redo.setShortcut(QKeySequence.StandardKey.Redo)
+        redo.triggered.connect(self._on_redo)
+        edit_menu.addSeparator()
+        save = edit_menu.addAction("保存预设…")
+        save.triggered.connect(self._on_save_preset)
+        load_preset = edit_menu.addAction("载入预设…")
+        load_preset.triggered.connect(self._on_load_preset)
+
+        view_menu = menu.addMenu("视图")
+        debug = view_menu.addAction("显示调试")
+        debug.setCheckable(True)
+        debug.toggled.connect(self.chk_dev.setChecked)
+        self.chk_dev.toggled.connect(debug.setChecked)
+        split = view_menu.addAction("分屏对比")
+        split.setCheckable(True)
+        split.toggled.connect(self.grade_preview.split_compare.setChecked)
+        self.grade_preview.split_compare.toggled.connect(split.setChecked)
+        view_menu.addSeparator()
+        scope_menu = view_menu.addMenu("示波器")
+        for label, value in (
+            ("直方图", "histogram"),
+            ("波形", "waveform"),
+            ("矢量", "vectorscope"),
+            ("RGB 波形", "parade"),
+            ("伪色", "falsecolor"),
+        ):
+            action = scope_menu.addAction(label)
+            action.triggered.connect(
+                lambda _checked=False, key=value: self.grade_preview.scope_mode.setCurrentIndex(
+                    self.grade_preview.scope_mode.findData(key)
+                )
+            )
+
+        grade_menu = menu.addMenu("调色")
+        push = grade_menu.addAction("推送到 OBS")
+        push.triggered.connect(self.grade_preview._on_obs_push_clicked)
+        batch = grade_menu.addAction("批量调色…")
+        batch.triggered.connect(self.grade_preview._on_batch_clicked)
+
+        help_menu = menu.addMenu("帮助")
+        about = help_menu.addAction("关于")
+        about.triggered.connect(self._show_about)
+
+    def _show_about(self) -> None:
+        QMessageBox.information(
+            self,
+            "关于",
+            "YX 调色工作台 — 本地调色预览（未签收试用版）\n"
+            "调色在本地 CPU 参考链上执行；OBS 推送使用内置“应用 LUT”滤镜。\n"
+            "未签字、未做独立 review/QA。",
+        )
 
     def refresh(self) -> None:
         vm = self._bridge.view_model()

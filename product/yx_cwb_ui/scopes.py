@@ -41,11 +41,14 @@ def _paint_waveform_grid(image, *, labels: bool) -> None:
         y = int(round(fraction * (height - 1)))
         painter.drawLine(0, y, width - 1, y)
     if labels:
-        painter.setFont(QFont("Microsoft YaHei", 8))
+        painter.setFont(QFont("Microsoft YaHei", 9))
         painter.setPen(QColor(220, 225, 230, 200))
         for fraction, label in ((0.0, "100"), (0.25, "75"), (0.5, "50"), (0.75, "25"), (1.0, "0")):
             y = int(round(fraction * (height - 1)))
-            painter.drawText(4, min(height - 2, y + 9), label)
+            painter.drawText(4, min(height - 2, y + 10), label)
+        painter.setFont(QFont("Microsoft YaHei", 7))
+        painter.setPen(QColor(180, 186, 194, 120))
+        painter.drawText(width - 24, height - 4, "IRE")
     painter.end()
 
 

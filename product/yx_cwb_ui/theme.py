@@ -158,6 +158,32 @@ QLabel#wheelHint {
     color: #6f757d;
     font-size: 10px;
 }
+QMenuBar {
+    background: #0c0d0f;
+    color: #c9cdd3;
+    border-bottom: 1px solid #26282e;
+    padding: 2px 6px;
+}
+QMenuBar::item {
+    background: transparent;
+    padding: 4px 10px;
+}
+QMenuBar::item:selected {
+    background: #2a2317;
+    color: #f0c674;
+}
+QMenu {
+    background: #15161a;
+    border: 1px solid #2c2f36;
+    padding: 4px;
+}
+QMenu::item {
+    padding: 6px 22px 6px 16px;
+}
+QMenu::item:selected {
+    background: #2a2317;
+    color: #f0c674;
+}
 QScrollArea {
     border: 0;
 }
