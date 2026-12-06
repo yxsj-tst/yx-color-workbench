@@ -484,17 +484,67 @@ def _apply_primary_array(out: np.ndarray, primary: dict) -> np.ndarray:
     return np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
 
-def _apply_graph_primary_array(out: np.ndarray, graph: dict, base_primary: dict) -> np.ndarray:
+
+
+def _apply_cdl_array(out: np.ndarray, cdl: dict) -> np.ndarray:
+    slope = np.array(cdl["slope"], dtype=np.float64)
+    offset = np.array(cdl["offset"], dtype=np.float64)
+    power = np.array(cdl["power"], dtype=np.float64)
+    shaped = out * slope + offset
+    if np.all(power == 1.0):
+        out = np.clip(shaped, -_WORK_LIMIT, _WORK_LIMIT)
+    else:
+        result = np.empty_like(shaped)
+        for channel in range(3):
+            result[..., channel] = _pow_safe(shaped[..., channel], float(power[channel]))
+        out = np.clip(result, -_WORK_LIMIT, _WORK_LIMIT)
+    y = out @ _LUMA
+    out = y[..., None] + cdl["saturation"] * (out - y[..., None])
+    return np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
+
+_NEUTRAL_LEVELS = {channel: {"in": 0.0, "gamma": 1.0, "out": 1.0} for channel in ("r", "g", "b")}
+_NEUTRAL_SPLIT = {
+    "enabled": False,
+    "shadow_hue": 210.0,
+    "shadow_strength": 0.0,
+    "highlight_hue": 45.0,
+    "highlight_strength": 0.0,
+    "balance": 0.5,
+}
+_NEUTRAL_MONO = {"enabled": False, "amount": 1.0}
+
+
+def _apply_graph_array(out: np.ndarray, graph: dict, base: dict) -> np.ndarray:
     by_id = {node["id"]: node for node in graph["nodes"]}
     outgoing = {edge["from"]: edge["to"] for edge in graph["edges"]}
     current = next(node["id"] for node in graph["nodes"] if node["type"] == 0)
     while current in by_id:
         node = by_id[current]
         if node["type"] == 1 and node["enabled"]:
-            merged = dict(base_primary)
-            merged.update(node["grade"])
+            grade = node["grade"]
+            merged = dict(base["primary"])
+            for key in ("exposure_ev", "contrast", "saturation", "wb_temp_offset"):
+                if key in grade:
+                    merged[key] = grade[key]
             previous = out.copy()
             out = _apply_primary_array(out, merged)
+            if "curve" in grade:
+                out = _apply_curve_array(out, grade["curve"]["master"])
+                for channel, key in enumerate(("r", "g", "b")):
+                    out[..., channel] = _apply_curve_array(out[..., channel], grade["curve"][key])
+            if "cdl" in grade:
+                out = _apply_cdl_array(out, grade["cdl"])
+            if any(key in grade for key in ("levels", "split_tone", "monochrome")):
+                out = _apply_creative_array(
+                    out,
+                    {
+                        "levels": grade.get("levels", _NEUTRAL_LEVELS),
+                        "split_tone": grade.get("split_tone", _NEUTRAL_SPLIT),
+                        "monochrome": grade.get("monochrome", _NEUTRAL_MONO),
+                    },
+                )
+            if "hue_sectors" in grade:
+                out = _apply_hue_sectors_array(out, grade["hue_sectors"])
             mix = node["mix"]
             if mix < 1.0:
                 out = previous + mix * (out - previous)
@@ -537,7 +587,7 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None, style_lut=None) ->
             out = gain * _pow_safe(out, 1.0 / gamma)
 
     if grade["schema"] == SCHEMA_V9 and grade["graph"]["enabled"]:
-        out = _apply_graph_primary_array(out, grade["graph"], grade["primary"])
+        out = _apply_graph_array(out, grade["graph"], grade)
     else:
         out = _apply_primary_array(out, grade["primary"])
 
@@ -549,20 +599,7 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None, style_lut=None) ->
             out[..., channel] = _curve_table_lookup(out[..., channel], channel_table)
         out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    cdl = grade["cdl"]
-    slope = np.array(cdl["slope"], dtype=np.float64)
-    offset = np.array(cdl["offset"], dtype=np.float64)
-    power = np.array(cdl["power"], dtype=np.float64)
-    shaped = out * slope + offset
-    if np.all(power == 1.0):
-        out = np.clip(shaped, -_WORK_LIMIT, _WORK_LIMIT)
-    else:
-        result = np.empty_like(shaped)
-        for channel in range(3):
-            result[..., channel] = _pow_safe(shaped[..., channel], float(power[channel]))
-        out = np.clip(result, -_WORK_LIMIT, _WORK_LIMIT)
-    y = out @ _LUMA
-    out = y[..., None] + cdl["saturation"] * (out - y[..., None])
+    out = _apply_cdl_array(out, grade["cdl"])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
     if grade["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9):

@@ -47,6 +47,70 @@ def _chain(*grade_nodes: dict) -> dict:
     return {"enabled": True, "nodes": nodes, "edges": edges}
 
 
+def _identity_points():
+    return [[0.0, 0.0], [1.0, 1.0]]
+
+
+class GraphToolNodeTests(unittest.TestCase):
+    def _curve(self):
+        return {
+            "master": [[0.0, 0.0], [0.5, 0.8], [1.0, 1.0]],
+            "r": _identity_points(),
+            "g": _identity_points(),
+            "b": _identity_points(),
+        }
+
+    def test_node_curve_matches_equivalent_base_curve(self):
+        state = neutral_grade_state_v9()
+        state["graph"] = _chain(_node(2, 1, "曲线", curve=self._curve()))
+        state = validate_grade_state(state)
+        reference = neutral_grade_state_v9()
+        reference["curve"] = self._curve()
+        reference = validate_grade_state(reference)
+        graph = apply_grade_state([[0.4, 0.4, 0.4]], state)
+        base = apply_grade_state([[0.4, 0.4, 0.4]], reference)
+        for channel in range(3):
+            self.assertAlmostEqual(graph[0][channel], base[0][channel], places=6)
+
+    def test_node_cdl_matches_equivalent_base_cdl(self):
+        cdl = {"slope": [1.1, 1.0, 0.9], "offset": [0.02, 0.0, -0.02], "power": [1.0, 1.0, 1.0], "saturation": 0.9}
+        state = neutral_grade_state_v9()
+        state["graph"] = _chain(_node(2, 1, "CDL", cdl=cdl))
+        state = validate_grade_state(state)
+        reference = neutral_grade_state_v9()
+        reference["cdl"] = cdl
+        reference = validate_grade_state(reference)
+        graph = apply_grade_state([[0.4, 0.5, 0.6]], state)
+        base = apply_grade_state([[0.4, 0.5, 0.6]], reference)
+        for channel in range(3):
+            self.assertAlmostEqual(graph[0][channel], base[0][channel], places=6)
+
+    def test_node_numpy_parity_with_sections(self):
+        state = neutral_grade_state_v9()
+        state["graph"] = _chain(
+            _node(2, 1, "曲线", curve=self._curve()),
+            _node(
+                3,
+                1,
+                "Levels",
+                levels={
+                    "r": {"in": 0.1, "gamma": 1.1, "out": 1.0},
+                    "g": {"in": 0.0, "gamma": 1.0, "out": 1.0},
+                    "b": {"in": 0.0, "gamma": 1.0, "out": 1.0},
+                },
+            ),
+        )
+        state = validate_grade_state(state)
+        rng = np.random.default_rng(111)
+        pixels = rng.uniform(0.0, 1.0, size=(4, 5, 3))
+        reference = apply_grade_state(pixels.reshape(-1, 3).tolist(), state)
+        fast = apply_grade_array(pixels, state)
+        np.testing.assert_allclose(
+            fast, np.asarray(reference).reshape(pixels.shape), rtol=0.0, atol=1e-6
+        )
+
+
+
 class GraphSchemaTests(unittest.TestCase):
     def test_upgrade_v8_adds_graph_skeleton(self):
         upgraded = upgrade_grade_state(neutral_grade_state_v8())

@@ -517,7 +517,18 @@ def neutral_graph() -> dict:
     }
 
 
-_GRAPH_GRADE = {"exposure_ev", "contrast", "saturation", "wb_temp_offset"}
+_GRAPH_GRADE = {
+    "exposure_ev",
+    "contrast",
+    "saturation",
+    "wb_temp_offset",
+    "curve",
+    "cdl",
+    "levels",
+    "split_tone",
+    "monochrome",
+    "hue_sectors",
+}
 
 
 def _validate_graph_node(raw, index: int) -> dict:
@@ -537,16 +548,29 @@ def _validate_graph_node(raw, index: int) -> dict:
     require(set(grade_raw).issubset(_GRAPH_GRADE), f"{label}.grade has unknown keys")
     grade: dict = {}
     for key, value in grade_raw.items():
-        number = as_number(value, label=f"{label}.grade.{key}")
-        if key == "exposure_ev":
-            require(-8.0 <= number <= 8.0, f"{label}.exposure_ev out of range")
-        elif key == "contrast":
-            require(0.01 <= number <= 8.0, f"{label}.contrast out of range")
-        elif key == "saturation":
-            require(0.0 <= number <= 8.0, f"{label}.saturation out of range")
+        if key == "curve":
+            grade[key] = _validate_curve(value)
+        elif key == "cdl":
+            grade[key] = _validate_cdl(value)
+        elif key == "levels":
+            grade[key] = _validate_levels(value)
+        elif key == "split_tone":
+            grade[key] = _validate_split_tone(value)
+        elif key == "monochrome":
+            grade[key] = _validate_monochrome(value)
+        elif key == "hue_sectors":
+            grade[key] = _validate_hue_sectors(value)
         else:
-            require(-1.0 <= number <= 1.0, f"{label}.wb_temp_offset out of range")
-        grade[key] = number
+            number = as_number(value, label=f"{label}.grade.{key}")
+            if key == "exposure_ev":
+                require(-8.0 <= number <= 8.0, f"{label}.exposure_ev out of range")
+            elif key == "contrast":
+                require(0.01 <= number <= 8.0, f"{label}.contrast out of range")
+            elif key == "saturation":
+                require(0.0 <= number <= 8.0, f"{label}.saturation out of range")
+            else:
+                require(-1.0 <= number <= 1.0, f"{label}.wb_temp_offset out of range")
+            grade[key] = number
     return {
         "id": node_id,
         "type": node_type,

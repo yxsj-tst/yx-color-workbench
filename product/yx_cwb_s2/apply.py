@@ -112,14 +112,42 @@ def _graph_order(graph: dict) -> list[dict]:
     return order
 
 
-def _apply_graph_primary(pixels: list[list[float]], graph: dict, base_primary: dict) -> None:
+_NEUTRAL_LEVELS = {channel: {"in": 0.0, "gamma": 1.0, "out": 1.0} for channel in ("r", "g", "b")}
+_NEUTRAL_SPLIT = {
+    "enabled": False,
+    "shadow_hue": 210.0,
+    "shadow_strength": 0.0,
+    "highlight_hue": 45.0,
+    "highlight_strength": 0.0,
+    "balance": 0.5,
+}
+_NEUTRAL_MONO = {"enabled": False, "amount": 1.0}
+
+
+def _apply_graph(pixels: list[list[float]], graph: dict, base: dict) -> None:
     for node in _graph_order(graph):
         if node["type"] != 1 or not node["enabled"]:
             continue
-        merged = dict(base_primary)
-        merged.update(node["grade"])
+        grade = node["grade"]
+        merged = dict(base["primary"])
+        for key in ("exposure_ev", "contrast", "saturation", "wb_temp_offset"):
+            if key in grade:
+                merged[key] = grade[key]
         previous = [list(pixel) for pixel in pixels]
         _apply_primary(pixels, merged)
+        if "curve" in grade:
+            _apply_curves(pixels, grade["curve"])
+        if "cdl" in grade:
+            _apply_cdl(pixels, grade["cdl"])
+        if any(key in grade for key in ("levels", "split_tone", "monochrome")):
+            _apply_creative(
+                pixels,
+                grade.get("levels", _NEUTRAL_LEVELS),
+                grade.get("split_tone", _NEUTRAL_SPLIT),
+                grade.get("monochrome", _NEUTRAL_MONO),
+            )
+        if "hue_sectors" in grade:
+            _apply_hue_sectors(pixels, grade["hue_sectors"])
         mix = node["mix"]
         if mix < 1.0:
             for index, pixel in enumerate(pixels):
@@ -480,7 +508,7 @@ def apply_grade_state(
 
     _apply_input(pixels, gs["input"])
     if gs["schema"] == SCHEMA_V9 and gs["graph"]["enabled"]:
-        _apply_graph_primary(pixels, gs["graph"], gs["primary"])
+        _apply_graph(pixels, gs["graph"], gs)
     else:
         _apply_primary(pixels, gs["primary"])
     if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9):
