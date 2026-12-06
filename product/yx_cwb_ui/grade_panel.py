@@ -643,6 +643,9 @@ class GradeControlsPanel(QWidget):
             self.hue_sectors_enabled.setChecked(bool(state["hue_sectors"]["enabled"]))
             self._load_hue_sector(self.hue_sector_combo.currentIndex())
             self.graph_enabled.setChecked(bool(state["graph"]["enabled"]))
+            has_mix = any(node["type"] == 2 for node in state["graph"]["nodes"])
+            self.graph_add_btn.setEnabled(editable and not has_mix)
+            self.graph_remove_btn.setEnabled(editable and not has_mix)
             self._graph_nodes = {node["id"]: node for node in state["graph"]["nodes"]}
             self.graph_list.blockSignals(True)
             self.graph_list.clear()
