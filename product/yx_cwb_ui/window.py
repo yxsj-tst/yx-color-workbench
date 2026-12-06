@@ -121,6 +121,7 @@ class WorkbenchMainWindow(QMainWindow):
 
         self.grade_preview = GradeImagePreview()
         self.grade_preview.lut_loaded.connect(self._on_lut_loaded)
+        self.grade_preview.style_lut_loaded.connect(self._on_style_lut_loaded)
         self.grade_preview.picked_hsl.connect(self._on_picked_hsl)
         self.grade_preview.window_dragged.connect(self._on_window_dragged)
         self.preview_mode = self.grade_preview.mode_combo
@@ -148,6 +149,7 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.mono_changed.connect(self._on_mono)
         self.grade_panel.hue_sector_enabled_changed.connect(self._on_hue_sector_enabled)
         self.grade_panel.hue_sector_changed.connect(self._on_hue_sector)
+        self.grade_panel.style_lut_changed.connect(self._on_style_lut)
         self.grade_panel.secondary_changed.connect(self._on_secondary)
         self.grade_panel.eyedropper_toggled.connect(self.grade_preview.set_pick_mode)
         self.grade_panel.mask_toggled.connect(self.grade_preview.set_mask_view)
@@ -717,6 +719,20 @@ class WorkbenchMainWindow(QMainWindow):
     def _on_curve(self, channel: str, points) -> None:
         try:
             self._bridge.update_curve(str(channel), [list(point) for point in points])
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_style_lut(self, enabled: bool, intensity: float) -> None:
+        try:
+            self._bridge.update_style_lut(enabled=bool(enabled), intensity=float(intensity))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_style_lut_loaded(self, name: str, sha256: str, size: int) -> None:
+        try:
+            self._bridge.set_style_lut_reference(name=name, sha256=sha256, size=size)
         except Exception:
             pass
         self.refresh()

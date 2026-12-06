@@ -20,7 +20,7 @@ GRID_SIZES = (17, 33, 65)
 DEFAULT_GRID = 33
 
 
-def bake_grade_lut(state: dict, size: int = DEFAULT_GRID, lut=None) -> np.ndarray:
+def bake_grade_lut(state: dict, size: int = DEFAULT_GRID, lut=None, style_lut=None) -> np.ndarray:
     """Bake one validated grade into (size, size, size, 3) float32, R fastest."""
     if size not in GRID_SIZES:
         raise ValueError(f"grid size must be one of {GRID_SIZES}")
@@ -28,7 +28,7 @@ def bake_grade_lut(state: dict, size: int = DEFAULT_GRID, lut=None) -> np.ndarra
     axis = np.linspace(0.0, 1.0, size, dtype=np.float64)
     red, green, blue = np.meshgrid(axis, axis, axis, indexing="ij")
     lattice = np.stack([red, green, blue], axis=-1).reshape(-1, 3)
-    graded = apply_grade_array(lattice.reshape(-1, 1, 3), state, lut).reshape(-1, 3)
+    graded = apply_grade_array(lattice.reshape(-1, 1, 3), state, lut, style_lut).reshape(-1, 3)
     return np.clip(graded, 0.0, 1.0).astype(np.float32).reshape(size, size, size, 3)
 
 

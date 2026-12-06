@@ -22,6 +22,7 @@ SCHEMA_V3 = "yx-color-workbench.grade-state.v3"
 SCHEMA_V4 = "yx-color-workbench.grade-state.v4"
 SCHEMA_V5 = "yx-color-workbench.grade-state.v5"
 SCHEMA_V6 = "yx-color-workbench.grade-state.v6"
+SCHEMA_V7 = "yx-color-workbench.grade-state.v7"
 HUE_SECTORS = 18
 MAX_SECONDARIES = 4
 INPUT_PROFILES = frozenset(
@@ -46,6 +47,7 @@ _ROOT_V3 = _ROOT_V2
 _ROOT_V4 = _ROOT_V3
 _ROOT_V5 = _ROOT_V4 | {"levels", "split_tone", "monochrome"}
 _ROOT_V6 = _ROOT_V5 | {"hue_sectors"}
+_ROOT_V7 = _ROOT_V6 | {"style_lut"}
 _RANGE_VALUES = frozenset({"full", "limited"})
 _SECONDARY = {"enabled", "name", "qualifier", "window", "adjust"}
 _QUALIFIER = {"hue_center", "hue_width", "sat_range", "luma_range", "softness"}
@@ -104,6 +106,20 @@ def neutral_hue_sectors() -> dict:
         "saturation": [0.0] * HUE_SECTORS,
         "luma": [0.0] * HUE_SECTORS,
     }
+
+
+def neutral_grade_state_v7(*, revision: int = 0) -> dict:
+    """Current neutral state: v6 plus a second style LUT slot."""
+    state = neutral_grade_state_v6(revision=revision)
+    state["schema"] = SCHEMA_V7
+    state["style_lut"] = {
+        "enabled": False,
+        "intensity": 0.0,
+        "name": "",
+        "sha256": "",
+        "size": 0,
+    }
+    return state
 
 
 def neutral_grade_state_v6(*, revision: int = 0) -> dict:
@@ -428,8 +444,8 @@ def _validate_lut_v0(raw) -> dict:
     return {"enabled": enabled, "intensity": intensity}
 
 
-def _validate_lut_v1(raw) -> dict:
-    exact_fields(raw, _LUT_V1, "lut")
+def _validate_lut_v1(raw, label: str = "lut") -> dict:
+    exact_fields(raw, _LUT_V1, label)
     enabled = as_bool(raw["enabled"], label="lut.enabled")
     intensity = as_number(raw["intensity"], label="lut.intensity")
     require(0.0 <= intensity <= 1.0, "lut.intensity must be in [0,1]")
@@ -452,6 +468,25 @@ def _validate_lut_v1(raw) -> dict:
 def validate_grade_state(raw: dict) -> dict:
     require(type(raw) is dict, "grade_state must be an object")
     schema = raw.get("schema")
+    if schema == SCHEMA_V7:
+        exact_fields(raw, _ROOT_V7, "grade_state")
+        require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
+        return {
+            "schema": SCHEMA_V7,
+            "revision": raw["revision"],
+            "input": _validate_input(raw["input"], with_range=True),
+            "primary": _validate_primary(raw["primary"]),
+            "curve": _validate_curve(raw["curve"]),
+            "cdl": _validate_cdl(raw["cdl"]),
+            "lut": _validate_lut_v1(raw["lut"]),
+            "style_lut": _validate_lut_v1(raw["style_lut"]),
+            "output": _validate_output(raw["output"]),
+            "secondaries": _validate_secondaries(raw["secondaries"], with_hue_shift=True),
+            "levels": _validate_levels(raw["levels"]),
+            "split_tone": _validate_split_tone(raw["split_tone"]),
+            "monochrome": _validate_monochrome(raw["monochrome"]),
+            "hue_sectors": _validate_hue_sectors(raw["hue_sectors"]),
+        }
     if schema == SCHEMA_V6:
         exact_fields(raw, _ROOT_V6, "grade_state")
         require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
@@ -560,7 +595,7 @@ def validate_grade_state(raw: dict) -> dict:
 def upgrade_grade_state(raw: dict) -> dict:
     """Return a v3 state; older schemas are lifted with identity/empty additions."""
     state = validate_grade_state(raw)
-    if state["schema"] == SCHEMA_V6:
+    if state["schema"] == SCHEMA_V7:
         return state
     if state["schema"] == SCHEMA:
         upgraded = copy.deepcopy(state)
@@ -585,8 +620,15 @@ def upgrade_grade_state(raw: dict) -> dict:
     for layer in layers:
         layer["adjust"].setdefault("hue_shift", 0.0)
     final = copy.deepcopy(state)
-    final["schema"] = SCHEMA_V6
+    final["schema"] = SCHEMA_V7
     final["hue_sectors"] = neutral_hue_sectors()
+    final["style_lut"] = {
+        "enabled": False,
+        "intensity": 0.0,
+        "name": "",
+        "sha256": "",
+        "size": 0,
+    }
     final["input"].setdefault("range", "full")
     final["secondaries"] = layers
     final["levels"] = {
@@ -621,6 +663,7 @@ __all__ = [
     "SCHEMA_V4",
     "SCHEMA_V5",
     "SCHEMA_V6",
+    "SCHEMA_V7",
     "HUE_SECTORS",
     "MAX_SECONDARIES",
     "INPUT_PROFILES",
@@ -634,6 +677,7 @@ __all__ = [
     "neutral_grade_state_v4",
     "neutral_grade_state_v5",
     "neutral_grade_state_v6",
+    "neutral_grade_state_v7",
     "neutral_hue_sectors",
     "upgrade_grade_state",
     "validate_grade_state",

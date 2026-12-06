@@ -157,6 +157,7 @@ class GradeImagePreview(QWidget):
 
     status_changed = Signal(str)
     lut_loaded = Signal(str, str, int)
+    style_lut_loaded = Signal(str, str, int)
     picked_hsl = Signal(float, float, float)
     window_dragged = Signal(float, float, float, float)
 
@@ -177,6 +178,7 @@ class GradeImagePreview(QWidget):
         self._shown_array = None
         self._last_render_ms = 0.0
         self._lut_data = None
+        self._style_lut_data = None
         self._pick_mode = False
         self._mask_view = False
         self._window_edit = False
@@ -270,6 +272,10 @@ class GradeImagePreview(QWidget):
         self.import_lut_btn.setObjectName("btnGradePreviewImportLut")
         self.import_lut_btn.setToolTip("载入 3D .cube，并写入 grade_state 的 LUT 引用")
         self.import_lut_btn.clicked.connect(self._on_import_lut_clicked)
+        self.import_style_lut_btn = QPushButton("导入风格 .cube…")
+        self.import_style_lut_btn.setObjectName("btnGradePreviewImportStyleLut")
+        self.import_style_lut_btn.setToolTip("载入第二个风格 LUT，与个人 LUT 串联")
+        self.import_style_lut_btn.clicked.connect(self._on_import_style_lut_clicked)
         self.export_lut_btn = QPushButton("导出 .cube…")
         self.export_lut_btn.setObjectName("btnGradePreviewExportLut")
         self.export_lut_btn.setToolTip("把当前调色烘焙为 33³ .cube，供 OBS/其他工具使用")
@@ -286,6 +292,7 @@ class GradeImagePreview(QWidget):
             self.compare_btn,
             self.batch_btn,
             self.import_lut_btn,
+            self.import_style_lut_btn,
             self.export_lut_btn,
             self.hold_btn,
         ):
@@ -446,7 +453,13 @@ class GradeImagePreview(QWidget):
         if self._state is None:
             raise ValueError("还没有调色参数")
         cube = Path(tempfile.gettempdir()) / "yx-cwb-obs-push.cube"
-        write_cube(bake_grade_lut(self._state, size), cube, title="YX Color Workbench OBS push")
+        write_cube(
+            bake_grade_lut(
+                self._state, size, lut=self._lut_data, style_lut=self._style_lut_data
+            ),
+            cube,
+            title="YX Color Workbench OBS push",
+        )
         return push_lut_to_obs(
             cube,
             host=host,
@@ -711,7 +724,9 @@ class GradeImagePreview(QWidget):
         split = bool(self.split_compare.isChecked()) and self._mode == "graded"
         if self._mode == "graded" and self._state is not None:
             try:
-                graded = render_qimage(preview, self._state, "graded", self._lut_data)
+                graded = render_qimage(
+                    preview, self._state, "graded", self._lut_data, self._style_lut_data
+                )
             except ValueError as error:
                 self._set_status(f"调色失败：{error}")
                 graded = preview
@@ -836,7 +851,9 @@ class GradeImagePreview(QWidget):
             image = QImage(str(source))
             if image.isNull():
                 raise ValueError(f"无法加载图片：{source}")
-            graded = render_qimage(image, self._state, "graded", self._lut_data)
+            graded = render_qimage(
+                image, self._state, "graded", self._lut_data, self._style_lut_data
+            )
             target = destination / f"{Path(source).stem}-graded.png"
             if not graded.save(str(target), "PNG"):
                 raise ValueError(f"无法保存图片：{target}")
@@ -871,7 +888,9 @@ class GradeImagePreview(QWidget):
             raise ValueError("还没有加载图片")
         if self._state is None:
             raise ValueError("还没有调色参数")
-        graded = render_qimage(self._source, self._state, "graded", self._lut_data)
+        graded = render_qimage(
+            self._source, self._state, "graded", self._lut_data, self._style_lut_data
+        )
         target = Path(path)
         if not graded.save(str(target), "PNG"):
             raise ValueError(f"无法保存图片：{target}")
@@ -880,7 +899,9 @@ class GradeImagePreview(QWidget):
     def export_grade_cube(self, path: str | Path, size: int = DEFAULT_GRID) -> Path:
         if self._state is None:
             raise ValueError("还没有调色参数")
-        lut = bake_grade_lut(self._state, size)
+        lut = bake_grade_lut(
+            self._state, size, lut=self._lut_data, style_lut=self._style_lut_data
+        )
         return write_cube(lut, path, title="YX Color Workbench grade")
 
     def import_cube(self, path: str | Path) -> dict:
@@ -891,6 +912,19 @@ class GradeImagePreview(QWidget):
         }
         self._set_status(f"已导入 LUT：{cube['name']}（{cube['size']}³）")
         self.lut_loaded.emit(str(cube["name"]), str(cube["sha256"]), int(cube["size"]))
+        self._schedule()
+        return cube
+
+    def import_style_cube(self, path: str | Path) -> dict:
+        cube = read_cube(path)
+        self._style_lut_data = {
+            "size": int(cube["size"]),
+            "data": np.asarray(cube["data"], dtype=np.float64),
+        }
+        self._set_status(f"已导入风格 LUT：{cube['name']}（{cube['size']}³）")
+        self.style_lut_loaded.emit(
+            str(cube["name"]), str(cube["sha256"]), int(cube["size"])
+        )
         self._schedule()
         return cube
 
@@ -955,6 +989,16 @@ class GradeImagePreview(QWidget):
                 self._set_status(f"已导出：{path}")
             except ValueError as error:
                 self._set_status(str(error))
+
+    def _on_import_style_lut_clicked(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "导入风格 .cube", "", "Cube LUT (*.cube)"
+        )
+        if path:
+            try:
+                self.import_style_cube(path)
+            except ValueError as error:
+                self._set_status(f"风格 LUT 导入失败：{error}")
 
     def _on_import_lut_clicked(self) -> None:
         path, _ = QFileDialog.getOpenFileName(

@@ -55,6 +55,7 @@ class GradeControlsPanel(QWidget):
     cdl_saturation_changed = Signal(float)
     cdl_vector_changed = Signal(str, int, float)
     lut_changed = Signal(bool, float)
+    style_lut_changed = Signal(bool, float)
     input_changed = Signal(str, float)
     input_profile_changed = Signal(str)
     input_range_changed = Signal(str)
@@ -307,6 +308,14 @@ class GradeControlsPanel(QWidget):
         self.lut_intensity.setToolTip("lut.intensity；0 为不混合")
         lut_form.addRow(self.lut_enabled)
         lut_form.addRow("LUT 强度", self.lut_intensity)
+        self.style_lut_enabled = QCheckBox("启用风格 LUT")
+        self.style_lut_enabled.setObjectName("chkStyleLutEnabled")
+        self.style_lut_intensity = _spin(0.0, 1.0, 0.05)
+        self.style_lut_intensity.setObjectName("spinStyleLutIntensity")
+        self.style_lut_enabled.toggled.connect(self._emit_style_lut)
+        self.style_lut_intensity.valueChanged.connect(self._emit_style_lut)
+        lut_form.addRow(self.style_lut_enabled)
+        lut_form.addRow("风格强度", self.style_lut_intensity)
         self.tabs.addTab(self.secondaries, "二级")
         self.tabs.addTab(_page(lut_form), "LUT")
 
@@ -413,6 +422,13 @@ class GradeControlsPanel(QWidget):
             return
         self.output_changed.emit(key, float(value))
 
+    def _emit_style_lut(self, _value=None) -> None:
+        if self._syncing:
+            return
+        self.style_lut_changed.emit(
+            self.style_lut_enabled.isChecked(), float(self.style_lut_intensity.value())
+        )
+
     def _emit_lut(self, _checked: bool = False) -> None:
         if self._syncing:
             return
@@ -514,6 +530,8 @@ class GradeControlsPanel(QWidget):
             self.out_softclip.setValue(float(state["output"]["softclip"]))
             self.lut_enabled.setChecked(bool(state["lut"]["enabled"]))
             self.lut_intensity.setValue(float(state["lut"]["intensity"]))
+            self.style_lut_enabled.setChecked(bool(state["style_lut"]["enabled"]))
+            self.style_lut_intensity.setValue(float(state["style_lut"]["intensity"]))
             widgets = [
                 self.wheels,
                 self.curves,
@@ -550,6 +568,8 @@ class GradeControlsPanel(QWidget):
                 self.out_softclip,
                 self.lut_enabled,
                 self.lut_intensity,
+                self.style_lut_enabled,
+                self.style_lut_intensity,
                 self.reset_btn,
                 self.commit_btn,
             ]

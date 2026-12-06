@@ -18,6 +18,7 @@ from .grade_state import (
     SCHEMA_V4,
     SCHEMA_V5,
     SCHEMA_V6,
+    SCHEMA_V7,
     validate_grade_state,
 )
 from .curve import curve_value
@@ -413,6 +414,7 @@ def apply_grade_state(
     state: dict,
     lut=None,
     size: tuple[int, int] | None = None,
+    style_lut=None,
 ) -> list[list[float]]:
     """Apply a validated grade_state to RGB triples; returns new pixels."""
     gs = validate_grade_state(state)
@@ -420,16 +422,18 @@ def apply_grade_state(
 
     _apply_input(pixels, gs["input"])
     _apply_primary(pixels, gs["primary"])
-    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6):
+    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7):
         _apply_curves(pixels, gs["curve"])
         _apply_cdl(pixels, gs["cdl"])
-        if gs["schema"] in (SCHEMA_V5, SCHEMA_V6):
+        if gs["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7):
             _apply_creative(pixels, gs["levels"], gs["split_tone"], gs["monochrome"])
-        if gs["schema"] == SCHEMA_V6:
+        if gs["schema"] in (SCHEMA_V6, SCHEMA_V7):
             _apply_hue_sectors(pixels, gs["hue_sectors"])
-        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6):
+        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7):
             _apply_secondaries(pixels, gs["secondaries"], size)
         _apply_lut_v1(pixels, gs["lut"], lut)
+        if gs["schema"] == SCHEMA_V7:
+            _apply_lut_v1(pixels, gs["style_lut"], style_lut)
     else:
         _apply_cdl(pixels, gs["cdl"])
         _apply_lut_v0(pixels, gs["lut"])

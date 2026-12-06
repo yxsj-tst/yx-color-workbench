@@ -23,6 +23,7 @@ from yx_cwb_s2.grade_state import (
     SCHEMA_V4,
     SCHEMA_V5,
     SCHEMA_V6,
+    SCHEMA_V7,
     HUE_SECTORS,
     validate_grade_state,
 )
@@ -459,7 +460,7 @@ def _apply_hue_sectors_array(out: np.ndarray, sectors: dict) -> np.ndarray:
     new_value = np.clip(value * (1.0 + luma_factor), 0.0, 4.0)
     return _hsv_to_rgb_array(new_hue, new_sat, new_value)
 
-def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
+def apply_grade_array(rgb: np.ndarray, state: dict, lut=None, style_lut=None) -> np.ndarray:
     """Apply a validated grade_state to an (h, w, 3) float array; returns a new array."""
     pixels = np.asarray(rgb, dtype=np.float64)
     if pixels.ndim != 3 or pixels.shape[2] != 3:
@@ -505,7 +506,7 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = y[..., None] + primary["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6):
+    if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7):
         grid = np.linspace(0.0, 1.0, _CURVE_TABLE_SIZE)
         master_table = _apply_curve_array(grid, grade["curve"]["master"])
         for channel, key in enumerate(("r", "g", "b")):
@@ -529,23 +530,23 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
     out = y[..., None] + cdl["saturation"] * (out - y[..., None])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    if grade["schema"] in (SCHEMA_V5, SCHEMA_V6):
+    if grade["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7):
         levels_neutral = all(
             level["in"] == 0.0 and level["gamma"] == 1.0 and level["out"] == 1.0
             for level in grade["levels"].values()
         )
         if not levels_neutral or grade["split_tone"]["enabled"] or grade["monochrome"]["enabled"]:
             out = _apply_creative_array(out, grade)
-    if grade["schema"] == SCHEMA_V6:
+    if grade["schema"] in (SCHEMA_V6, SCHEMA_V7):
         out = _apply_hue_sectors_array(out, grade["hue_sectors"])
 
-    if grade["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6):
+    if grade["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7):
         out = _apply_secondaries_array(out, grade["secondaries"])
 
     lut_state = grade["lut"]
     if lut_state["enabled"] and lut_state["intensity"] > 0.0:
         t = float(lut_state["intensity"])
-        if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6):
+        if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7):
             if lut is None:
                 raise ValueError("enabled v1 LUT requires lut data")
             looked = _sample_lut_array(lut, int(lut_state["size"]), out)
@@ -553,6 +554,15 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None) -> np.ndarray:
             looked = 0.5 + 0.92 * (out - 0.5)
         out = (1.0 - t) * out + t * looked
         out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
+    if grade["schema"] == SCHEMA_V7:
+        style = grade["style_lut"]
+        if style["enabled"] and style["intensity"] > 0.0:
+            if style_lut is None:
+                raise ValueError("enabled style LUT requires lut data")
+            t = float(style["intensity"])
+            looked = _sample_lut_array(style_lut, int(style["size"]), out)
+            out = (1.0 - t) * out + t * looked
+            out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
     output = grade["output"]
     lo = output["black"]
@@ -596,14 +606,14 @@ def array_to_qimage(rgb: np.ndarray) -> QImage:
 
 
 def render_qimage(
-    image: QImage, state: dict, mode: str = "graded", lut=None
+    image: QImage, state: dict, mode: str = "graded", lut=None, style_lut=None
 ) -> QImage:
     """Return raw or graded pixels for one image."""
     if mode == "raw":
         return image.copy()
     if mode != "graded":
         raise ValueError("mode must be raw|graded")
-    return array_to_qimage(apply_grade_array(qimage_to_array(image), state, lut))
+    return array_to_qimage(apply_grade_array(qimage_to_array(image), state, lut, style_lut))
 
 
 def preview_scale(image: QImage, max_edge: int = 900) -> QImage:
