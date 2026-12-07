@@ -27,6 +27,7 @@ from yx_cwb_s2.grade_state import (
     SCHEMA_V8,
     SCHEMA_V9,
     SCHEMA_V10,
+    SCHEMA_V11,
     HUE_SECTORS,
     validate_grade_state,
 )
@@ -515,9 +516,11 @@ _NEUTRAL_SPLIT = {
 _NEUTRAL_MONO = {"enabled": False, "amount": 1.0}
 
 
-def _apply_graph_node_array(out: np.ndarray, node: dict, base_primary: dict) -> np.ndarray:
+def _apply_graph_node_array(
+    out: np.ndarray, node: dict, base: dict, lut_data, style_data
+) -> np.ndarray:
     grade = node["grade"]
-    merged = dict(base_primary)
+    merged = dict(base["primary"])
     for key in ("exposure_ev", "contrast", "saturation", "wb_temp_offset"):
         if key in grade:
             merged[key] = grade[key]
@@ -540,13 +543,27 @@ def _apply_graph_node_array(out: np.ndarray, node: dict, base_primary: dict) -> 
         )
     if "hue_sectors" in grade:
         out = _apply_hue_sectors_array(out, grade["hue_sectors"])
+    if "lut" in grade:
+        spec = grade["lut"]
+        ref = base["lut"] if spec["slot"] == 0 else base["style_lut"]
+        data = lut_data if spec["slot"] == 0 else style_data
+        if spec["enabled"] and spec["intensity"] > 0.0:
+            if data is None:
+                raise ValueError("enabled node LUT requires lut data")
+            size = int(data["size"]) if isinstance(data, dict) else int(ref["size"])
+            looked = _sample_lut_array(
+                data, size, out, ref.get("domain_min"), ref.get("domain_max")
+            )
+            out = (1.0 - spec["intensity"]) * out + spec["intensity"] * looked
     mix = node["mix"]
     if mix < 1.0:
         out = previous + mix * (out - previous)
     return out
 
 
-def _apply_graph_array(out: np.ndarray, graph: dict, base: dict) -> np.ndarray:
+def _apply_graph_array(
+    out: np.ndarray, graph: dict, base: dict, lut_data=None, style_data=None
+) -> np.ndarray:
     by_id = {node["id"]: node for node in graph["nodes"]}
     incoming = {edge["to"]: edge for edge in graph["edges"]}
     outgoing = {edge["from"]: edge["to"] for edge in graph["edges"]}
@@ -572,7 +589,7 @@ def _apply_graph_array(out: np.ndarray, graph: dict, base: dict) -> np.ndarray:
             lane = lanes[index]
             for node in chain:
                 if node["enabled"]:
-                    lane = _apply_graph_node_array(lane, node, base["primary"])
+                    lane = _apply_graph_node_array(lane, node, base, lut_data, style_data)
             lanes[index] = lane
         t = mix["mix"] if mix["enabled"] else 0.0
         return lanes[0] * (1.0 - t) + lanes[1] * t
@@ -580,7 +597,7 @@ def _apply_graph_array(out: np.ndarray, graph: dict, base: dict) -> np.ndarray:
     while True:
         node = by_id[current]
         if node["type"] == 1 and node["enabled"]:
-            out = _apply_graph_node_array(out, node, base["primary"])
+            out = _apply_graph_node_array(out, node, base, lut_data, style_data)
         if node["type"] == 5:
             break
         current = outgoing[current]
@@ -620,12 +637,12 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None, style_lut=None) ->
             out = np.maximum(0.0, (out - black) / span)
             out = gain * _pow_safe(out, 1.0 / gamma)
 
-    if grade["schema"] in (SCHEMA_V9, SCHEMA_V10) and grade["graph"]["enabled"]:
-        out = _apply_graph_array(out, grade["graph"], grade)
+    if grade["schema"] in (SCHEMA_V9, SCHEMA_V10, SCHEMA_V11) and grade["graph"]["enabled"]:
+        out = _apply_graph_array(out, grade["graph"], grade, lut, style_lut)
     else:
         out = _apply_primary_array(out, grade["primary"])
 
-    if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10):
+    if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11):
         grid = np.linspace(0.0, 1.0, _CURVE_TABLE_SIZE)
         master_table = _apply_curve_array(grid, grade["curve"]["master"])
         for channel, key in enumerate(("r", "g", "b")):
@@ -636,37 +653,37 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None, style_lut=None) ->
     out = _apply_cdl_array(out, grade["cdl"])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    if grade["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10):
+    if grade["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11):
         levels_neutral = all(
             level["in"] == 0.0 and level["gamma"] == 1.0 and level["out"] == 1.0
             for level in grade["levels"].values()
         )
         if not levels_neutral or grade["split_tone"]["enabled"] or grade["monochrome"]["enabled"]:
             out = _apply_creative_array(out, grade)
-    if grade["schema"] in (SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10):
+    if grade["schema"] in (SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11):
         out = _apply_hue_sectors_array(out, grade["hue_sectors"])
 
-    if grade["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10):
+    if grade["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11):
         out = _apply_secondaries_array(out, grade["secondaries"])
 
     lut_state = grade["lut"]
     if lut_state["enabled"] and lut_state["intensity"] > 0.0:
         t = float(lut_state["intensity"])
-        if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10):
+        if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11):
             if lut is None:
                 raise ValueError("enabled v1 LUT requires lut data")
             looked = _sample_lut_array(
                 lut,
                 int(lut_state["size"]),
                 out,
-                lut_state.get("domain_min") if grade["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10) else None,
-                lut_state.get("domain_max") if grade["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10) else None,
+                lut_state.get("domain_min") if grade["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11) else None,
+                lut_state.get("domain_max") if grade["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11) else None,
             )
         else:
             looked = 0.5 + 0.92 * (out - 0.5)
         out = (1.0 - t) * out + t * looked
         out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
-    if grade["schema"] in (SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10):
+    if grade["schema"] in (SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11):
         style = grade["style_lut"]
         if style["enabled"] and style["intensity"] > 0.0:
             if style_lut is None:
@@ -676,8 +693,8 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None, style_lut=None) ->
                 style_lut,
                 int(style["size"]),
                 out,
-                style.get("domain_min") if grade["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10) else None,
-                style.get("domain_max") if grade["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10) else None,
+                style.get("domain_min") if grade["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11) else None,
+                style.get("domain_max") if grade["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11) else None,
             )
             out = (1.0 - t) * out + t * looked
             out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)

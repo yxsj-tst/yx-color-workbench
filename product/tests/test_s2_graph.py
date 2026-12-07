@@ -15,10 +15,12 @@ from yx_cwb_s2.apply import apply_grade_state  # noqa: E402
 from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V9,
     SCHEMA_V10,
+    SCHEMA_V11,
     ProtocolError,
     neutral_grade_state_v8,
     neutral_grade_state_v9,
     neutral_grade_state_v10,
+    neutral_grade_state_v11,
     upgrade_grade_state,
     validate_grade_state,
 )
@@ -116,7 +118,7 @@ class GraphToolNodeTests(unittest.TestCase):
 class GraphSchemaTests(unittest.TestCase):
     def test_upgrade_v8_adds_graph_skeleton(self):
         upgraded = upgrade_grade_state(neutral_grade_state_v8())
-        self.assertEqual(upgraded["schema"], SCHEMA_V10)
+        self.assertEqual(upgraded["schema"], SCHEMA_V11)
         self.assertFalse(upgraded["graph"]["enabled"])
         self.assertEqual(len(upgraded["graph"]["nodes"]), 2)
 
@@ -301,6 +303,81 @@ class ParallelGraphTests(unittest.TestCase):
         np.testing.assert_allclose(
             fast, np.asarray(reference).reshape(pixels.shape), rtol=0.0, atol=1e-6
         )
+
+
+
+def _swap_lut(size: int = 17) -> dict:
+    data = []
+    for blue in range(size):
+        for green in range(size):
+            for red in range(size):
+                scale = size - 1
+                data.append([blue / scale, green / scale, red / scale])
+    return {"size": size, "data": data}
+
+
+class NodeLutTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from yx_cwb_ui.app import create_app
+
+        cls.app = create_app(["test_s2_node_lut"])
+
+    def _state(self, slot: int = 0) -> dict:
+        state = neutral_grade_state_v11()
+        state["graph"] = _chain(
+            _node(2, 1, "LUT", lut={"enabled": True, "slot": slot, "intensity": 1.0})
+        )
+        return validate_grade_state(state)
+
+    def test_node_lut_uses_personal_slot(self):
+        out = apply_grade_state([[0.2, 0.5, 0.8]], self._state(0), lut=_swap_lut())
+        self.assertAlmostEqual(out[0][0], 0.8, places=6)
+        self.assertAlmostEqual(out[0][2], 0.2, places=6)
+
+    def test_node_lut_uses_style_slot(self):
+        out = apply_grade_state(
+            [[0.2, 0.5, 0.8]], self._state(1), style_lut=_swap_lut()
+        )
+        self.assertAlmostEqual(out[0][0], 0.8, places=6)
+        self.assertAlmostEqual(out[0][2], 0.2, places=6)
+
+    def test_node_lut_numpy_parity(self):
+        state = self._state(0)
+        rng = np.random.default_rng(131)
+        pixels = rng.uniform(0.0, 1.0, size=(4, 5, 3))
+        reference = apply_grade_state(
+            pixels.reshape(-1, 3).tolist(), state, lut=_swap_lut()
+        )
+        fast = apply_grade_array(pixels, state, _swap_lut())
+        np.testing.assert_allclose(
+            fast, np.asarray(reference).reshape(pixels.shape), rtol=0.0, atol=1e-6
+        )
+
+    def test_rejects_bad_slot(self):
+        state = neutral_grade_state_v11()
+        state["graph"] = _chain(
+            _node(2, 1, "LUT", lut={"enabled": True, "slot": 2, "intensity": 1.0})
+        )
+        with self.assertRaises(ProtocolError):
+            validate_grade_state(state)
+
+    def test_ui_node_lut_updates_bridge(self):
+        from yx_cwb_s3.stages import GRADE_STAGE_ID
+        from yx_cwb_ui.app import create_main_window
+        from yx_cwb_ui.bridge import WorkbenchUiBridge
+
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.bridge.add_graph_grade_node("LUT")
+        window.refresh()
+        panel = window.grade_panel
+        panel.graph_lut_enabled.setChecked(True)
+        panel.graph_lut_intensity.setValue(0.6)
+        state = window.bridge.grade_snapshot()["state"]
+        node = next(item for item in state["graph"]["nodes"] if item["type"] == 1)
+        self.assertTrue(node["grade"]["lut"]["enabled"])
+        self.assertAlmostEqual(node["grade"]["lut"]["intensity"], 0.6, places=2)
 
 
 

@@ -63,7 +63,7 @@ class GradeControlsPanel(QWidget):
     graph_enabled_changed = Signal(bool)
     graph_node_added = Signal(int)
     graph_node_removed = Signal(int)
-    graph_node_changed = Signal(int, str, float)
+    graph_node_changed = Signal(int, str, object)
     graph_parallel_requested = Signal()
     input_changed = Signal(str, float)
     input_profile_changed = Signal(str)
@@ -301,6 +301,22 @@ class GradeControlsPanel(QWidget):
         node_form.addRow("对比度", self.graph_contrast)
         node_form.addRow("饱和度", self.graph_saturation)
         node_form.addRow("节点混合", self.graph_mix)
+        self.graph_lut_enabled = QCheckBox("节点 LUT")
+        self.graph_lut_slot = QComboBox()
+        self.graph_lut_slot.addItems(["个人 LUT", "风格 LUT"])
+        self.graph_lut_intensity = _spin(0.0, 1.0, 0.05)
+        self.graph_lut_enabled.toggled.connect(
+            lambda checked: self._emit_graph_node("lut_enabled", bool(checked))
+        )
+        self.graph_lut_slot.currentIndexChanged.connect(
+            lambda index: self._emit_graph_node("lut_slot", int(index))
+        )
+        self.graph_lut_intensity.valueChanged.connect(
+            lambda value: self._emit_graph_node("lut_intensity", float(value))
+        )
+        node_form.addRow(self.graph_lut_enabled)
+        node_form.addRow("LUT 槽", self.graph_lut_slot)
+        node_form.addRow("LUT 强度", self.graph_lut_intensity)
         self._graph_nodes = {}
         self.tabs.addTab(node_page, "节点")
 
@@ -554,10 +570,19 @@ class GradeControlsPanel(QWidget):
             self.graph_contrast.setEnabled(is_grade)
             self.graph_saturation.setEnabled(is_grade)
             self.graph_mix.setEnabled(is_grade or is_mix)
+            self.graph_lut_enabled.setEnabled(is_grade)
+            self.graph_lut_slot.setEnabled(is_grade)
+            self.graph_lut_intensity.setEnabled(is_grade)
             if is_grade:
                 self.graph_exposure.setValue(float(node["grade"].get("exposure_ev", 0.0)))
                 self.graph_contrast.setValue(float(node["grade"].get("contrast", 1.0)))
                 self.graph_saturation.setValue(float(node["grade"].get("saturation", 1.0)))
+                lut_spec = node["grade"].get(
+                    "lut", {"enabled": False, "slot": 0, "intensity": 1.0}
+                )
+                self.graph_lut_enabled.setChecked(bool(lut_spec["enabled"]))
+                self.graph_lut_slot.setCurrentIndex(int(lut_spec["slot"]))
+                self.graph_lut_intensity.setValue(float(lut_spec["intensity"]))
             self.graph_mix.setValue(float(node["mix"]))
         finally:
             self._syncing = False
@@ -572,8 +597,14 @@ class GradeControlsPanel(QWidget):
             return
         item = self.graph_list.currentItem()
         if item is not None:
+            if field == "lut_enabled":
+                payload = bool(value)
+            elif field == "lut_slot":
+                payload = int(value)
+            else:
+                payload = float(value)
             self.graph_node_changed.emit(
-                int(item.data(Qt.ItemDataRole.UserRole)), field, float(value)
+                int(item.data(Qt.ItemDataRole.UserRole)), field, payload
             )
 
     def _on_hue_sector_selected(self, index: int) -> None:
@@ -728,6 +759,9 @@ class GradeControlsPanel(QWidget):
                 self.graph_contrast,
                 self.graph_saturation,
                 self.graph_mix,
+                self.graph_lut_enabled,
+                self.graph_lut_slot,
+                self.graph_lut_intensity,
                 self.exposure,
                 self.wb,
                 self.contrast,

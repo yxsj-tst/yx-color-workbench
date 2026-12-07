@@ -22,6 +22,7 @@ from .grade_state import (
     SCHEMA_V8,
     SCHEMA_V9,
     SCHEMA_V10,
+    SCHEMA_V11,
     validate_grade_state,
 )
 from .curve import curve_value
@@ -125,9 +126,11 @@ _NEUTRAL_SPLIT = {
 _NEUTRAL_MONO = {"enabled": False, "amount": 1.0}
 
 
-def _apply_graph_node(pixels: list[list[float]], node: dict, base_primary: dict) -> None:
+def _apply_graph_node(
+    pixels: list[list[float]], node: dict, base: dict, lut_data, style_data
+) -> None:
     grade = node["grade"]
-    merged = dict(base_primary)
+    merged = dict(base["primary"])
     for key in ("exposure_ev", "contrast", "saturation", "wb_temp_offset"):
         if key in grade:
             merged[key] = grade[key]
@@ -146,6 +149,12 @@ def _apply_graph_node(pixels: list[list[float]], node: dict, base_primary: dict)
         )
     if "hue_sectors" in grade:
         _apply_hue_sectors(pixels, grade["hue_sectors"])
+    if "lut" in grade:
+        spec = grade["lut"]
+        if spec["slot"] == 0:
+            _apply_node_lut(pixels, spec, base["lut"], lut_data)
+        else:
+            _apply_node_lut(pixels, spec, base["style_lut"], style_data)
     mix = node["mix"]
     if mix < 1.0:
         for index, pixel in enumerate(pixels):
@@ -156,7 +165,9 @@ def _apply_graph_node(pixels: list[list[float]], node: dict, base_primary: dict)
             ]
 
 
-def _apply_graph(pixels: list[list[float]], graph: dict, base: dict) -> None:
+def _apply_graph(
+    pixels: list[list[float]], graph: dict, base: dict, lut_data=None, style_data=None
+) -> None:
     by_id = {node["id"]: node for node in graph["nodes"]}
     incoming = {edge["to"]: edge for edge in graph["edges"]}
     outgoing = {edge["from"]: edge["to"] for edge in graph["edges"]}
@@ -181,7 +192,7 @@ def _apply_graph(pixels: list[list[float]], graph: dict, base: dict) -> None:
         for lane, chain in zip(lanes, chains):
             for node in chain:
                 if node["enabled"]:
-                    _apply_graph_node(lane, node, base["primary"])
+                    _apply_graph_node(lane, node, base, lut_data, style_data)
         if not mix["enabled"]:
             t = 0.0
         else:
@@ -196,7 +207,7 @@ def _apply_graph(pixels: list[list[float]], graph: dict, base: dict) -> None:
     while True:
         node = by_id[current]
         if node["type"] == 1 and node["enabled"]:
-            _apply_graph_node(pixels, node, base["primary"])
+            _apply_graph_node(pixels, node, base, lut_data, style_data)
         if node["type"] == 5:
             break
         current = outgoing[current]
@@ -314,6 +325,29 @@ def _apply_lut_v0(pixels: list[list[float]], lut: dict) -> None:
         for c in range(3):
             looked = 0.5 + 0.92 * (pixel[c] - 0.5)
             pixel[c] = _finite_work((1.0 - t) * pixel[c] + t * looked)
+
+
+def _apply_node_lut(pixels: list[list[float]], spec: dict, ref: dict, data) -> None:
+    if not spec["enabled"] or spec["intensity"] <= 0.0:
+        return
+    if data is None:
+        raise ProtocolError("enabled node LUT requires lut data")
+    if type(data) is dict:
+        size = int(data["size"])
+        table = data["data"]
+    else:
+        size = ref["size"]
+        table = data
+    low = ref.get("domain_min", [0.0, 0.0, 0.0])
+    high = ref.get("domain_max", [1.0, 1.0, 1.0])
+    span = [high[i] - low[i] for i in range(3)]
+    t = spec["intensity"]
+    for pixel in pixels:
+        mapped = [min(1.0, max(0.0, (pixel[i] - low[i]) / span[i])) for i in range(3)]
+        looked = _sample_lut(table, size, mapped)
+        for c in range(3):
+            pixel[c] = _finite_work((1.0 - t) * pixel[c] + t * looked[c])
+
 
 
 def _apply_lut_v2(pixels: list[list[float]], lut: dict, data) -> None:
@@ -551,8 +585,8 @@ def apply_grade_state(
     pixels = _as_pixels(rgb)
 
     _apply_input(pixels, gs["input"])
-    if gs["schema"] in (SCHEMA_V9, SCHEMA_V10) and gs["graph"]["enabled"]:
-        _apply_graph(pixels, gs["graph"], gs)
+    if gs["schema"] in (SCHEMA_V9, SCHEMA_V10, SCHEMA_V11) and gs["graph"]["enabled"]:
+        _apply_graph(pixels, gs["graph"], gs, lut, style_lut)
     else:
         _apply_primary(pixels, gs["primary"])
     if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9):
@@ -564,7 +598,7 @@ def apply_grade_state(
             _apply_hue_sectors(pixels, gs["hue_sectors"])
         if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9):
             _apply_secondaries(pixels, gs["secondaries"], size)
-        if gs["schema"] in (SCHEMA_V8, SCHEMA_V9):
+        if gs["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11):
             _apply_lut_v2(pixels, gs["lut"], lut)
             _apply_lut_v2(pixels, gs["style_lut"], style_lut)
         else:

@@ -19,6 +19,7 @@ from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V8,
     SCHEMA_V9,
     SCHEMA_V10,
+    SCHEMA_V11,
     neutral_grade_state_v4,
     neutral_grade_state_v5,
     upgrade_grade_state,
@@ -34,7 +35,7 @@ def _state() -> dict:
 class CreativeSchemaTests(unittest.TestCase):
     def test_upgrade_v4_fills_defaults(self):
         upgraded = upgrade_grade_state(neutral_grade_state_v4())
-        self.assertEqual(upgraded["schema"], SCHEMA_V10)
+        self.assertEqual(upgraded["schema"], SCHEMA_V11)
         self.assertEqual(upgraded["levels"]["r"], {"in": 0.0, "gamma": 1.0, "out": 1.0})
         self.assertFalse(upgraded["split_tone"]["enabled"])
         self.assertFalse(upgraded["monochrome"]["enabled"])
