@@ -123,6 +123,7 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_preview.lut_loaded.connect(self._on_lut_loaded)
         self.grade_preview.style_lut_loaded.connect(self._on_style_lut_loaded)
         self.grade_preview.picked_hsl.connect(self._on_picked_hsl)
+        self._secondary_target = None
         self.grade_preview.window_dragged.connect(self._on_window_dragged)
         self.preview_mode = self.grade_preview.mode_combo
         self.preview_mode.currentIndexChanged.connect(self._on_preview_mode_index)
@@ -685,7 +686,8 @@ class WorkbenchMainWindow(QMainWindow):
         self.refresh()
 
     def _on_window_dragged(self, left: float, top: float, right: float, bottom: float) -> None:
-        self.grade_panel.secondaries.apply_window(left, top, right, bottom)
+        target = self._secondary_target or self.grade_panel.secondaries
+        target.apply_window(left, top, right, bottom)
         self.refresh()
 
     def _on_secondary(self, layers) -> None:
@@ -696,7 +698,8 @@ class WorkbenchMainWindow(QMainWindow):
         self.refresh()
 
     def _on_picked_hsl(self, hue: float, saturation: float, value: float) -> None:
-        self.grade_panel.secondaries.apply_pick(hue, saturation, value)
+        target = self._secondary_target or self.grade_panel.secondaries
+        target.apply_pick(hue, saturation, value)
         self.refresh()
 
     def _on_hue_sector_enabled(self, enabled: bool) -> None:
@@ -790,7 +793,15 @@ class WorkbenchMainWindow(QMainWindow):
         dialog.layer_changed.connect(
             lambda payload: self._apply_node_secondary_layer(node_id, payload)
         )
-        dialog.exec()
+        self._secondary_target = dialog.panel
+        dialog.panel.eyedropper_toggled.connect(self.grade_preview.set_pick_mode)
+        dialog.panel.window_edit_toggled.connect(self.grade_preview.set_window_edit)
+        try:
+            dialog.exec()
+        finally:
+            self._secondary_target = None
+            self.grade_preview.set_pick_mode(False)
+            self.grade_preview.set_window_edit(False)
 
     def _apply_node_secondary_layer(self, node_id: int, layer: dict) -> None:
         try:

@@ -211,6 +211,30 @@ class GradePreviewWindowTests(unittest.TestCase):
             places=3,
         )
 
+    def test_secondary_pick_routes_to_dialog_target(self):
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.refresh()
+
+        class Target:
+            def __init__(self):
+                self.picked = []
+                self.windows = []
+
+            def apply_pick(self, hue, saturation, value):
+                self.picked.append((hue, saturation, value))
+
+            def apply_window(self, left, top, right, bottom):
+                self.windows.append((left, top, right, bottom))
+
+        target = Target()
+        window._secondary_target = target
+        window._on_picked_hsl(120.0, 0.5, 0.6)
+        window._on_window_dragged(0.2, 0.2, 0.8, 0.8)
+        self.assertEqual(target.picked, [(120.0, 0.5, 0.6)])
+        self.assertEqual(target.windows, [(0.2, 0.2, 0.8, 0.8)])
+        self.assertEqual(window.bridge.grade_snapshot()["state"]["secondaries"], [])
+
     def test_parallel_branch_add_and_remove(self):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)
