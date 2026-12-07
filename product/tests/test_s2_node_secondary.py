@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "product"))
 from yx_cwb_s2.apply import apply_grade_state  # noqa: E402
 from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V13,
+    SCHEMA_V14,
     ProtocolError,
     neutral_grade_state_v13,
     validate_grade_state,

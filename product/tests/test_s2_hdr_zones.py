@@ -16,6 +16,7 @@ from yx_cwb_s2.grade_state import (  # noqa: E402
     HDR_ZONES,
     SCHEMA_V12,
     SCHEMA_V13,
+    SCHEMA_V14,
     neutral_grade_state_v11,
     neutral_grade_state_v12,
     upgrade_grade_state,
@@ -31,7 +32,7 @@ def _state() -> dict:
 class HdrSchemaTests(unittest.TestCase):
     def test_upgrade_v11_fills_hdr_defaults(self):
         upgraded = upgrade_grade_state(neutral_grade_state_v11())
-        self.assertEqual(upgraded["schema"], SCHEMA_V13)
+        self.assertEqual(upgraded["schema"], SCHEMA_V14)
         self.assertEqual(len(upgraded["hdr_zones"]["exposure"]), HDR_ZONES)
         self.assertFalse(upgraded["hdr_zones"]["enabled"])
 

@@ -25,6 +25,7 @@ from .grade_state import (
     SCHEMA_V11,
     SCHEMA_V12,
     SCHEMA_V13,
+    SCHEMA_V14,
     validate_grade_state,
 )
 from .curve import curve_value
@@ -546,6 +547,29 @@ def _apply_hdr_zones(pixels: list[list[float]], zones: dict) -> None:
                 pixel[channel] = 0.9 + over / (1.0 + over * 4.0)
 
 
+_HUE_STOPS = (0.0, 90.0, 180.0, 270.0, 360.0)
+
+
+def _apply_hue_curve(pixels: list[list[float]], curve: dict) -> None:
+    if not curve["enabled"]:
+        return
+    shifts = curve["shifts"]
+    for pixel in pixels:
+        red, green, blue = (_clamp01(pixel[0]), _clamp01(pixel[1]), _clamp01(pixel[2]))
+        hue, sat, value = colorsys.rgb_to_hsv(red, green, blue)
+        hue_deg = hue * 360.0
+        for index in range(4):
+            left, right = _HUE_STOPS[index], _HUE_STOPS[index + 1]
+            if left <= hue_deg <= right:
+                span = right - left
+                frac = (hue_deg - left) / span if span else 0.0
+                shift = shifts[index] * (1.0 - frac) + shifts[index + 1] * frac
+                break
+        else:
+            shift = shifts[-1]
+        pixel[:] = colorsys.hsv_to_rgb(((hue_deg + shift) % 360.0) / 360.0, sat, value)
+
+
 def _apply_hue_sectors(pixels: list[list[float]], sectors: dict) -> None:
     if not sectors["enabled"]:
         return
@@ -624,22 +648,24 @@ def apply_grade_state(
     pixels = _as_pixels(rgb)
 
     _apply_input(pixels, gs["input"])
-    if gs["schema"] in (SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13) and gs["graph"]["enabled"]:
+    if gs["schema"] in (SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14) and gs["graph"]["enabled"]:
         _apply_graph(pixels, gs["graph"], gs, lut, style_lut, size)
     else:
         _apply_primary(pixels, gs["primary"])
-    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13):
+    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14):
         _apply_curves(pixels, gs["curve"])
         _apply_cdl(pixels, gs["cdl"])
-        if gs["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13):
+        if gs["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14):
             _apply_creative(pixels, gs["levels"], gs["split_tone"], gs["monochrome"])
-        if gs["schema"] in (SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13):
+        if gs["schema"] in (SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14):
             _apply_hue_sectors(pixels, gs["hue_sectors"])
-        if gs["schema"] in (SCHEMA_V12, SCHEMA_V13):
+        if gs["schema"] == SCHEMA_V14:
+            _apply_hue_curve(pixels, gs["hue_curve"])
+        if gs["schema"] in (SCHEMA_V12, SCHEMA_V13, SCHEMA_V14):
             _apply_hdr_zones(pixels, gs["hdr_zones"])
-        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13):
+        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14):
             _apply_secondaries(pixels, gs["secondaries"], size)
-        if gs["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13):
+        if gs["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14):
             _apply_lut_v2(pixels, gs["lut"], lut)
             _apply_lut_v2(pixels, gs["style_lut"], style_lut)
         else:

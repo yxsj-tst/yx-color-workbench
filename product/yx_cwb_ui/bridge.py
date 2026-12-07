@@ -20,6 +20,7 @@ from yx_cwb_s2.grade_state import (
     neutral_grade_state_v11,
     neutral_grade_state_v12,
     neutral_grade_state_v13,
+    neutral_grade_state_v14,
     upgrade_grade_state,
     validate_grade_state,
 )
@@ -51,7 +52,7 @@ class WorkbenchUiBridge:
         texture_path: UiTexturePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
-        raw = neutral_grade_state_v13() if grade_state is None else grade_state
+        raw = neutral_grade_state_v14() if grade_state is None else grade_state
         self._grade = validate_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
         self._preview = (
@@ -318,7 +319,7 @@ class WorkbenchUiBridge:
 
     def reset_grade(self) -> dict:
         self._require_grade_editable()
-        return self._commit(neutral_grade_state_v13(revision=0))
+        return self._commit(neutral_grade_state_v14(revision=0))
 
     def update_primary_wheel(self, x: float, y: float) -> dict:
         self._require_grade_editable()
@@ -395,6 +396,19 @@ class WorkbenchUiBridge:
             raise ProtocolError("node is not a grade node")
         layer = node["grade"].setdefault("secondary", self._default_node_secondary())
         layer["adjust"][field] = float(value)
+        return self._commit(draft)
+
+    def update_hue_curve_enabled(self, enabled: bool) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        draft["hue_curve"]["enabled"] = as_bool(enabled, label="enabled")
+        return self._commit(draft)
+
+    def update_hue_curve_shift(self, index: int, value: float) -> dict:
+        self._require_grade_editable()
+        require(type(index) is int and 0 <= index < 5, "hue curve index out of range")
+        draft = copy.deepcopy(self._grade)
+        draft["hue_curve"]["shifts"][index] = float(value)
         return self._commit(draft)
 
     def update_hdr_zones(self, *, enabled=None, peak_nits=None, protect=None) -> dict:

@@ -70,6 +70,8 @@ class GradeControlsPanel(QWidget):
     graph_node_secondary_toggled = Signal(bool)
     graph_node_secondary_adjust = Signal(str, float)
     graph_secondary_edit_requested = Signal()
+    hue_curve_enabled_changed = Signal(bool)
+    hue_curve_shift_changed = Signal(int, float)
     input_changed = Signal(str, float)
     input_profile_changed = Signal(str)
     input_range_changed = Signal(str)
@@ -377,6 +379,24 @@ class GradeControlsPanel(QWidget):
             hdr_form.addRow(label, row)
             self.hdr_zone_spins.append({"exposure": exposure, "saturation": saturation})
         self.tabs.addTab(hdr_page, "HDR")
+
+        # Hue 曲线
+        huecurve_page = QWidget()
+        huecurve_form = QFormLayout(huecurve_page)
+        self.hue_curve_enabled = QCheckBox("启用 Hue 曲线")
+        self.hue_curve_enabled.toggled.connect(self.hue_curve_enabled_changed.emit)
+        huecurve_form.addRow(self.hue_curve_enabled)
+        self.hue_curve_spins = []
+        for index, angle in enumerate((0, 90, 180, 270, 360)):
+            spin = _spin(-180.0, 180.0, 1.0, 0)
+            spin.setSuffix("°")
+            spin.valueChanged.connect(
+                lambda value, i=index: self.hue_curve_shift_changed.emit(i, float(value))
+            )
+            huecurve_form.addRow(f"{angle}° 偏移", spin)
+            self.hue_curve_spins.append(spin)
+        self.tabs.addTab(huecurve_page, "Hue 曲线")
+
 
 
 
@@ -754,6 +774,9 @@ class GradeControlsPanel(QWidget):
             self._hue_sectors["luma"] = list(state["hue_sectors"]["luma"])
             self.hue_sectors_enabled.setChecked(bool(state["hue_sectors"]["enabled"]))
             self._load_hue_sector(self.hue_sector_combo.currentIndex())
+            self.hue_curve_enabled.setChecked(bool(state["hue_curve"]["enabled"]))
+            for index, spin in enumerate(self.hue_curve_spins):
+                spin.setValue(float(state["hue_curve"]["shifts"][index]))
             self.hdr_enabled.setChecked(bool(state["hdr_zones"]["enabled"]))
             self.hdr_protect.setChecked(bool(state["hdr_zones"]["protect"]))
             self.hdr_peak.setValue(float(state["hdr_zones"]["peak_nits"]))
@@ -847,6 +870,8 @@ class GradeControlsPanel(QWidget):
                 self.graph_secondary_exposure,
                 self.graph_secondary_saturation,
                 self.graph_secondary_edit_btn,
+                self.hue_curve_enabled,
+                *self.hue_curve_spins,
                 self.hdr_enabled,
                 self.hdr_protect,
                 self.hdr_peak,
