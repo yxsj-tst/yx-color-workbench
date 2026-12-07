@@ -1,0 +1,17 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-UI-S9-STABILITY-BUNDLE-01",
+  "role": "review",
+  "implementation_context": "codex-author.p7-ui-s9-stability-bundle",
+  "context": "codex-review.p7-ui-s9-stability-bundle.r1",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {"id": "AC-01", "result": "pass", "evidence": "P7-UI-S9-STABILITY-BUNDLE-01-independent-review.md; neutral schema matrix and product CI failure closure reviewed"},
+    {"id": "AC-02", "result": "pass", "evidence": "P7-UI-S9-STABILITY-BUNDLE-01-independent-review.md; bridge v0 to v16 ownership and rejection paths reviewed"},
+    {"id": "AC-03", "result": "pass", "evidence": "P7-UI-S9-STABILITY-BUNDLE-01-independent-review.md; GradePlan isolation, spatial and effective graph-node semantics reviewed"},
+    {"id": "AC-04", "result": "pass", "evidence": "P7-UI-S9-STABILITY-BUNDLE-01-independent-review.md; v0 source-schema LUT compatibility edge reviewed"},
+    {"id": "AC-05", "result": "pass", "evidence": "P7-UI-S9-STABILITY-BUNDLE-01-independent-review.md; exact-tip product, portable and diff evidence reviewed"}
+  ]
+}
