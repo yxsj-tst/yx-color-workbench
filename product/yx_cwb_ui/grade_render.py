@@ -456,7 +456,7 @@ def _apply_creative_array(out: np.ndarray, grade: dict) -> np.ndarray:
 
 
 
-_HDR_CENTERS = np.array([-8.0, -6.0, -4.0, -2.0, -0.5, 0.5], dtype=np.float64)
+_HDR_CENTERS = np.array([-6.0, -4.5, -3.0, -1.5, -0.5, 0.5], dtype=np.float64)
 
 
 def _apply_hdr_zones_array(out: np.ndarray, zones: dict) -> np.ndarray:

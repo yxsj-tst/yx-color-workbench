@@ -517,7 +517,7 @@ def _apply_creative(pixels: list[list[float]], levels: dict, split_tone: dict, m
                 pixel[channel] = pixel[channel] * (1.0 - amount) + luma * amount
 
 
-_HDR_CENTERS = (-8.0, -6.0, -4.0, -2.0, -0.5, 0.5)
+_HDR_CENTERS = (-6.0, -4.5, -3.0, -1.5, -0.5, 0.5)
 
 
 def _apply_hdr_zones(pixels: list[list[float]], zones: dict) -> None:

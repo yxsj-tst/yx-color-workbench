@@ -333,7 +333,9 @@ class GradeImagePreview(QWidget):
         self.obs_status.setObjectName("obsStatus")
         self.obs_push_btn = QPushButton("推送到 OBS")
         self.obs_push_btn.setObjectName("btnPushToObs")
-        self.obs_push_btn.setToolTip("烘焙当前调色为 65³ LUT，并写入 OBS 的“应用 LUT”滤镜")
+        self.obs_push_btn.setToolTip(
+            "烘焙当前调色为 65³ LUT，并写入 OBS 的“应用 LUT”滤镜；含启用的空间窗口时不能推送"
+        )
         self.obs_push_btn.clicked.connect(self._on_obs_push_clicked)
         self.obs_auto_push = QCheckBox("自动推送")
         self.obs_auto_push.setObjectName("chkObsAutoPush")

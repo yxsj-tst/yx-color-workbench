@@ -27,7 +27,7 @@ sys.path.insert(0, str(REPO / "tools"))
 
 import numpy as np  # noqa: E402
 from obs_launch_env import scrub_and_bind_obs_qt  # noqa: E402
-from yx_cwb_s2.grade_state import neutral_grade_state_v3  # noqa: E402
+from yx_cwb_s2.grade_state import neutral_grade_state_v16, validate_grade_state  # noqa: E402
 from yx_cwb_ui.obs_push import probe_obs, push_lut_to_obs  # noqa: E402
 from yx_cwb_ui.grade_lut import bake_grade_lut, write_cube  # noqa: E402
 from yx_cwb_ui.grade_render import apply_grade_array, array_to_qimage, qimage_to_array  # noqa: E402
@@ -68,7 +68,7 @@ def build_source_image(width: int = 320, height: int = 180) -> np.ndarray:
 
 
 def build_grade_state() -> dict:
-    state = neutral_grade_state_v3()
+    state = neutral_grade_state_v16()
     state["primary"].update({"exposure_ev": 0.35, "contrast": 1.2, "saturation": 0.65})
     state["curve"]["master"] = [
         [0.0, 0.0],
@@ -76,7 +76,28 @@ def build_grade_state() -> dict:
         [0.75, 0.82],
         [1.0, 1.0],
     ]
-    return state
+    state["levels"]["r"] = {"in": 0.02, "gamma": 0.95, "out": 1.0}
+    state["hue_curve"] = {"enabled": True, "shifts": [5.0, 0.0, -5.0, 0.0, 5.0]}
+    state["hdr_zones"] = {
+        "enabled": True,
+        "peak_nits": 1000.0,
+        "protect": False,
+        "exposure": [0.1, 0.05, 0.0, 0.0, -0.05, 0.0],
+        "saturation": [1.0] * 6,
+    }
+    state["graph"] = {
+        "enabled": True,
+        "nodes": [
+            {"id": 1, "type": 0, "name": "输入", "enabled": True, "mix": 1.0, "grade": {}},
+            {"id": 3, "type": 1, "name": "实机节点", "enabled": True, "mix": 1.0, "grade": {"exposure_ev": 0.1}},
+            {"id": 2, "type": 5, "name": "输出", "enabled": True, "mix": 1.0, "grade": {}},
+        ],
+        "edges": [
+            {"from": 1, "to": 3, "fromPort": 0, "toPort": 0},
+            {"from": 3, "to": 2, "fromPort": 0, "toPort": 0},
+        ],
+    }
+    return validate_grade_state(state)
 
 
 def build_scene_collection(
@@ -226,7 +247,9 @@ def ws_request(ws, request_type: str, request_id: str, data: dict | None = None,
     raise TimeoutError(f"no response for {request_type}")
 
 
-def run_case(host: Path, *, keep: bool = False, ui_push: bool = False) -> dict:
+def run_case(
+    host: Path, *, keep: bool = False, ui_push: bool = False, evidence: Path | None = None
+) -> dict:
     obs_exe = host / "bin" / "64bit" / "obs64.exe"
     if not obs_exe.is_file():
         return {"status": "not_run", "reason": "obs_exe_missing", "obs_exe": str(obs_exe)}
@@ -400,8 +423,9 @@ def run_case(host: Path, *, keep: bool = False, ui_push: bool = False) -> dict:
         shutil.copy2(backup, global_ini)
         if not keep:
             pass
-        EVIDENCE.parent.mkdir(parents=True, exist_ok=True)
-        EVIDENCE.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        target = evidence or EVIDENCE
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary
 
 
@@ -410,8 +434,9 @@ def main() -> int:
     parser.add_argument("--host", type=Path, default=DEFAULT_HOST)
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--ui-push", action="store_true")
+    parser.add_argument("--evidence", type=Path, default=None)
     args = parser.parse_args()
-    summary = run_case(args.host, keep=args.keep, ui_push=args.ui_push)
+    summary = run_case(args.host, keep=args.keep, ui_push=args.ui_push, evidence=args.evidence)
     print(json.dumps(summary, indent=2))
     return 0 if summary["status"] == "pass" else (3 if summary["status"] == "not_run" else 1)
 

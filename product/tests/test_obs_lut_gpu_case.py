@@ -58,9 +58,9 @@ class ObsLutCaseTests(unittest.TestCase):
         self.assertGreaterEqual(float(image.min()), 0.0)
         self.assertLessEqual(float(image.max()), 1.0)
         state = obs_case.build_grade_state()
-        from yx_cwb_s2.grade_state import SCHEMA_V3, validate_grade_state
+        from yx_cwb_s2.grade_state import SCHEMA_V16, validate_grade_state
 
-        self.assertEqual(validate_grade_state(state)["schema"], SCHEMA_V3)
+        self.assertEqual(validate_grade_state(state)["schema"], SCHEMA_V16)
 
 
 if __name__ == "__main__":

@@ -489,6 +489,7 @@ class WorkbenchUiBridge:
         graph = draft["graph"]
         if len(graph["nodes"]) >= 9:
             raise ProtocolError("graph supports at most 9 nodes")
+        graph["enabled"] = True
         new_id = max(node["id"] for node in graph["nodes"]) + 1
         node = {
             "id": new_id,
@@ -541,6 +542,8 @@ class WorkbenchUiBridge:
             }
         )
         graph["nodes"] = [node for node in graph["nodes"] if node["id"] != node_id]
+        if not any(node["type"] == 1 for node in graph["nodes"]):
+            graph["enabled"] = False
         return self._commit(draft)
 
     def make_parallel_graph(self) -> dict:

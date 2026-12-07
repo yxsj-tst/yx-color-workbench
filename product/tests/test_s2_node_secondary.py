@@ -137,7 +137,7 @@ class NodeSecondaryUiTests(unittest.TestCase):
         state = window.bridge.grade_snapshot()["state"]
         node = next(item for item in state["graph"]["nodes"] if item["type"] == 1)
         self.assertTrue(node["grade"]["secondary"]["enabled"])
-        self.assertEqual(state["graph"]["enabled"], False)
+        self.assertTrue(state["graph"]["enabled"])
 
 
 class NodeSecondaryBridgeTests(unittest.TestCase):

@@ -440,6 +440,7 @@ class GradeControlsPanel(QWidget):
         self.warper_amount.valueChanged.connect(self._emit_warper_amount)
         self.warper_ring = QComboBox()
         self.warper_ring.addItems(["低饱和环", "中饱和环", "高饱和环"])
+        self.warper_ring.setToolTip("低/中/高饱和环分别覆盖约 0–0.4 / 0.4–0.7 / 0.7–1.0 的饱和度")
         self.warper_anchor = QComboBox()
         for index, hue in enumerate((0, 60, 120, 180, 240, 300)):
             self.warper_anchor.addItem(f"{hue}° 锚点")
@@ -1089,7 +1090,8 @@ class GradeControlsPanel(QWidget):
                 "写入路径："
                 f"write_gate={grade_vm['obs_commit_allowed']}；"
                 f"accepted={grade_vm['obs_committed']}；"
-                f"reason={grade_vm['obs_commit_reason']}"
+                f"reason={grade_vm['obs_commit_reason']}\n"
+                "OBS 只能承载 3D LUT：含启用的空间窗口/节点窗口时不能推送。"
             )
             self.setVisible(editable)
         finally:
