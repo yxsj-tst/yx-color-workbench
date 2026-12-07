@@ -466,7 +466,7 @@ def _apply_hdr_zones_array(out: np.ndarray, zones: dict) -> np.ndarray:
     level = np.log2(luma)
     weights = np.exp(-0.5 * ((level[..., None] - _HDR_CENTERS) / 1.0) ** 2)
     total = weights.sum(axis=-1, keepdims=True)
-    weights = np.where(total > 1e-9, weights / np.maximum(total, 1e-9), 1.0 / 6.0)
+    weights = np.where(total > 0.0, weights / np.maximum(total, 1e-300), 1.0 / 6.0)
     exposures = np.asarray(zones["exposure"], dtype=np.float64)
     sats = np.asarray(zones["saturation"], dtype=np.float64)
     stops = weights @ exposures

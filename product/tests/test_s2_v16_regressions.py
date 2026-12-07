@@ -61,12 +61,37 @@ class V16RegressionTests(unittest.TestCase):
         state["hue_sectors"]["hue_shift"][0] = 12.0
         state["style_lut"].update(
             {
+                "enabled": True,
                 "intensity": 0.2,
                 "name": "style",
                 "sha256": "a" * 64,
                 "size": 17,
             }
         )
+        state["split_tone"].update({"enabled": True, "shadow_strength": 0.4})
+        state["monochrome"].update({"enabled": True, "amount": 0.3})
+        state["secondaries"] = [
+            {
+                "enabled": True,
+                "name": "层",
+                "qualifier": {
+                    "hue_center": 0.0,
+                    "hue_width": 180.0,
+                    "sat_range": [0.0, 1.0],
+                    "luma_range": [0.0, 1.0],
+                    "softness": 0.2,
+                },
+                "window": {
+                    "enabled": False,
+                    "left": 0.0,
+                    "right": 1.0,
+                    "top": 0.0,
+                    "bottom": 1.0,
+                    "feather": 0.1,
+                },
+                "adjust": {"exposure_ev": 0.2, "saturation": 1.0, "hue_shift": 0.0},
+            }
+        ]
         state["hdr_zones"]["enabled"] = True
         state["hdr_zones"]["exposure"][0] = 1.0
         state["hue_curve"]["enabled"] = True
@@ -90,8 +115,11 @@ class V16RegressionTests(unittest.TestCase):
         self.assertAlmostEqual(upgraded["levels"]["r"]["in"], 0.2, places=6)
         self.assertTrue(upgraded["hue_sectors"]["enabled"])
         self.assertAlmostEqual(upgraded["hue_sectors"]["hue_shift"][0], 12.0, places=6)
-        self.assertTrue(upgraded["style_lut"]["enabled"] is False)
+        self.assertTrue(upgraded["style_lut"]["enabled"])
         self.assertAlmostEqual(upgraded["style_lut"]["intensity"], 0.2, places=6)
+        self.assertTrue(upgraded["split_tone"]["enabled"])
+        self.assertTrue(upgraded["monochrome"]["enabled"])
+        self.assertEqual(len(upgraded["secondaries"]), 1)
         self.assertTrue(upgraded["hdr_zones"]["enabled"])
         self.assertAlmostEqual(upgraded["hdr_zones"]["exposure"][0], 1.0, places=6)
         self.assertTrue(upgraded["hue_curve"]["enabled"])
@@ -114,7 +142,7 @@ class V16RegressionTests(unittest.TestCase):
         for channel in range(3):
             self.assertAlmostEqual(without[0][channel], enabled[0][channel], places=6)
 
-    def test_hdr_negative_parity(self):
+    def test_hdr_dark_parity(self):
         state = _state()
         state["hdr_zones"].update(
             {
@@ -125,10 +153,32 @@ class V16RegressionTests(unittest.TestCase):
             }
         )
         state = validate_grade_state(state)
-        pixels = np.array([[[0.0707, -0.0940, 0.5392], [0.0, 0.0, 0.0]]])
-        pure = apply_grade_state(pixels.reshape(-1, 3).tolist(), state)
-        fast = apply_grade_array(pixels, state)
-        np.testing.assert_allclose(fast, np.asarray(pure).reshape(pixels.shape), atol=1e-6)
+        for level in (1e-4, 1e-5, 1e-6):
+            pixels = np.full((1, 2, 3), level)
+            pure = apply_grade_state(pixels.reshape(-1, 3).tolist(), state)
+            fast = apply_grade_array(pixels, state)
+            np.testing.assert_allclose(
+                fast, np.asarray(pure).reshape(pixels.shape), atol=1e-12
+            )
+
+    def test_base_primary_and_node_are_additive(self):
+        state = _state()
+        state["primary"]["exposure_ev"] = 1.0
+        state["graph"] = {
+            "enabled": True,
+            "nodes": [
+                {"id": 1, "type": 0, "name": "输入", "enabled": True, "mix": 1.0, "grade": {}},
+                {"id": 3, "type": 1, "name": "节点", "enabled": True, "mix": 1.0, "grade": {"exposure_ev": 1.0}},
+                {"id": 2, "type": 5, "name": "输出", "enabled": True, "mix": 1.0, "grade": {}},
+            ],
+            "edges": [
+                {"from": 1, "to": 3, "fromPort": 0, "toPort": 0},
+                {"from": 3, "to": 2, "fromPort": 0, "toPort": 0},
+            ],
+        }
+        state = validate_grade_state(state)
+        out = apply_grade_state([[0.2, 0.2, 0.2]], state)
+        self.assertAlmostEqual(out[0][0], 0.8, places=6)
 
     def test_hue_sector_wrap_parity(self):
         state = _state()
@@ -140,6 +190,79 @@ class V16RegressionTests(unittest.TestCase):
         pure = apply_grade_state(pixels.reshape(-1, 3).tolist(), state)
         fast = apply_grade_array(pixels, state)
         np.testing.assert_allclose(fast, np.asarray(pure).reshape(pixels.shape), atol=1e-6)
+
+    def test_bake_allows_disabled_graph_or_neutral_window(self):
+        state = _state()
+        state["secondaries"] = [
+            {
+                "enabled": True,
+                "name": "中性窗口",
+                "qualifier": {
+                    "hue_center": 0.0,
+                    "hue_width": 180.0,
+                    "sat_range": [0.0, 1.0],
+                    "luma_range": [0.0, 1.0],
+                    "softness": 0.2,
+                },
+                "window": {
+                    "enabled": True,
+                    "left": 0.25,
+                    "right": 0.75,
+                    "top": 0.25,
+                    "bottom": 0.75,
+                    "feather": 0.2,
+                },
+                "adjust": {"exposure_ev": 0.0, "saturation": 1.0, "hue_shift": 0.0},
+            }
+        ]
+        state = validate_grade_state(state)
+        bake_grade_lut(state, 17)
+
+    def test_bake_rejects_active_node_window(self):
+        state = _state()
+        state["graph"] = {
+            "enabled": True,
+            "nodes": [
+                {"id": 1, "type": 0, "name": "输入", "enabled": True, "mix": 1.0, "grade": {}},
+                {
+                    "id": 3,
+                    "type": 1,
+                    "name": "窗口节点",
+                    "enabled": True,
+                    "mix": 1.0,
+                    "grade": {
+                        "secondary": {
+                            "enabled": True,
+                            "name": "节点二级",
+                            "qualifier": {
+                                "hue_center": 0.0,
+                                "hue_width": 180.0,
+                                "sat_range": [0.0, 1.0],
+                                "luma_range": [0.0, 1.0],
+                                "softness": 0.2,
+                            },
+                            "window": {
+                                "enabled": True,
+                                "left": 0.25,
+                                "right": 0.75,
+                                "top": 0.25,
+                                "bottom": 0.75,
+                                "feather": 0.2,
+                            },
+                            "adjust": {"exposure_ev": 0.5, "saturation": 1.0, "hue_shift": 0.0},
+                        }
+                    },
+                },
+                {"id": 2, "type": 5, "name": "输出", "enabled": True, "mix": 1.0, "grade": {}},
+            ],
+            "edges": [
+                {"from": 1, "to": 3, "fromPort": 0, "toPort": 0},
+                {"from": 3, "to": 2, "fromPort": 0, "toPort": 0},
+            ],
+        }
+        state = validate_grade_state(state)
+        with self.assertRaises(ValueError):
+            bake_grade_lut(state, 17)
 
     def test_bake_rejects_spatial_window(self):
         state = _state()
@@ -214,6 +337,75 @@ class V16UiRegressionTests(unittest.TestCase):
         state = window.bridge.grade_snapshot()
         self.assertEqual(state["state"]["revision"], revision + 2)
         self.assertTrue(state["state"]["hue_curve"]["enabled"])
+
+    def test_node_controls_load_state_after_refresh(self):
+        from yx_cwb_s3.stages import GRADE_STAGE_ID
+        from yx_cwb_ui.app import create_main_window
+        from yx_cwb_ui.bridge import WorkbenchUiBridge
+
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        state = neutral_grade_state_v16()
+        state["graph"] = {
+            "enabled": True,
+            "nodes": [
+                {"id": 1, "type": 0, "name": "输入", "enabled": True, "mix": 1.0, "grade": {}},
+                {
+                    "id": 3,
+                    "type": 1,
+                    "name": "节点",
+                    "enabled": True,
+                    "mix": 0.7,
+                    "grade": {"exposure_ev": 0.7, "contrast": 1.3, "saturation": 0.5},
+                },
+                {"id": 2, "type": 5, "name": "输出", "enabled": True, "mix": 1.0, "grade": {}},
+            ],
+            "edges": [
+                {"from": 1, "to": 3, "fromPort": 0, "toPort": 0},
+                {"from": 3, "to": 2, "fromPort": 0, "toPort": 0},
+            ],
+        }
+        window.bridge.load_grade_state(validate_grade_state(state))
+        window.refresh()
+        panel = window.grade_panel
+        self.assertAlmostEqual(panel.graph_exposure.value(), 0.7, places=2)
+        self.assertAlmostEqual(panel.graph_contrast.value(), 1.3, places=2)
+        self.assertAlmostEqual(panel.graph_saturation.value(), 0.5, places=2)
+        self.assertAlmostEqual(panel.graph_mix.value(), 0.7, places=2)
+
+    def test_node_mask_preview_follows_layer_edits(self):
+        from yx_cwb_s3.stages import GRADE_STAGE_ID
+        from yx_cwb_ui.app import create_main_window
+        from yx_cwb_ui.bridge import WorkbenchUiBridge
+
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.bridge.add_graph_grade_node("窗口")
+        window.refresh()
+        state = window.bridge.grade_snapshot()["state"]
+        node = next(n for n in state["graph"]["nodes"] if n["type"] == 1)
+        layer = {
+            "enabled": True,
+            "name": "节点二级",
+            "qualifier": {
+                "hue_center": 0.0,
+                "hue_width": 180.0,
+                "sat_range": [0.0, 1.0],
+                "luma_range": [0.0, 1.0],
+                "softness": 0.2,
+            },
+            "window": {
+                "enabled": True,
+                "left": 0.1,
+                "right": 0.5,
+                "top": 0.1,
+                "bottom": 0.5,
+                "feather": 0.2,
+            },
+            "adjust": {"exposure_ev": 0.2, "saturation": 1.0, "hue_shift": 0.0},
+        }
+        window._apply_node_secondary_layer(node["id"], layer)
+        self.assertEqual(window.grade_preview._node_mask_layer, layer)
 
     def test_parallel_conversion_keeps_chain_order(self):
         from yx_cwb_s3.stages import GRADE_STAGE_ID

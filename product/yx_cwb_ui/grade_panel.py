@@ -789,8 +789,6 @@ class GradeControlsPanel(QWidget):
             self.hdr_changed.emit(field, value)
 
     def _on_graph_node_selected(self, row: int) -> None:
-        if self._syncing:
-            return
         item = self.graph_list.item(row)
         if item is None:
             return

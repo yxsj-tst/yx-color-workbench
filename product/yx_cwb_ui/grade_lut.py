@@ -20,14 +20,35 @@ GRID_SIZES = (17, 33, 65)
 DEFAULT_GRID = 33
 
 
+def _adjustment_active(layer: dict) -> bool:
+    adjust = layer.get("adjust", {})
+    return (
+        abs(float(adjust.get("exposure_ev", 0.0))) > 1e-9
+        or abs(float(adjust.get("saturation", 1.0)) - 1.0) > 1e-9
+        or abs(float(adjust.get("hue_shift", 0.0))) > 1e-9
+    )
+
+
+def _layer_spatial(layer: dict) -> bool:
+    return (
+        bool(layer.get("enabled"))
+        and bool(layer.get("window", {}).get("enabled"))
+        and _adjustment_active(layer)
+    )
+
+
 def _has_window(state: dict) -> bool:
     for layer in state.get("secondaries", []):
-        if layer.get("enabled") and layer.get("window", {}).get("enabled"):
+        if _layer_spatial(layer):
             return True
     graph = state.get("graph", {})
+    if not graph.get("enabled"):
+        return False
     for node in graph.get("nodes", []):
+        if not node.get("enabled"):
+            continue
         layer = node.get("grade", {}).get("secondary")
-        if layer and layer.get("enabled") and layer.get("window", {}).get("enabled"):
+        if layer and _layer_spatial(layer):
             return True
     return False
 
