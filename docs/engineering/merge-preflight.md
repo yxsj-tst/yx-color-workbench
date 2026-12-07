@@ -6,7 +6,7 @@
 
 - 固定仓库ID（1476713231）、PR与main目标、内部codex分支、当前head/base、可合并性及base已包含在head中。
 - 无未解决review thread、无有效changes requested；已有GitHub强制review条件也必须满足。
-- 当前PR/head/base关联的最新pull_request CI；只认`.github/workflows/ci.yml`，5个固定job及各自关键步骤都须实际success。使用最新run和固定attempt，不能拿旧绿色覆盖新失败，也不接受手工发布的同名status。
+- 当前PR/head/base关联的最新pull_request CI；只认`.github/workflows/ci.yml`，6个固定job及各自关键步骤都须实际success。使用最新run和固定attempt，不能拿旧绿色覆盖新失败，也不接受手工发布的同名status。
 - 独立review与QA的负责人签收：固定账号ID346099235（1997deng-alt），评论须属于该PR，正文严格绑定head/base、任务、实施/评估上下文和报告SHA256。
 - 报告从该head的GitHub文件读取（docs/engineering/evidence/*.json）；检查role、独立上下文、通过结论、零未解决问题及AC证据。作者自检/本地passed文件不作为替代。
 - 合并意向签收额外绑定两条具体签收评论的ID与原始正文hash；评论被编辑、版本变更或授权缺失即拒绝。

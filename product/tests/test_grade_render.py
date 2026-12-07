@@ -16,7 +16,25 @@ os.environ["YX_CWB_UI_OFFSCREEN"] = "1"
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtGui import QImage  # noqa: E402
-from yx_cwb_s2.grade_state import neutral_grade_state  # noqa: E402
+from yx_cwb_s2.grade_state import (  # noqa: E402
+    neutral_grade_state,
+    neutral_grade_state_v1,
+    neutral_grade_state_v2,
+    neutral_grade_state_v3,
+    neutral_grade_state_v4,
+    neutral_grade_state_v5,
+    neutral_grade_state_v6,
+    neutral_grade_state_v7,
+    neutral_grade_state_v8,
+    neutral_grade_state_v9,
+    neutral_grade_state_v10,
+    neutral_grade_state_v11,
+    neutral_grade_state_v12,
+    neutral_grade_state_v13,
+    neutral_grade_state_v14,
+    neutral_grade_state_v15,
+    neutral_grade_state_v16,
+)
 from yx_cwb_ui.grade_render import (  # noqa: E402
     apply_grade_array,
     array_to_qimage,
@@ -72,6 +90,30 @@ def _random_state(rng: np.random.Generator) -> dict:
 
 
 class GradeRenderTests(unittest.TestCase):
+    def test_all_supported_neutral_schemas_are_identity(self):
+        factories = (
+            neutral_grade_state,
+            neutral_grade_state_v1,
+            neutral_grade_state_v2,
+            neutral_grade_state_v3,
+            neutral_grade_state_v4,
+            neutral_grade_state_v5,
+            neutral_grade_state_v6,
+            neutral_grade_state_v7,
+            neutral_grade_state_v8,
+            neutral_grade_state_v9,
+            neutral_grade_state_v10,
+            neutral_grade_state_v11,
+            neutral_grade_state_v12,
+            neutral_grade_state_v13,
+            neutral_grade_state_v14,
+            neutral_grade_state_v15,
+            neutral_grade_state_v16,
+        )
+        for factory in factories:
+            with self.subTest(schema=factory.__name__):
+                self.assertTrue(neutral_check(factory()))
+
     def test_fast_path_matches_reference_on_random_states(self):
         rng = np.random.default_rng(20261205)
         pixels = rng.uniform(-0.2, 1.2, size=(37, 41, 3))

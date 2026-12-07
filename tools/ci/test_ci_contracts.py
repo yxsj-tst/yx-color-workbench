@@ -1,6 +1,14 @@
 """Meaningful failure paths for the new CI admission and aggregate gates."""
+import os
+import subprocess
+import sys
 import unittest
+from pathlib import Path
+
+from merge_policy import JOB_STEPS
 from repo_checks import CheckFailure,inspect_file,successful_gate
+
+ROOT = Path(__file__).resolve().parents[2]
 
 class GateTests(unittest.TestCase):
     def test_force_added_private_and_binary_files_fail(self):
@@ -30,6 +38,38 @@ class GateTests(unittest.TestCase):
 
     def test_all_successful_dependencies_pass(self):
         self.assertTrue(successful_gate(['success','success','success']))
+
+    def test_merge_gate_requires_product_test_job(self):
+        self.assertEqual(
+            JOB_STEPS.get('product'),
+            'Run product test suite',
+        )
+
+    def test_ci_gate_accepts_all_four_successful_dependencies(self):
+        result = self._run_ci_gate('success,success,success,success')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_ci_gate_rejects_missing_product_dependency(self):
+        result = self._run_ci_gate('success,success,success')
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_workflow_wires_product_into_aggregate_gate(self):
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text(encoding='utf-8')
+        self.assertIn('  product:\n', workflow)
+        self.assertIn('needs: [portable, product, windows, native]', workflow)
+
+    @staticmethod
+    def _run_ci_gate(results):
+        environment = os.environ.copy()
+        environment['RESULTS'] = results
+        return subprocess.run(
+            [sys.executable, '-B', 'tools/ci/check_gate.py'],
+            cwd=ROOT,
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
 
 if __name__=='__main__':
     unittest.main()
