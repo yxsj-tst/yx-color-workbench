@@ -65,6 +65,8 @@ class GradeControlsPanel(QWidget):
     graph_node_removed = Signal(int)
     graph_node_changed = Signal(int, str, object)
     graph_parallel_requested = Signal()
+    hdr_changed = Signal(str, object)
+    hdr_zone_changed = Signal(int, str, float)
     input_changed = Signal(str, float)
     input_profile_changed = Signal(str)
     input_range_changed = Signal(str)
@@ -320,6 +322,40 @@ class GradeControlsPanel(QWidget):
         self._graph_nodes = {}
         self.tabs.addTab(node_page, "节点")
 
+        # HDR 六区
+        hdr_page = QWidget()
+        hdr_form = QFormLayout(hdr_page)
+        self.hdr_enabled = QCheckBox("启用 HDR 六区")
+        self.hdr_protect = QCheckBox("输出保护")
+        self.hdr_peak = _spin(100.0, 4000.0, 50.0, 0)
+        self.hdr_enabled.toggled.connect(lambda checked: self._emit_hdr("enabled", bool(checked)))
+        self.hdr_protect.toggled.connect(lambda checked: self._emit_hdr("protect", bool(checked)))
+        self.hdr_peak.valueChanged.connect(lambda value: self._emit_hdr("peak_nits", float(value)))
+        hdr_form.addRow(self.hdr_enabled)
+        hdr_form.addRow("峰值亮度 nits", self.hdr_peak)
+        hdr_form.addRow(self.hdr_protect)
+        self.hdr_zone_spins = []
+        for index, label in enumerate(("Black", "Dark", "Shadow", "Light", "Highlight", "Specular")):
+            row = QWidget()
+            row_layout = QHBoxLayout(row)
+            row_layout.setContentsMargins(0, 0, 0, 0)
+            exposure = _spin(-4.0, 4.0, 0.05, 2)
+            saturation = _spin(0.0, 4.0, 0.05, 2)
+            row_layout.addWidget(QLabel("EV"))
+            row_layout.addWidget(exposure, 1)
+            row_layout.addWidget(QLabel("Sat"))
+            row_layout.addWidget(saturation, 1)
+            exposure.valueChanged.connect(
+                lambda value, i=index: self.hdr_zone_changed.emit(i, "exposure", float(value))
+            )
+            saturation.valueChanged.connect(
+                lambda value, i=index: self.hdr_zone_changed.emit(i, "saturation", float(value))
+            )
+            hdr_form.addRow(label, row)
+            self.hdr_zone_spins.append({"exposure": exposure, "saturation": saturation})
+        self.tabs.addTab(hdr_page, "HDR")
+
+
 
 
 
@@ -552,6 +588,10 @@ class GradeControlsPanel(QWidget):
 
 
 
+    def _emit_hdr(self, field: str, value) -> None:
+        if not self._syncing:
+            self.hdr_changed.emit(field, value)
+
     def _on_graph_node_selected(self, row: int) -> None:
         if self._syncing:
             return
@@ -679,6 +719,12 @@ class GradeControlsPanel(QWidget):
             self._hue_sectors["luma"] = list(state["hue_sectors"]["luma"])
             self.hue_sectors_enabled.setChecked(bool(state["hue_sectors"]["enabled"]))
             self._load_hue_sector(self.hue_sector_combo.currentIndex())
+            self.hdr_enabled.setChecked(bool(state["hdr_zones"]["enabled"]))
+            self.hdr_protect.setChecked(bool(state["hdr_zones"]["protect"]))
+            self.hdr_peak.setValue(float(state["hdr_zones"]["peak_nits"]))
+            for index, spins in enumerate(self.hdr_zone_spins):
+                spins["exposure"].setValue(float(state["hdr_zones"]["exposure"][index]))
+                spins["saturation"].setValue(float(state["hdr_zones"]["saturation"][index]))
             self.graph_enabled.setChecked(bool(state["graph"]["enabled"]))
             has_mix = any(node["type"] == 2 for node in state["graph"]["nodes"])
             self._graph_editable = editable
@@ -762,6 +808,10 @@ class GradeControlsPanel(QWidget):
                 self.graph_lut_enabled,
                 self.graph_lut_slot,
                 self.graph_lut_intensity,
+                self.hdr_enabled,
+                self.hdr_protect,
+                self.hdr_peak,
+                *[spin for row in self.hdr_zone_spins for spin in row.values()],
                 self.exposure,
                 self.wb,
                 self.contrast,

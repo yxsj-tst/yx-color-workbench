@@ -156,6 +156,8 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.graph_node_removed.connect(self._on_graph_node_removed)
         self.grade_panel.graph_node_changed.connect(self._on_graph_node_changed)
         self.grade_panel.graph_parallel_requested.connect(self._on_graph_parallel)
+        self.grade_panel.hdr_changed.connect(self._on_hdr)
+        self.grade_panel.hdr_zone_changed.connect(self._on_hdr_zone)
         self.grade_panel.secondary_changed.connect(self._on_secondary)
         self.grade_panel.eyedropper_toggled.connect(self.grade_preview.set_pick_mode)
         self.grade_panel.mask_toggled.connect(self.grade_preview.set_mask_view)
@@ -746,6 +748,20 @@ class WorkbenchMainWindow(QMainWindow):
     def _on_graph_node_removed(self, node_id: int) -> None:
         try:
             self._bridge.remove_graph_grade_node(int(node_id))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_hdr(self, field: str, value) -> None:
+        try:
+            self._bridge.update_hdr_zones(**{field: value})
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_hdr_zone(self, index: int, field: str, value: float) -> None:
+        try:
+            self._bridge.update_hdr_zone(int(index), field, float(value))
         except Exception:
             pass
         self.refresh()

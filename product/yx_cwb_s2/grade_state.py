@@ -27,6 +27,8 @@ SCHEMA_V8 = "yx-color-workbench.grade-state.v8"
 SCHEMA_V9 = "yx-color-workbench.grade-state.v9"
 SCHEMA_V10 = "yx-color-workbench.grade-state.v10"
 SCHEMA_V11 = "yx-color-workbench.grade-state.v11"
+SCHEMA_V12 = "yx-color-workbench.grade-state.v12"
+HDR_ZONES = 6
 HUE_SECTORS = 18
 MAX_SECONDARIES = 4
 INPUT_PROFILES = frozenset(
@@ -56,6 +58,7 @@ _ROOT_V8 = _ROOT_V7
 _ROOT_V9 = _ROOT_V8 | {"graph"}
 _ROOT_V10 = _ROOT_V9
 _ROOT_V11 = _ROOT_V10
+_ROOT_V12 = _ROOT_V11 | {"hdr_zones"}
 _RANGE_VALUES = frozenset({"full", "limited"})
 _SECONDARY = {"enabled", "name", "qualifier", "window", "adjust"}
 _QUALIFIER = {"hue_center", "hue_width", "sat_range", "luma_range", "softness"}
@@ -115,6 +118,14 @@ def neutral_hue_sectors() -> dict:
         "saturation": [0.0] * HUE_SECTORS,
         "luma": [0.0] * HUE_SECTORS,
     }
+
+
+def neutral_grade_state_v12(*, revision: int = 0) -> dict:
+    """Current neutral state: v11 plus HDR zone controls."""
+    state = neutral_grade_state_v11(revision=revision)
+    state["schema"] = SCHEMA_V12
+    state["hdr_zones"] = neutral_hdr_zones()
+    return state
 
 
 def neutral_grade_state_v11(*, revision: int = 0) -> dict:
@@ -391,6 +402,39 @@ def _validate_hue_sectors(raw) -> dict:
         "hue_shift": _sector_values(raw["hue_shift"], "hue_sectors.hue_shift", -60.0, 60.0),
         "saturation": _sector_values(raw["saturation"], "hue_sectors.saturation", -1.0, 1.0),
         "luma": _sector_values(raw["luma"], "hue_sectors.luma", -1.0, 1.0),
+    }
+
+
+def neutral_hdr_zones() -> dict:
+    return {
+        "enabled": False,
+        "peak_nits": 1000.0,
+        "protect": True,
+        "exposure": [0.0] * HDR_ZONES,
+        "saturation": [1.0] * HDR_ZONES,
+    }
+
+
+def _validate_hdr_zones(raw) -> dict:
+    exact_fields(raw, {"enabled", "peak_nits", "protect", "exposure", "saturation"}, "hdr_zones")
+    enabled = as_bool(raw["enabled"], label="hdr_zones.enabled")
+    peak = as_number(raw["peak_nits"], label="hdr_zones.peak_nits")
+    require(100.0 <= peak <= 4000.0, "hdr_zones.peak_nits out of range")
+    protect = as_bool(raw["protect"], label="hdr_zones.protect")
+    exposure = raw["exposure"]
+    saturation = raw["saturation"]
+    require(type(exposure) is list and len(exposure) == HDR_ZONES, "hdr_zones.exposure needs 6 values")
+    require(type(saturation) is list and len(saturation) == HDR_ZONES, "hdr_zones.saturation needs 6 values")
+    exposure_values = [as_number(item, label="hdr_zones.exposure") for item in exposure]
+    saturation_values = [as_number(item, label="hdr_zones.saturation") for item in saturation]
+    require(all(-4.0 <= item <= 4.0 for item in exposure_values), "hdr_zones.exposure out of range")
+    require(all(0.0 <= item <= 4.0 for item in saturation_values), "hdr_zones.saturation out of range")
+    return {
+        "enabled": enabled,
+        "peak_nits": peak,
+        "protect": protect,
+        "exposure": exposure_values,
+        "saturation": saturation_values,
     }
 
 
@@ -725,6 +769,27 @@ def _validate_graph(raw) -> dict:
 def validate_grade_state(raw: dict) -> dict:
     require(type(raw) is dict, "grade_state must be an object")
     schema = raw.get("schema")
+    if schema == SCHEMA_V12:
+        exact_fields(raw, _ROOT_V12, "grade_state")
+        require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
+        return {
+            "schema": SCHEMA_V12,
+            "revision": raw["revision"],
+            "input": _validate_input(raw["input"], with_range=True),
+            "primary": _validate_primary(raw["primary"]),
+            "curve": _validate_curve(raw["curve"]),
+            "cdl": _validate_cdl(raw["cdl"]),
+            "lut": _validate_lut_v2(raw["lut"]),
+            "style_lut": _validate_lut_v2(raw["style_lut"]),
+            "output": _validate_output(raw["output"]),
+            "secondaries": _validate_secondaries(raw["secondaries"], with_hue_shift=True),
+            "levels": _validate_levels(raw["levels"]),
+            "split_tone": _validate_split_tone(raw["split_tone"]),
+            "monochrome": _validate_monochrome(raw["monochrome"]),
+            "hue_sectors": _validate_hue_sectors(raw["hue_sectors"]),
+            "graph": _validate_graph(raw["graph"]),
+            "hdr_zones": _validate_hdr_zones(raw["hdr_zones"]),
+        }
     if schema == SCHEMA_V11:
         exact_fields(raw, _ROOT_V11, "grade_state")
         require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
@@ -931,7 +996,7 @@ def validate_grade_state(raw: dict) -> dict:
 def upgrade_grade_state(raw: dict) -> dict:
     """Return a v3 state; older schemas are lifted with identity/empty additions."""
     state = validate_grade_state(raw)
-    if state["schema"] == SCHEMA_V11:
+    if state["schema"] == SCHEMA_V12:
         return state
     if state["schema"] == SCHEMA:
         upgraded = copy.deepcopy(state)
@@ -956,7 +1021,8 @@ def upgrade_grade_state(raw: dict) -> dict:
     for layer in layers:
         layer["adjust"].setdefault("hue_shift", 0.0)
     final = copy.deepcopy(state)
-    final["schema"] = SCHEMA_V11
+    final["schema"] = SCHEMA_V12
+    final["hdr_zones"] = neutral_hdr_zones()
     final["hue_sectors"] = neutral_hue_sectors()
     final["style_lut"] = {
         "enabled": False,
@@ -1008,6 +1074,8 @@ __all__ = [
     "SCHEMA_V9",
     "SCHEMA_V10",
     "SCHEMA_V11",
+    "SCHEMA_V12",
+    "HDR_ZONES",
     "HUE_SECTORS",
     "MAX_SECONDARIES",
     "INPUT_PROFILES",
@@ -1026,6 +1094,8 @@ __all__ = [
     "neutral_grade_state_v9",
     "neutral_grade_state_v10",
     "neutral_grade_state_v11",
+    "neutral_grade_state_v12",
+    "neutral_hdr_zones",
     "neutral_graph",
     "neutral_hue_sectors",
     "upgrade_grade_state",

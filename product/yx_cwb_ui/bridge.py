@@ -18,6 +18,7 @@ from yx_cwb_s2.grade_state import (
     neutral_grade_state_v9,
     neutral_grade_state_v10,
     neutral_grade_state_v11,
+    neutral_grade_state_v12,
     upgrade_grade_state,
     validate_grade_state,
 )
@@ -49,7 +50,7 @@ class WorkbenchUiBridge:
         texture_path: UiTexturePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
-        raw = neutral_grade_state_v11() if grade_state is None else grade_state
+        raw = neutral_grade_state_v12() if grade_state is None else grade_state
         self._grade = validate_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
         self._preview = (
@@ -316,7 +317,7 @@ class WorkbenchUiBridge:
 
     def reset_grade(self) -> dict:
         self._require_grade_editable()
-        return self._commit(neutral_grade_state_v11(revision=0))
+        return self._commit(neutral_grade_state_v12(revision=0))
 
     def update_primary_wheel(self, x: float, y: float) -> dict:
         self._require_grade_editable()
@@ -341,6 +342,25 @@ class WorkbenchUiBridge:
         require(type(value) is float, "cdl.saturation must be float")
         draft = copy.deepcopy(self._grade)
         draft["cdl"]["saturation"] = value
+        return self._commit(draft)
+
+    def update_hdr_zones(self, *, enabled=None, peak_nits=None, protect=None) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        if enabled is not None:
+            draft["hdr_zones"]["enabled"] = as_bool(enabled, label="enabled")
+        if peak_nits is not None:
+            draft["hdr_zones"]["peak_nits"] = float(peak_nits)
+        if protect is not None:
+            draft["hdr_zones"]["protect"] = as_bool(protect, label="protect")
+        return self._commit(draft)
+
+    def update_hdr_zone(self, index: int, field: str, value: float) -> dict:
+        self._require_grade_editable()
+        require(type(index) is int and 0 <= index < 6, "hdr zone index out of range")
+        require(field in ("exposure", "saturation"), "unknown hdr zone field")
+        draft = copy.deepcopy(self._grade)
+        draft["hdr_zones"][field][index] = float(value)
         return self._commit(draft)
 
     def update_graph_enabled(self, enabled: bool) -> dict:
