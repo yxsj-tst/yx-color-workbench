@@ -55,7 +55,7 @@ class WorkbenchUiBridge:
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
         raw = neutral_grade_state_v16() if grade_state is None else grade_state
-        self._grade = validate_grade_state(raw)
+        self._grade = upgrade_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
         self._preview = (
             preview_session if preview_session is not None else UiPreviewSession()

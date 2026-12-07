@@ -10,7 +10,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "product"))
 
 from yx_cwb_s2.grade_state import (  # noqa: E402
+    SCHEMA_V16,
     content_hash,
+    neutral_grade_state,
     neutral_grade_state_v16,
 )
 from yx_cwb_s3.stages import GRADE_STAGE_ID  # noqa: E402
@@ -20,6 +22,12 @@ from yx_cwb_ui.runtime_path import RuntimeWritePath  # noqa: E402
 
 
 class GradeBridgeTests(unittest.TestCase):
+    def test_constructor_upgrades_legacy_state_to_runtime_schema(self):
+        bridge = WorkbenchUiBridge(grade_state=neutral_grade_state(revision=7))
+        state = bridge.grade_snapshot()["state"]
+        self.assertEqual(state["schema"], SCHEMA_V16)
+        self.assertEqual(state["revision"], 7)
+
     def test_rejects_edits_outside_grade_stage(self):
         bridge = WorkbenchUiBridge()
         with self.assertRaises(ProtocolError):
