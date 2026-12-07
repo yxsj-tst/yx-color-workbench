@@ -23,6 +23,7 @@ from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V12,
     SCHEMA_V13,
     SCHEMA_V14,
+    SCHEMA_V15,
     ProtocolError,
     neutral_grade_state_v5,
     neutral_grade_state_v6,
@@ -39,7 +40,7 @@ def _state() -> dict:
 class HueSectorSchemaTests(unittest.TestCase):
     def test_upgrade_v5_fills_sector_defaults(self):
         upgraded = upgrade_grade_state(neutral_grade_state_v5())
-        self.assertEqual(upgraded["schema"], SCHEMA_V14)
+        self.assertEqual(upgraded["schema"], SCHEMA_V15)
         self.assertEqual(len(upgraded["hue_sectors"]["hue_shift"]), HUE_SECTORS)
         self.assertFalse(upgraded["hue_sectors"]["enabled"])
 

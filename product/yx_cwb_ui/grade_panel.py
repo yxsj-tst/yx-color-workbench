@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
+    QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -72,6 +73,8 @@ class GradeControlsPanel(QWidget):
     graph_secondary_edit_requested = Signal()
     hue_curve_enabled_changed = Signal(bool)
     hue_curve_shift_changed = Signal(int, float)
+    chroma_luma_enabled_changed = Signal(bool)
+    chroma_luma_value_changed = Signal(str, int, float)
     input_changed = Signal(str, float)
     input_profile_changed = Signal(str)
     input_range_changed = Signal(str)
@@ -397,6 +400,37 @@ class GradeControlsPanel(QWidget):
             self.hue_curve_spins.append(spin)
         self.tabs.addTab(huecurve_page, "Hue 曲线")
 
+        # Chroma-Luma 4×4
+        chroma_page = QWidget()
+        chroma_form = QFormLayout(chroma_page)
+        self.chroma_luma_enabled = QCheckBox("启用 Chroma-Luma")
+        self.chroma_luma_enabled.toggled.connect(self.chroma_luma_enabled_changed.emit)
+        self.chroma_component = QComboBox()
+        self.chroma_component.addItems(["Cb", "Cr", "Luma"])
+        self.chroma_component.currentIndexChanged.connect(self._load_chroma_component)
+        self._chroma_values = {
+            "cb": [0.0] * 16,
+            "cr": [0.0] * 16,
+            "luma": [0.0] * 16,
+        }
+        grid_widget = QWidget()
+        grid = QGridLayout(grid_widget)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setSpacing(4)
+        self.chroma_spins = []
+        for index in range(16):
+            spin = _spin(-0.25, 0.25, 0.005, 3)
+            spin.valueChanged.connect(
+                lambda value, i=index: self._emit_chroma_value(i, float(value))
+            )
+            grid.addWidget(spin, index // 4, index % 4)
+            self.chroma_spins.append(spin)
+        chroma_form.addRow(self.chroma_luma_enabled)
+        chroma_form.addRow("分量", self.chroma_component)
+        chroma_form.addRow(grid_widget)
+        self.tabs.addTab(chroma_page, "Chroma-Luma")
+
+
 
 
 
@@ -631,6 +665,27 @@ class GradeControlsPanel(QWidget):
 
 
 
+
+    def _chroma_key(self) -> str:
+        return ("cb", "cr", "luma")[self.chroma_component.currentIndex()]
+
+    def _load_chroma_component(self, _index: int = 0) -> None:
+        if self._syncing:
+            return
+        self._syncing = True
+        try:
+            values = self._chroma_values[self._chroma_key()]
+            for index, spin in enumerate(self.chroma_spins):
+                spin.setValue(float(values[index]))
+        finally:
+            self._syncing = False
+
+    def _emit_chroma_value(self, index: int, value: float) -> None:
+        if self._syncing:
+            return
+        self._chroma_values[self._chroma_key()][index] = value
+        self.chroma_luma_value_changed.emit(self._chroma_key(), index, value)
+
     def _emit_hdr(self, field: str, value) -> None:
         if not self._syncing:
             self.hdr_changed.emit(field, value)
@@ -774,6 +829,11 @@ class GradeControlsPanel(QWidget):
             self._hue_sectors["luma"] = list(state["hue_sectors"]["luma"])
             self.hue_sectors_enabled.setChecked(bool(state["hue_sectors"]["enabled"]))
             self._load_hue_sector(self.hue_sector_combo.currentIndex())
+            self.chroma_luma_enabled.setChecked(bool(state["chroma_luma"]["enabled"]))
+            self._chroma_values = {
+                key: list(state["chroma_luma"][key]) for key in ("cb", "cr", "luma")
+            }
+            self._load_chroma_component()
             self.hue_curve_enabled.setChecked(bool(state["hue_curve"]["enabled"]))
             for index, spin in enumerate(self.hue_curve_spins):
                 spin.setValue(float(state["hue_curve"]["shifts"][index]))
@@ -870,6 +930,9 @@ class GradeControlsPanel(QWidget):
                 self.graph_secondary_exposure,
                 self.graph_secondary_saturation,
                 self.graph_secondary_edit_btn,
+                self.chroma_luma_enabled,
+                self.chroma_component,
+                *self.chroma_spins,
                 self.hue_curve_enabled,
                 *self.hue_curve_spins,
                 self.hdr_enabled,

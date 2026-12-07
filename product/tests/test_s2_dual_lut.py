@@ -21,6 +21,7 @@ from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V12,
     SCHEMA_V13,
     SCHEMA_V14,
+    SCHEMA_V15,
     neutral_grade_state_v8,
     SCHEMA_V8,
     SCHEMA_V9,
@@ -29,6 +30,7 @@ from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V12,
     SCHEMA_V13,
     SCHEMA_V14,
+    SCHEMA_V15,
     ProtocolError,
     neutral_grade_state_v6,
     neutral_grade_state_v7,
@@ -71,7 +73,7 @@ def _ref(name: str, size: int = 17) -> dict:
 class DualLutSchemaTests(unittest.TestCase):
     def test_upgrade_v6_adds_disabled_style_slot(self):
         upgraded = upgrade_grade_state(neutral_grade_state_v6())
-        self.assertEqual(upgraded["schema"], SCHEMA_V14)
+        self.assertEqual(upgraded["schema"], SCHEMA_V15)
         self.assertFalse(upgraded["style_lut"]["enabled"])
         self.assertEqual(upgraded["style_lut"]["size"], 0)
 

@@ -21,6 +21,7 @@ from yx_cwb_s2.grade_state import (
     neutral_grade_state_v12,
     neutral_grade_state_v13,
     neutral_grade_state_v14,
+    neutral_grade_state_v15,
     upgrade_grade_state,
     validate_grade_state,
 )
@@ -52,7 +53,7 @@ class WorkbenchUiBridge:
         texture_path: UiTexturePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
-        raw = neutral_grade_state_v14() if grade_state is None else grade_state
+        raw = neutral_grade_state_v15() if grade_state is None else grade_state
         self._grade = validate_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
         self._preview = (
@@ -319,7 +320,7 @@ class WorkbenchUiBridge:
 
     def reset_grade(self) -> dict:
         self._require_grade_editable()
-        return self._commit(neutral_grade_state_v14(revision=0))
+        return self._commit(neutral_grade_state_v15(revision=0))
 
     def update_primary_wheel(self, x: float, y: float) -> dict:
         self._require_grade_editable()
@@ -396,6 +397,20 @@ class WorkbenchUiBridge:
             raise ProtocolError("node is not a grade node")
         layer = node["grade"].setdefault("secondary", self._default_node_secondary())
         layer["adjust"][field] = float(value)
+        return self._commit(draft)
+
+    def update_chroma_luma_enabled(self, enabled: bool) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        draft["chroma_luma"]["enabled"] = as_bool(enabled, label="enabled")
+        return self._commit(draft)
+
+    def update_chroma_luma_value(self, component: str, index: int, value: float) -> dict:
+        self._require_grade_editable()
+        require(component in ("cb", "cr", "luma"), "unknown chroma-luma component")
+        require(type(index) is int and 0 <= index < 16, "chroma-luma index out of range")
+        draft = copy.deepcopy(self._grade)
+        draft["chroma_luma"][component][index] = float(value)
         return self._commit(draft)
 
     def update_hue_curve_enabled(self, enabled: bool) -> dict:
