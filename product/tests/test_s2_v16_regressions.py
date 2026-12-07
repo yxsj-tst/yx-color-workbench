@@ -218,6 +218,51 @@ class V16RegressionTests(unittest.TestCase):
         state = validate_grade_state(state)
         bake_grade_lut(state, 17)
 
+    def test_bake_allows_disabled_graph_node_window(self):
+        state = _state()
+        state["graph"] = {
+            "enabled": False,
+            "nodes": [
+                {"id": 1, "type": 0, "name": "输入", "enabled": True, "mix": 1.0, "grade": {}},
+                {
+                    "id": 3,
+                    "type": 1,
+                    "name": "窗口节点",
+                    "enabled": True,
+                    "mix": 1.0,
+                    "grade": {
+                        "secondary": {
+                            "enabled": True,
+                            "name": "节点二级",
+                            "qualifier": {
+                                "hue_center": 0.0,
+                                "hue_width": 180.0,
+                                "sat_range": [0.0, 1.0],
+                                "luma_range": [0.0, 1.0],
+                                "softness": 0.2,
+                            },
+                            "window": {
+                                "enabled": True,
+                                "left": 0.25,
+                                "right": 0.75,
+                                "top": 0.25,
+                                "bottom": 0.75,
+                                "feather": 0.2,
+                            },
+                            "adjust": {"exposure_ev": 0.5, "saturation": 1.0, "hue_shift": 0.0},
+                        }
+                    },
+                },
+                {"id": 2, "type": 5, "name": "输出", "enabled": True, "mix": 1.0, "grade": {}},
+            ],
+            "edges": [
+                {"from": 1, "to": 3, "fromPort": 0, "toPort": 0},
+                {"from": 3, "to": 2, "fromPort": 0, "toPort": 0},
+            ],
+        }
+        state = validate_grade_state(state)
+        bake_grade_lut(state, 17)
+
     def test_bake_rejects_active_node_window(self):
         state = _state()
         state["graph"] = {
@@ -372,6 +417,25 @@ class V16UiRegressionTests(unittest.TestCase):
         self.assertAlmostEqual(panel.graph_contrast.value(), 1.3, places=2)
         self.assertAlmostEqual(panel.graph_saturation.value(), 0.5, places=2)
         self.assertAlmostEqual(panel.graph_mix.value(), 0.7, places=2)
+
+    def test_node_secondary_spin_resets_without_layer(self):
+        from yx_cwb_s3.stages import GRADE_STAGE_ID
+        from yx_cwb_ui.app import create_main_window
+        from yx_cwb_ui.bridge import WorkbenchUiBridge
+
+        window = create_main_window(WorkbenchUiBridge())
+        window.bridge.select_stage(GRADE_STAGE_ID)
+        window.bridge.add_graph_grade_node("A")
+        window.refresh()
+        panel = window.grade_panel
+        panel.graph_secondary_exposure.setValue(0.5)
+        self.assertEqual(window.bridge.grade_snapshot()["state"]["graph"]["nodes"][2]["grade"], {})
+        self.assertAlmostEqual(panel.graph_secondary_exposure.value(), 0.0, places=3)
+        panel.graph_secondary_enabled.setChecked(True)
+        state = window.bridge.grade_snapshot()["state"]
+        node = next(n for n in state["graph"]["nodes"] if n["type"] == 1)
+        self.assertAlmostEqual(node["grade"]["secondary"]["adjust"]["exposure_ev"], 0.0, places=3)
+        self.assertAlmostEqual(panel.graph_secondary_exposure.value(), 0.0, places=3)
 
     def test_node_mask_preview_follows_layer_edits(self):
         from yx_cwb_s3.stages import GRADE_STAGE_ID
