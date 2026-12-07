@@ -211,6 +211,34 @@ class GradePreviewWindowTests(unittest.TestCase):
             places=3,
         )
 
+    def test_node_mask_layer_override(self):
+        window = create_main_window(WorkbenchUiBridge())
+        preview = window.grade_preview
+        layer = {
+            "enabled": True,
+            "name": "节点遮罩",
+            "qualifier": {
+                "hue_center": 0.0,
+                "hue_width": 180.0,
+                "sat_range": [0.0, 1.0],
+                "luma_range": [0.0, 1.0],
+                "softness": 0.2,
+            },
+            "window": {
+                "enabled": True,
+                "left": 0.25,
+                "right": 0.75,
+                "top": 0.25,
+                "bottom": 0.75,
+                "feather": 0.2,
+            },
+            "adjust": {"exposure_ev": 0.3, "saturation": 1.0, "hue_shift": 0.0},
+        }
+        preview.set_node_mask_layer(layer)
+        self.assertIs(preview._node_mask_layer, layer)
+        preview.set_node_mask_layer(None)
+        self.assertIsNone(preview._node_mask_layer)
+
     def test_secondary_pick_routes_to_dialog_target(self):
         window = create_main_window(WorkbenchUiBridge())
         window.bridge.select_stage(GRADE_STAGE_ID)

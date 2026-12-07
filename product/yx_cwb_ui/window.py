@@ -794,12 +794,16 @@ class WorkbenchMainWindow(QMainWindow):
             lambda payload: self._apply_node_secondary_layer(node_id, payload)
         )
         self._secondary_target = dialog.panel
+        self.grade_preview.set_node_mask_layer(layer)
         dialog.panel.eyedropper_toggled.connect(self.grade_preview.set_pick_mode)
         dialog.panel.window_edit_toggled.connect(self.grade_preview.set_window_edit)
+        dialog.panel.mask_toggled.connect(self.grade_preview.set_mask_view)
         try:
             dialog.exec()
         finally:
             self._secondary_target = None
+            self.grade_preview.set_node_mask_layer(None)
+            self.grade_preview.set_mask_view(False)
             self.grade_preview.set_pick_mode(False)
             self.grade_preview.set_window_edit(False)
 

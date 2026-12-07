@@ -184,6 +184,7 @@ class GradeImagePreview(QWidget):
         self._style_lut_data = None
         self._pick_mode = False
         self._mask_view = False
+        self._node_mask_layer = None
         self._window_edit = False
         self._drag_start = None
         self._drag_current = None
@@ -625,6 +626,10 @@ class GradeImagePreview(QWidget):
         self._mask_view = bool(enabled)
         self._schedule()
 
+    def set_node_mask_layer(self, layer) -> None:
+        self._node_mask_layer = layer
+        self._schedule()
+
     def set_window_edit(self, enabled: bool) -> None:
         self._window_edit = bool(enabled)
         self._drag_start = None
@@ -746,9 +751,14 @@ class GradeImagePreview(QWidget):
             shown = preview
         self._shown = shown
         self._shown_array = qimage_to_array(shown)
-        if self._mask_view and self._state is not None and self._state.get("secondaries"):
+        mask_layers = []
+        if self._node_mask_layer is not None:
+            mask_layers = [self._node_mask_layer]
+        elif self._state is not None:
+            mask_layers = list(self._state.get("secondaries", []))
+        if self._mask_view and mask_layers:
             mask = np.zeros(self._shown_array.shape[:2], dtype=np.float64)
-            for layer in self._state["secondaries"]:
+            for layer in mask_layers:
                 if layer.get("enabled"):
                     mask = np.maximum(mask, secondary_mask(layer, self._shown_array))
             overlay = np.array([1.0, 0.25, 0.25])
