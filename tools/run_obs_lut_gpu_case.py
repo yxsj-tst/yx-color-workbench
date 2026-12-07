@@ -296,6 +296,12 @@ def run_case(
         "collection_sha256": sha256(collection_path),
         "work_dir": str(case_dir),
         "thresholds": {"max_diff": MAX_DIFF, "mean_diff": MEAN_DIFF},
+        "code_commit": subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True
+        ).stdout.strip(),
+        "hdr_centers": [-6.0, -4.5, -3.0, -1.5, -0.5, 0.5],
+        "state_schema": state["schema"],
+        "graph_enabled": bool(state.get("graph", {}).get("enabled")),
     }
     try:
         configure_websocket(host, enabled=True)

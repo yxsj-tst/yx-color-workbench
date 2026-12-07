@@ -74,6 +74,30 @@ class HdrApplyTests(unittest.TestCase):
         )
 
 
+    def test_hdr_zone_centers_are_pinned(self):
+        from yx_cwb_s2 import apply as apply_module
+        from yx_cwb_ui import grade_render as render_module
+
+        self.assertEqual(
+            tuple(apply_module._HDR_CENTERS),
+            (-6.0, -4.5, -3.0, -1.5, -0.5, 0.5),
+        )
+        self.assertEqual(
+            tuple(float(value) for value in render_module._HDR_CENTERS),
+            (-6.0, -4.5, -3.0, -1.5, -0.5, 0.5),
+        )
+        state = _state()
+        state["hdr_zones"].update(
+            {
+                "enabled": True,
+                "protect": False,
+                "exposure": [2.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            }
+        )
+        state = validate_grade_state(state)
+        out = apply_grade_state([[0.05, 0.05, 0.05]], state)
+        self.assertAlmostEqual(out[0][0], 0.06129119, places=6)
+
 class HdrUiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

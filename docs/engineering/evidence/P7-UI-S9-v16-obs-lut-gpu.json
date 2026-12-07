@@ -1,13 +1,13 @@
 {
   "schema": "yx-cwb.p7-ui-s9.obs-lut-gpu.v1",
   "status": "pass",
-  "obs_exe": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench\\review\\runtime-private\\bin\\64bit\\obs64.exe",
+  "obs_exe": "D:\\Users\\Administrator\\Desktop\\调色台\\yx-color-workbench\\review\\runtime-private\\bin\\64bit\\obs64.exe",
   "obs_version": "OBS Studio - 30.0.0",
   "obs_exe_sha256": "c061f9ec41422e763017a58fc7080883049411dca19690909315ba3f4899ab8f",
   "lut_size": 65,
   "lut_sha256": "69ecea7245b55426f92de6c0d1a32f8cbdb0846a81e08d3c053c312fabe3fdad",
   "collection_sha256": "bdbef66baa877bcddc56ab30e2fd8f89cb1ed5529bfd3401416a3f1eb738f746",
-  "work_dir": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\c90e7a732f",
+  "work_dir": "D:\\Users\\Administrator\\Desktop\\调色台\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\c90e7a732f",
   "thresholds": {
     "max_diff": 3,
     "mean_diff": 0.5
@@ -43,8 +43,10 @@
       3
     ]
   },
-  "screenshot": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\c90e7a732f\\obs-screenshot.png",
-  "expected": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\c90e7a732f\\expected.png",
-  "source": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\c90e7a732f\\source.png",
-  "collection": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench\\review\\runtime-private\\config\\obs-studio\\basic\\scenes\\YXGPUea9a8c.json"
+  "screenshot": "D:\\Users\\Administrator\\Desktop\\调色台\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\c90e7a732f\\obs-screenshot.png",
+  "expected": "D:\\Users\\Administrator\\Desktop\\调色台\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\c90e7a732f\\expected.png",
+  "source": "D:\\Users\\Administrator\\Desktop\\调色台\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\c90e7a732f\\source.png",
+  "collection": "D:\\Users\\Administrator\\Desktop\\调色台\\yx-color-workbench\\review\\runtime-private\\config\\obs-studio\\basic\\scenes\\YXGPUea9a8c.json",
+  "superseded_by": "P7-UI-S9-v16-obs-lut-gpu-build55.json",
+  "superseded_reason": "Generated before the HDR zone center change (LUT sha 69ecea72); kept as historical evidence only."
 }

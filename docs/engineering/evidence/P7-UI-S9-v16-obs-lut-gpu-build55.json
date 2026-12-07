@@ -1,0 +1,61 @@
+{
+  "schema": "yx-cwb.p7-ui-s9.obs-lut-gpu.v1",
+  "status": "pass",
+  "obs_exe": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench\\review\\runtime-private\\bin\\64bit\\obs64.exe",
+  "obs_version": "OBS Studio - 30.0.0",
+  "obs_exe_sha256": "c061f9ec41422e763017a58fc7080883049411dca19690909315ba3f4899ab8f",
+  "lut_size": 65,
+  "lut_sha256": "20d4ac31197c477ca922156a8e003a1b3885b1b54c753f30211f54b6f0f3da2f",
+  "collection_sha256": "7c72041776ce7b19b4787b0bdfd5012e061fece993f3c6fa5d4450f382c42b5e",
+  "work_dir": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\43249b8d18",
+  "thresholds": {
+    "max_diff": 3,
+    "mean_diff": 0.5
+  },
+  "code_commit": "8a9eda5",
+  "hdr_centers": [
+    -6.0,
+    -4.5,
+    -3.0,
+    -1.5,
+    -0.5,
+    0.5
+  ],
+  "state_schema": "yx-color-workbench.grade-state.v16",
+  "graph_enabled": true,
+  "probe": {
+    "obs_version": "30.0.0",
+    "websocket_version": "5.3.3"
+  },
+  "targets": [
+    {
+      "source": "YX LUT Source",
+      "filter": "YX Grade LUT",
+      "enabled": true
+    }
+  ],
+  "push": {
+    "source": "YX LUT Source",
+    "filter": "YX Grade LUT",
+    "filter_kind": "clut_filter",
+    "cube": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\yx-cwb-obs-push.cube",
+    "websocket_version": "5.3.3"
+  },
+  "push_mode": "ui",
+  "obs_version_string": "30.0.0",
+  "websocket_version": "5.3.3",
+  "metrics": {
+    "max_diff": 3.0,
+    "mean_diff": 0.28414930555555556,
+    "pixels_over_2": 7,
+    "shape": [
+      180,
+      320,
+      3
+    ]
+  },
+  "screenshot": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\43249b8d18\\obs-screenshot.png",
+  "expected": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\43249b8d18\\expected.png",
+  "source": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\43249b8d18\\source.png",
+  "collection": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench\\review\\runtime-private\\config\\obs-studio\\basic\\scenes\\YXGPUa7f0a6.json"
+}
