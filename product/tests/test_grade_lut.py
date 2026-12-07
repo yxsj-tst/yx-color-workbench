@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "product"))
 
 from yx_cwb_s2.grade_state import neutral_grade_state  # noqa: E402
+from yx_cwb_ui.grade_render import apply_grade_array  # noqa: E402
 from yx_cwb_ui.grade_lut import (  # noqa: E402
     GRID_SIZES,
     bake_grade_lut,
@@ -52,6 +53,15 @@ class GradeLutTests(unittest.TestCase):
         lut = bake_grade_lut(state, 17)
         sampled = sample_grade_lut(lut, self.pixels)
         self.assertLessEqual(float(np.abs(sampled - self.pixels).max()), 1e-6)
+
+    def test_legacy_schema_bake_preserves_legacy_pixel_semantics(self):
+        state = _mild_state()
+        pixels = np.ones((1, 1, 3), dtype=np.float64)
+
+        direct = apply_grade_array(pixels, state)
+        sampled = sample_grade_lut(bake_grade_lut(state, 17), pixels)
+
+        np.testing.assert_allclose(sampled, direct, atol=1e-6)
 
     def test_error_decreases_with_grid(self):
         state = _mild_state()

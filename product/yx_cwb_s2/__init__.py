@@ -1,6 +1,7 @@
 """P7 S2: grade_state model and deterministic RGB apply (no OBS)."""
 
 from .apply import apply_grade_state
+from .grade_plan import GradePlan, compile_grade_plan
 from .grade_state import (
     SCHEMA,
     INPUT_PROFILES,
@@ -19,6 +20,8 @@ __all__ = [
     "validate_grade_state",
     "content_hash",
     "apply_grade_state",
+    "GradePlan",
+    "compile_grade_plan",
     "NAMED_KEYS",
     "FORBIDDEN_SUBSTRINGS",
 ]

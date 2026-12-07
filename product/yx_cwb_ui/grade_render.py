@@ -8,7 +8,6 @@ reference implementation.  It never touches OBS, GPU shared textures or devices.
 from __future__ import annotations
 
 import colorsys
-import math
 
 import numpy as np
 from PySide6.QtCore import Qt
@@ -16,6 +15,7 @@ from PySide6.QtGui import QImage
 
 from yx_cwb_s2.apply import apply_grade_state
 from yx_cwb_s2.curve import curve_tangents
+from yx_cwb_s2.grade_plan import compile_grade_plan
 from yx_cwb_s2.grade_state import (
     SCHEMA_V1,
     SCHEMA_V2,
@@ -911,31 +911,7 @@ def luma_histogram(rgb: np.ndarray, bins: int = 128) -> np.ndarray:
 
 def neutral_check(state: dict) -> bool:
     """True when the render is expected to be pixel identical to the source."""
-    grade = validate_grade_state(state)
-    primary = grade["primary"]
-    cdl = grade["cdl"]
-    lut = grade["lut"]
-    output = grade["output"]
-    inp = grade["input"]
-    return (
-        inp["profile"] == "rec709_sdr"
-        and math.isclose(inp["black"], 0.0)
-        and math.isclose(inp["white"], 1.0)
-        and math.isclose(inp["gamma"], 1.0)
-        and math.isclose(inp["gain"], 1.0)
-        and math.isclose(primary["exposure_ev"], 0.0)
-        and math.isclose(primary["wb_temp_offset"], 0.0)
-        and math.isclose(primary["contrast"], 1.0)
-        and math.isclose(primary["saturation"], 1.0)
-        and all(math.isclose(v, 1.0) for v in cdl["slope"])
-        and all(math.isclose(v, 0.0) for v in cdl["offset"])
-        and all(math.isclose(v, 1.0) for v in cdl["power"])
-        and math.isclose(cdl["saturation"], 1.0)
-        and not lut["enabled"]
-        and math.isclose(output["black"], 0.0)
-        and math.isclose(output["white"], 1.0)
-        and math.isclose(output["softclip"], 0.0)
-    )
+    return compile_grade_plan(state).is_neutral
 
 
 def reference_apply(rgb: np.ndarray, state: dict) -> np.ndarray:

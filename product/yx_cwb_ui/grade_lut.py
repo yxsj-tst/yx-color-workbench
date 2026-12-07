@@ -12,7 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
-from yx_cwb_s2.grade_state import content_hash, validate_grade_state
+from yx_cwb_s2.grade_plan import compile_grade_plan
+from yx_cwb_s2.grade_state import content_hash
 
 from .grade_render import apply_grade_array
 
@@ -20,46 +21,14 @@ GRID_SIZES = (17, 33, 65)
 DEFAULT_GRID = 33
 
 
-def _adjustment_active(layer: dict) -> bool:
-    adjust = layer.get("adjust", {})
-    return (
-        abs(float(adjust.get("exposure_ev", 0.0))) > 1e-9
-        or abs(float(adjust.get("saturation", 1.0)) - 1.0) > 1e-9
-        or abs(float(adjust.get("hue_shift", 0.0))) > 1e-9
-    )
-
-
-def _layer_spatial(layer: dict) -> bool:
-    return (
-        bool(layer.get("enabled"))
-        and bool(layer.get("window", {}).get("enabled"))
-        and _adjustment_active(layer)
-    )
-
-
-def _has_window(state: dict) -> bool:
-    for layer in state.get("secondaries", []):
-        if _layer_spatial(layer):
-            return True
-    graph = state.get("graph", {})
-    if not graph.get("enabled"):
-        return False
-    for node in graph.get("nodes", []):
-        if not node.get("enabled"):
-            continue
-        layer = node.get("grade", {}).get("secondary")
-        if layer and _layer_spatial(layer):
-            return True
-    return False
-
-
 def bake_grade_lut(state: dict, size: int = DEFAULT_GRID, lut=None, style_lut=None) -> np.ndarray:
     """Bake one validated grade into (size, size, size, 3) float32, R fastest."""
     if size not in GRID_SIZES:
         raise ValueError(f"grid size must be one of {GRID_SIZES}")
-    validate_grade_state(state)
-    if _has_window(state):
+    plan = compile_grade_plan(state)
+    if not plan.can_bake_3d_lut:
         raise ValueError("3D LUT 无法表示窗口/遮罩；请先关闭二级窗口或节点二级窗口")
+    state = plan.render_state
     axis = np.linspace(0.0, 1.0, size, dtype=np.float64)
     red, green, blue = np.meshgrid(axis, axis, axis, indexing="ij")
     lattice = np.stack([red, green, blue], axis=-1).reshape(-1, 3)
@@ -105,8 +74,8 @@ def sample_grade_lut(lut: np.ndarray, rgb: np.ndarray) -> np.ndarray:
 
 
 def lut_cache_key(state: dict, size: int) -> tuple[str, int]:
-    validate_grade_state(state)
-    return content_hash(state), int(size)
+    render_state = compile_grade_plan(state).render_state
+    return content_hash(render_state), int(size)
 
 
 def write_cube(lut: np.ndarray, path: str | Path, title: str | None = None) -> Path:
@@ -196,8 +165,9 @@ def read_cube(path: str | Path) -> dict:
 
 def lut_error(state: dict, pixels: np.ndarray, size: int = DEFAULT_GRID, lut=None) -> float:
     """Max abs difference between direct chain and baked-LUT sampling."""
-    direct = apply_grade_array(pixels, state, lut)
-    sampled = sample_grade_lut(bake_grade_lut(state, size, lut), pixels)
+    render_state = compile_grade_plan(state).render_state
+    direct = apply_grade_array(pixels, render_state, lut)
+    sampled = sample_grade_lut(bake_grade_lut(render_state, size, lut), pixels)
     return float(np.abs(direct - sampled).max())
 
 
