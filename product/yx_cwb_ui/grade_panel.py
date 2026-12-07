@@ -69,6 +69,7 @@ class GradeControlsPanel(QWidget):
     hdr_zone_changed = Signal(int, str, float)
     graph_node_secondary_toggled = Signal(bool)
     graph_node_secondary_adjust = Signal(str, float)
+    graph_secondary_edit_requested = Signal()
     input_changed = Signal(str, float)
     input_profile_changed = Signal(str)
     input_range_changed = Signal(str)
@@ -336,6 +337,11 @@ class GradeControlsPanel(QWidget):
         node_form.addRow(self.graph_secondary_enabled)
         node_form.addRow("二级曝光", self.graph_secondary_exposure)
         node_form.addRow("二级饱和", self.graph_secondary_saturation)
+        self.graph_secondary_edit_btn = QPushButton("编辑窗口 / mask…")
+        self.graph_secondary_edit_btn.clicked.connect(
+            self.graph_secondary_edit_requested.emit
+        )
+        node_form.addRow(self.graph_secondary_edit_btn)
         self._graph_nodes = {}
         self.tabs.addTab(node_page, "节点")
 
@@ -633,6 +639,7 @@ class GradeControlsPanel(QWidget):
             self.graph_secondary_enabled.setEnabled(is_grade)
             self.graph_secondary_exposure.setEnabled(is_grade)
             self.graph_secondary_saturation.setEnabled(is_grade)
+            self.graph_secondary_edit_btn.setEnabled(is_grade)
             if is_grade:
                 self.graph_exposure.setValue(float(node["grade"].get("exposure_ev", 0.0)))
                 self.graph_contrast.setValue(float(node["grade"].get("contrast", 1.0)))
@@ -839,6 +846,7 @@ class GradeControlsPanel(QWidget):
                 self.graph_secondary_enabled,
                 self.graph_secondary_exposure,
                 self.graph_secondary_saturation,
+                self.graph_secondary_edit_btn,
                 self.hdr_enabled,
                 self.hdr_protect,
                 self.hdr_peak,

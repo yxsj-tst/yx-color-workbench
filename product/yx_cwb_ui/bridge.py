@@ -367,6 +367,15 @@ class WorkbenchUiBridge:
             "adjust": {"exposure_ev": 0.3, "saturation": 1.0, "hue_shift": 0.0},
         }
 
+    def set_graph_node_secondary_layer(self, node_id: int, layer: dict) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        node = next((item for item in draft["graph"]["nodes"] if item["id"] == node_id), None)
+        if node is None or node["type"] != 1:
+            raise ProtocolError("node is not a grade node")
+        node["grade"]["secondary"] = copy.deepcopy(layer)
+        return self._commit(draft)
+
     def set_graph_node_secondary(self, node_id: int, enabled: bool) -> dict:
         self._require_grade_editable()
         draft = copy.deepcopy(self._grade)

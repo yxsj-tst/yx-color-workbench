@@ -137,5 +137,40 @@ class NodeSecondaryUiTests(unittest.TestCase):
         self.assertEqual(state["graph"]["enabled"], False)
 
 
+class NodeSecondaryBridgeTests(unittest.TestCase):
+    def test_layer_edit_updates_state(self):
+        from yx_cwb_s3.stages import GRADE_STAGE_ID
+        from yx_cwb_ui.bridge import WorkbenchUiBridge
+
+        bridge = WorkbenchUiBridge()
+        bridge.select_stage(GRADE_STAGE_ID)
+        bridge.add_graph_grade_node("窗口")
+        node = next(
+            n for n in bridge.grade_snapshot()["state"]["graph"]["nodes"] if n["type"] == 1
+        )
+        layer = _layer()
+        layer["window"]["left"] = 0.1
+        layer["window"]["feather"] = 0.4
+        bridge.set_graph_node_secondary_layer(node["id"], layer)
+        saved = next(
+            n
+            for n in bridge.grade_snapshot()["state"]["graph"]["nodes"]
+            if n["type"] == 1
+        )["grade"]["secondary"]
+        self.assertAlmostEqual(saved["window"]["left"], 0.1, places=3)
+        self.assertAlmostEqual(saved["window"]["feather"], 0.4, places=3)
+
+    def test_dialog_constructs_with_layer(self):
+        from yx_cwb_ui.app import create_app
+        from yx_cwb_ui.node_secondary_dialog import NodeSecondaryDialog
+
+        app = create_app(["test_node_secondary_dialog"])
+        dialog = NodeSecondaryDialog(_layer())
+        self.assertIsNotNone(dialog.panel)
+        dialog.close()
+        self.assertIsNotNone(app)
+
+
+
 if __name__ == "__main__":
     unittest.main()

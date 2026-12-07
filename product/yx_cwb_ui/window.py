@@ -160,6 +160,7 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.hdr_zone_changed.connect(self._on_hdr_zone)
         self.grade_panel.graph_node_secondary_toggled.connect(self._on_graph_secondary_toggled)
         self.grade_panel.graph_node_secondary_adjust.connect(self._on_graph_secondary_adjust)
+        self.grade_panel.graph_secondary_edit_requested.connect(self._on_graph_secondary_edit)
         self.grade_panel.secondary_changed.connect(self._on_secondary)
         self.grade_panel.eyedropper_toggled.connect(self.grade_preview.set_pick_mode)
         self.grade_panel.mask_toggled.connect(self.grade_preview.set_mask_view)
@@ -750,6 +751,43 @@ class WorkbenchMainWindow(QMainWindow):
     def _on_graph_node_removed(self, node_id: int) -> None:
         try:
             self._bridge.remove_graph_grade_node(int(node_id))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_graph_secondary_edit(self) -> None:
+        item = self.grade_panel.graph_list.currentItem()
+        if item is None:
+            return
+        node_id = int(item.data(Qt.ItemDataRole.UserRole))
+        state = self._bridge.grade_snapshot()["state"]
+        node = next(
+            (entry for entry in state["graph"]["nodes"] if entry["id"] == node_id),
+            None,
+        )
+        if node is None or node["type"] != 1:
+            return
+        layer = node["grade"].get("secondary")
+        if layer is None:
+            try:
+                self._bridge.set_graph_node_secondary(node_id, True)
+            except Exception:
+                return
+            self.refresh()
+            state = self._bridge.grade_snapshot()["state"]
+            node = next(entry for entry in state["graph"]["nodes"] if entry["id"] == node_id)
+            layer = node["grade"]["secondary"]
+        from .node_secondary_dialog import NodeSecondaryDialog
+
+        dialog = NodeSecondaryDialog(layer, self)
+        dialog.layer_changed.connect(
+            lambda payload: self._apply_node_secondary_layer(node_id, payload)
+        )
+        dialog.exec()
+
+    def _apply_node_secondary_layer(self, node_id: int, layer: dict) -> None:
+        try:
+            self._bridge.set_graph_node_secondary_layer(node_id, layer)
         except Exception:
             pass
         self.refresh()
