@@ -916,7 +916,9 @@ class GradeImagePreview(QWidget):
             raise ValueError("还没有调色参数")
         raw = qimage_to_array(self._source)
         graded = qimage_to_array(
-            render_qimage(self._source, self._state, "graded", self._lut_data)
+            render_qimage(
+                self._source, self._state, "graded", self._lut_data, self._style_lut_data
+            )
         )
         if raw.shape[:2] != graded.shape[:2]:
             raise ValueError("原图与调色尺寸不一致")

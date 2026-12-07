@@ -1211,7 +1211,7 @@ def validate_grade_state(raw: dict) -> dict:
 
 
 def upgrade_grade_state(raw: dict) -> dict:
-    """Return a v3 state; older schemas are lifted with identity/empty additions."""
+    """Return a v16 state; missing keys get neutral defaults and existing values are kept."""
     state = validate_grade_state(raw)
     if state["schema"] == SCHEMA_V16:
         return state
@@ -1234,42 +1234,54 @@ def upgrade_grade_state(raw: dict) -> dict:
         if upgraded["lut"]["enabled"]:
             raise ProtocolError("cannot upgrade an enabled v0 placeholder LUT")
         state = validate_grade_state(upgraded)
-    layers = copy.deepcopy(state["secondaries"]) if state["schema"] == SCHEMA_V2 else []
-    for layer in layers:
-        layer["adjust"].setdefault("hue_shift", 0.0)
     final = copy.deepcopy(state)
     final["schema"] = SCHEMA_V16
-    final["color_warper"] = neutral_color_warper()
-    final["chroma_luma"] = neutral_chroma_luma()
-    final["hue_curve"] = neutral_hue_curve()
-    final["hdr_zones"] = neutral_hdr_zones()
-    final["hue_sectors"] = neutral_hue_sectors()
-    final["style_lut"] = {
-        "enabled": False,
-        "intensity": 0.0,
-        "name": "",
-        "sha256": "",
-        "size": 0,
-    }
-    for key in ("lut", "style_lut"):
-        final[key].setdefault("domain_min", [0.0, 0.0, 0.0])
-        final[key].setdefault("domain_max", [1.0, 1.0, 1.0])
+    final.setdefault("curve", {
+        "master": _identity_points(),
+        "r": _identity_points(),
+        "g": _identity_points(),
+        "b": _identity_points(),
+    })
+    final.setdefault("secondaries", [])
+    for layer in final["secondaries"]:
+        layer["adjust"].setdefault("hue_shift", 0.0)
+    final.setdefault("input", {
+        "profile": "rec709_sdr",
+        "black": 0.0,
+        "white": 1.0,
+        "gamma": 1.0,
+        "gain": 1.0,
+    })
     final["input"].setdefault("range", "full")
-    final["secondaries"] = layers
-    final["levels"] = {
+    final.setdefault("levels", {
         channel: {"in": 0.0, "gamma": 1.0, "out": 1.0}
         for channel in ("r", "g", "b")
-    }
-    final["split_tone"] = {
+    })
+    final.setdefault("split_tone", {
         "enabled": False,
         "shadow_hue": 210.0,
         "shadow_strength": 0.0,
         "highlight_hue": 45.0,
         "highlight_strength": 0.0,
         "balance": 0.5,
-    }
-    final["monochrome"] = {"enabled": False, "amount": 1.0}
-    final["graph"] = neutral_graph()
+    })
+    final.setdefault("monochrome", {"enabled": False, "amount": 1.0})
+    final.setdefault("hue_sectors", neutral_hue_sectors())
+    final.setdefault("style_lut", {
+        "enabled": False,
+        "intensity": 0.0,
+        "name": "",
+        "sha256": "",
+        "size": 0,
+    })
+    for key in ("lut", "style_lut"):
+        final[key].setdefault("domain_min", [0.0, 0.0, 0.0])
+        final[key].setdefault("domain_max", [1.0, 1.0, 1.0])
+    final.setdefault("graph", neutral_graph())
+    final.setdefault("hdr_zones", neutral_hdr_zones())
+    final.setdefault("hue_curve", neutral_hue_curve())
+    final.setdefault("chroma_luma", neutral_chroma_luma())
+    final.setdefault("color_warper", neutral_color_warper())
     return validate_grade_state(final)
 
 

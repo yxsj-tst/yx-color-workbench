@@ -20,6 +20,13 @@ class NodeSecondaryDialog(QDialog):
         layout = QVBoxLayout(self)
         self.panel = SecondaryPanel()
         self.panel.set_layers([copy.deepcopy(layer)], True)
+        for button in (
+            self.panel.add_btn,
+            self.panel.remove_btn,
+            self.panel.move_up_btn,
+            self.panel.move_down_btn,
+        ):
+            button.setVisible(False)
         self.panel.layers_changed.connect(self._on_layers)
         layout.addWidget(self.panel, 1)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)

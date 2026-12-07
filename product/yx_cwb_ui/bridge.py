@@ -350,7 +350,7 @@ class WorkbenchUiBridge:
 
     def _default_node_secondary(self) -> dict:
         return {
-            "enabled": True,
+            "enabled": False,
             "name": "节点二级",
             "qualifier": {
                 "hue_center": 0.0,
@@ -367,7 +367,7 @@ class WorkbenchUiBridge:
                 "bottom": 0.75,
                 "feather": 0.2,
             },
-            "adjust": {"exposure_ev": 0.3, "saturation": 1.0, "hue_shift": 0.0},
+            "adjust": {"exposure_ev": 0.0, "saturation": 1.0, "hue_shift": 0.0},
         }
 
     def set_graph_node_secondary_layer(self, node_id: int, layer: dict) -> dict:
@@ -385,7 +385,12 @@ class WorkbenchUiBridge:
         node = next((item for item in draft["graph"]["nodes"] if item["id"] == node_id), None)
         if node is None or node["type"] != 1:
             raise ProtocolError("node is not a grade node")
-        layer = node["grade"].setdefault("secondary", self._default_node_secondary())
+        layer = node["grade"].get("secondary")
+        if layer is None:
+            if not enabled:
+                return self.grade_snapshot()
+            layer = self._default_node_secondary()
+            node["grade"]["secondary"] = layer
         layer["enabled"] = as_bool(enabled, label="enabled")
         return self._commit(draft)
 
@@ -396,7 +401,9 @@ class WorkbenchUiBridge:
         node = next((item for item in draft["graph"]["nodes"] if item["id"] == node_id), None)
         if node is None or node["type"] != 1:
             raise ProtocolError("node is not a grade node")
-        layer = node["grade"].setdefault("secondary", self._default_node_secondary())
+        layer = node["grade"].get("secondary")
+        if layer is None:
+            raise ProtocolError("node has no secondary layer")
         layer["adjust"][field] = float(value)
         return self._commit(draft)
 
@@ -544,7 +551,16 @@ class WorkbenchUiBridge:
             return self.grade_snapshot()
         input_node = next(node for node in graph["nodes"] if node["type"] == 0)
         output_node = next(node for node in graph["nodes"] if node["type"] == 5)
-        grades = [node for node in graph["nodes"] if node["type"] == 1]
+        by_id = {node["id"]: node for node in graph["nodes"]}
+        outgoing = {edge["from"]: edge["to"] for edge in graph["edges"]}
+        chain = []
+        current = input_node["id"]
+        while current in outgoing:
+            current = outgoing[current]
+            if current == output_node["id"]:
+                break
+            chain.append(by_id[current])
+        grades = [node for node in chain if node["type"] == 1]
         next_id = max(node["id"] for node in graph["nodes"]) + 1
         mix_id = next_id
         next_id += 1

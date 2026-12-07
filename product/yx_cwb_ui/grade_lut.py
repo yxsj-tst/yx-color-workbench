@@ -20,11 +20,25 @@ GRID_SIZES = (17, 33, 65)
 DEFAULT_GRID = 33
 
 
+def _has_window(state: dict) -> bool:
+    for layer in state.get("secondaries", []):
+        if layer.get("enabled") and layer.get("window", {}).get("enabled"):
+            return True
+    graph = state.get("graph", {})
+    for node in graph.get("nodes", []):
+        layer = node.get("grade", {}).get("secondary")
+        if layer and layer.get("enabled") and layer.get("window", {}).get("enabled"):
+            return True
+    return False
+
+
 def bake_grade_lut(state: dict, size: int = DEFAULT_GRID, lut=None, style_lut=None) -> np.ndarray:
     """Bake one validated grade into (size, size, size, 3) float32, R fastest."""
     if size not in GRID_SIZES:
         raise ValueError(f"grid size must be one of {GRID_SIZES}")
     validate_grade_state(state)
+    if _has_window(state):
+        raise ValueError("3D LUT 无法表示窗口/遮罩；请先关闭二级窗口或节点二级窗口")
     axis = np.linspace(0.0, 1.0, size, dtype=np.float64)
     red, green, blue = np.meshgrid(axis, axis, axis, indexing="ij")
     lattice = np.stack([red, green, blue], axis=-1).reshape(-1, 3)

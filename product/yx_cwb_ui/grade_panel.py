@@ -248,7 +248,7 @@ class GradeControlsPanel(QWidget):
         hue_page = QWidget()
         hue_form = QFormLayout(hue_page)
         self.hue_sectors_enabled = QCheckBox("启用色相扇区")
-        self.hue_sectors_enabled.toggled.connect(self.hue_sector_enabled_changed.emit)
+        self.hue_sectors_enabled.toggled.connect(self._emit_hue_sector_enabled)
         self.hue_sector_combo = QComboBox()
         for index in range(18):
             self.hue_sector_combo.addItem(f"{index * 20}°–{(index + 1) * 20}°")
@@ -276,7 +276,7 @@ class GradeControlsPanel(QWidget):
         node_page = QWidget()
         node_form = QFormLayout(node_page)
         self.graph_enabled = QCheckBox("启用节点图")
-        self.graph_enabled.toggled.connect(self.graph_enabled_changed.emit)
+        self.graph_enabled.toggled.connect(self._emit_graph_enabled)
         self.graph_list = QListWidget()
         self.graph_list.currentRowChanged.connect(self._on_graph_node_selected)
         node_buttons = QWidget()
@@ -333,14 +333,12 @@ class GradeControlsPanel(QWidget):
         self.graph_secondary_enabled = QCheckBox("节点二级（中心窗口）")
         self.graph_secondary_exposure = _spin(-4.0, 4.0, 0.05, 2)
         self.graph_secondary_saturation = _spin(0.0, 4.0, 0.05, 2)
-        self.graph_secondary_enabled.toggled.connect(
-            self.graph_node_secondary_toggled.emit
-        )
+        self.graph_secondary_enabled.toggled.connect(self._emit_graph_secondary_enabled)
         self.graph_secondary_exposure.valueChanged.connect(
-            lambda value: self.graph_node_secondary_adjust.emit("exposure_ev", float(value))
+            lambda value: self._emit_graph_secondary_adjust("exposure_ev", float(value))
         )
         self.graph_secondary_saturation.valueChanged.connect(
-            lambda value: self.graph_node_secondary_adjust.emit("saturation", float(value))
+            lambda value: self._emit_graph_secondary_adjust("saturation", float(value))
         )
         node_form.addRow(self.graph_secondary_enabled)
         node_form.addRow("二级曝光", self.graph_secondary_exposure)
@@ -377,10 +375,10 @@ class GradeControlsPanel(QWidget):
             row_layout.addWidget(QLabel("Sat"))
             row_layout.addWidget(saturation, 1)
             exposure.valueChanged.connect(
-                lambda value, i=index: self.hdr_zone_changed.emit(i, "exposure", float(value))
+                lambda value, i=index: self._emit_hdr_zone(i, "exposure", float(value))
             )
             saturation.valueChanged.connect(
-                lambda value, i=index: self.hdr_zone_changed.emit(i, "saturation", float(value))
+                lambda value, i=index: self._emit_hdr_zone(i, "saturation", float(value))
             )
             hdr_form.addRow(label, row)
             self.hdr_zone_spins.append({"exposure": exposure, "saturation": saturation})
@@ -390,14 +388,14 @@ class GradeControlsPanel(QWidget):
         huecurve_page = QWidget()
         huecurve_form = QFormLayout(huecurve_page)
         self.hue_curve_enabled = QCheckBox("启用 Hue 曲线")
-        self.hue_curve_enabled.toggled.connect(self.hue_curve_enabled_changed.emit)
+        self.hue_curve_enabled.toggled.connect(self._emit_hue_curve_enabled)
         huecurve_form.addRow(self.hue_curve_enabled)
         self.hue_curve_spins = []
         for index, angle in enumerate((0, 90, 180, 270, 360)):
             spin = _spin(-180.0, 180.0, 1.0, 0)
             spin.setSuffix("°")
             spin.valueChanged.connect(
-                lambda value, i=index: self.hue_curve_shift_changed.emit(i, float(value))
+                lambda value, i=index: self._emit_hue_curve_shift(i, float(value))
             )
             huecurve_form.addRow(f"{angle}° 偏移", spin)
             self.hue_curve_spins.append(spin)
@@ -407,7 +405,7 @@ class GradeControlsPanel(QWidget):
         chroma_page = QWidget()
         chroma_form = QFormLayout(chroma_page)
         self.chroma_luma_enabled = QCheckBox("启用 Chroma-Luma")
-        self.chroma_luma_enabled.toggled.connect(self.chroma_luma_enabled_changed.emit)
+        self.chroma_luma_enabled.toggled.connect(self._emit_chroma_luma_enabled)
         self.chroma_component = QComboBox()
         self.chroma_component.addItems(["Cb", "Cr", "Luma"])
         self.chroma_component.currentIndexChanged.connect(self._load_chroma_component)
@@ -437,9 +435,9 @@ class GradeControlsPanel(QWidget):
         warper_page = QWidget()
         warper_form = QFormLayout(warper_page)
         self.warper_enabled = QCheckBox("启用 ColorWarper")
-        self.warper_enabled.toggled.connect(self.warper_enabled_changed.emit)
+        self.warper_enabled.toggled.connect(self._emit_warper_enabled)
         self.warper_amount = _spin(0.0, 1.0, 0.05)
-        self.warper_amount.valueChanged.connect(self.warper_amount_changed.emit)
+        self.warper_amount.valueChanged.connect(self._emit_warper_amount)
         self.warper_ring = QComboBox()
         self.warper_ring.addItems(["低饱和环", "中饱和环", "高饱和环"])
         self.warper_anchor = QComboBox()
@@ -707,12 +705,13 @@ class GradeControlsPanel(QWidget):
             return
         ring = self._warper["rings"][self.warper_ring.currentIndex()]
         anchor = self.warper_anchor.currentIndex()
+        previous = self._syncing
         self._syncing = True
         try:
             self.warper_shift.setValue(float(ring["hue_shift"][anchor]))
             self.warper_scale.setValue(float(ring["sat_scale"][anchor]))
         finally:
-            self._syncing = False
+            self._syncing = previous
 
     def _emit_warper_anchor(self, field: str, value: float) -> None:
         if self._syncing or not self._warper:
@@ -728,19 +727,62 @@ class GradeControlsPanel(QWidget):
     def _load_chroma_component(self, _index: int = 0) -> None:
         if self._syncing:
             return
+        previous = self._syncing
         self._syncing = True
         try:
             values = self._chroma_values[self._chroma_key()]
             for index, spin in enumerate(self.chroma_spins):
                 spin.setValue(float(values[index]))
         finally:
-            self._syncing = False
+            self._syncing = previous
 
     def _emit_chroma_value(self, index: int, value: float) -> None:
         if self._syncing:
             return
         self._chroma_values[self._chroma_key()][index] = value
         self.chroma_luma_value_changed.emit(self._chroma_key(), index, value)
+
+
+
+    def _emit_hue_curve_shift(self, index: int, value: float) -> None:
+        if not self._syncing:
+            self.hue_curve_shift_changed.emit(int(index), float(value))
+
+    def _emit_hue_sector_enabled(self, enabled: bool) -> None:
+        if not self._syncing:
+            self.hue_sector_enabled_changed.emit(bool(enabled))
+
+    def _emit_graph_enabled(self, enabled: bool) -> None:
+        if not self._syncing:
+            self.graph_enabled_changed.emit(bool(enabled))
+
+    def _emit_graph_secondary_enabled(self, enabled: bool) -> None:
+        if not self._syncing:
+            self.graph_node_secondary_toggled.emit(bool(enabled))
+
+    def _emit_graph_secondary_adjust(self, field: str, value: float) -> None:
+        if not self._syncing:
+            self.graph_node_secondary_adjust.emit(field, float(value))
+
+    def _emit_hue_curve_enabled(self, enabled: bool) -> None:
+        if not self._syncing:
+            self.hue_curve_enabled_changed.emit(bool(enabled))
+
+    def _emit_chroma_luma_enabled(self, enabled: bool) -> None:
+        if not self._syncing:
+            self.chroma_luma_enabled_changed.emit(bool(enabled))
+
+    def _emit_warper_enabled(self, enabled: bool) -> None:
+        if not self._syncing:
+            self.warper_enabled_changed.emit(bool(enabled))
+
+    def _emit_warper_amount(self, amount: float) -> None:
+        if not self._syncing:
+            self.warper_amount_changed.emit(float(amount))
+
+    def _emit_hdr_zone(self, index: int, field: str, value: float) -> None:
+        if not self._syncing:
+            self.hdr_zone_changed.emit(int(index), field, float(value))
 
     def _emit_hdr(self, field: str, value) -> None:
         if not self._syncing:
@@ -758,6 +800,7 @@ class GradeControlsPanel(QWidget):
         is_grade = node["type"] == 1
         is_mix = node["type"] == 2
         self.graph_remove_btn.setEnabled(bool(self._graph_editable) and is_grade)
+        previous = self._syncing
         self._syncing = True
         try:
             self.graph_exposure.setEnabled(is_grade)
@@ -784,14 +827,14 @@ class GradeControlsPanel(QWidget):
                 layer = node["grade"].get("secondary")
                 self.graph_secondary_enabled.setChecked(bool(layer and layer["enabled"]))
                 self.graph_secondary_exposure.setValue(
-                    float(layer["adjust"]["exposure_ev"]) if layer else 0.3
+                    float(layer["adjust"]["exposure_ev"]) if layer else 0.0
                 )
                 self.graph_secondary_saturation.setValue(
                     float(layer["adjust"]["saturation"]) if layer else 1.0
                 )
             self.graph_mix.setValue(float(node["mix"]))
         finally:
-            self._syncing = False
+            self._syncing = previous
 
     def _on_graph_remove(self) -> None:
         item = self.graph_list.currentItem()
@@ -819,13 +862,14 @@ class GradeControlsPanel(QWidget):
         self._load_hue_sector(index)
 
     def _load_hue_sector(self, index: int) -> None:
+        previous = self._syncing
         self._syncing = True
         try:
             self.hue_shift.setValue(float(self._hue_sectors["hue_shift"][index]))
             self.hue_sat.setValue(float(self._hue_sectors["saturation"][index]))
             self.hue_luma.setValue(float(self._hue_sectors["luma"][index]))
         finally:
-            self._syncing = False
+            self._syncing = previous
 
     def _emit_hue_sector(self, field: str, value: float) -> None:
         if self._syncing:
@@ -1035,6 +1079,8 @@ class GradeControlsPanel(QWidget):
             ]
             for widget in widgets:
                 widget.setEnabled(editable)
+            self.hdr_peak.setEnabled(False)
+            self.hdr_peak.setToolTip("预留参数，当前未接入渲染")
             self.status.setText(
                 "可调色（本地草稿）" if editable else "当前阶段不显示调色控件"
             )

@@ -465,7 +465,8 @@ def _apply_hdr_zones_array(out: np.ndarray, zones: dict) -> np.ndarray:
     luma = np.clip(out @ _LUMA, 1e-6, None)
     level = np.log2(luma)
     weights = np.exp(-0.5 * ((level[..., None] - _HDR_CENTERS) / 1.0) ** 2)
-    weights = weights / np.maximum(weights.sum(axis=-1, keepdims=True), 1e-9)
+    total = weights.sum(axis=-1, keepdims=True)
+    weights = np.where(total > 1e-9, weights / np.maximum(total, 1e-9), 1.0 / 6.0)
     exposures = np.asarray(zones["exposure"], dtype=np.float64)
     sats = np.asarray(zones["saturation"], dtype=np.float64)
     stops = weights @ exposures
@@ -570,7 +571,13 @@ def _apply_hue_sectors_array(out: np.ndarray, sectors: dict) -> np.ndarray:
     center = index * 20.0
     distance = np.abs(hue - center)
     distance = np.minimum(distance, 360.0 - distance)
-    other = (index + np.where(hue >= center, 1, -1)) % HUE_SECTORS
+    plus = (index + 1) % HUE_SECTORS
+    minus = (index - 1) % HUE_SECTORS
+    d_plus = np.abs(hue - plus * 20.0)
+    d_plus = np.minimum(d_plus, 360.0 - d_plus)
+    d_minus = np.abs(hue - minus * 20.0)
+    d_minus = np.minimum(d_minus, 360.0 - d_minus)
+    other = np.where(d_plus <= d_minus, plus, minus)
     weight = np.clip(1.0 - distance / 20.0, 0.0, 1.0)
     shift = weight * shifts[index] + (1.0 - weight) * shifts[other]
     sat_factor = weight * sats[index] + (1.0 - weight) * sats[other]
@@ -580,6 +587,9 @@ def _apply_hue_sectors_array(out: np.ndarray, sectors: dict) -> np.ndarray:
     new_value = np.clip(value * (1.0 + luma_factor), 0.0, 4.0)
     return _hsv_to_rgb_array(new_hue, new_sat, new_value)
 
+
+
+_NEUTRAL_PRIMARY = {"exposure_ev": 0.0, "wb_temp_offset": 0.0, "contrast": 1.0, "saturation": 1.0}
 
 
 def _apply_primary_array(out: np.ndarray, primary: dict) -> np.ndarray:
@@ -630,7 +640,7 @@ def _apply_graph_node_array(
     out: np.ndarray, node: dict, base: dict, lut_data, style_data
 ) -> np.ndarray:
     grade = node["grade"]
-    merged = dict(base["primary"])
+    merged = dict(_NEUTRAL_PRIMARY)
     for key in ("exposure_ev", "contrast", "saturation", "wb_temp_offset"):
         if key in grade:
             merged[key] = grade[key]
@@ -750,6 +760,7 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None, style_lut=None) ->
             out = gain * _pow_safe(out, 1.0 / gamma)
 
     if grade["schema"] in (SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16) and grade["graph"]["enabled"]:
+        out = _apply_primary_array(out, grade["primary"])
         out = _apply_graph_array(out, grade["graph"], grade, lut, style_lut)
     else:
         out = _apply_primary_array(out, grade["primary"])
@@ -774,7 +785,7 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None, style_lut=None) ->
             out = _apply_creative_array(out, grade)
     if grade["schema"] in (SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
         out = _apply_hue_sectors_array(out, grade["hue_sectors"])
-    if grade["schema"] in (SCHEMA_V14, SCHEMA_V15):
+    if grade["schema"] in (SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
         out = _apply_hue_curve_array(out, grade["hue_curve"])
     if grade["schema"] in (SCHEMA_V15, SCHEMA_V16):
         out = _apply_chroma_luma_array(out, grade["chroma_luma"])

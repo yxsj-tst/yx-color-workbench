@@ -131,11 +131,14 @@ _NEUTRAL_SPLIT = {
 _NEUTRAL_MONO = {"enabled": False, "amount": 1.0}
 
 
+_NEUTRAL_PRIMARY = {"exposure_ev": 0.0, "wb_temp_offset": 0.0, "contrast": 1.0, "saturation": 1.0}
+
+
 def _apply_graph_node(
     pixels: list[list[float]], node: dict, base: dict, lut_data, style_data, size
 ) -> None:
     grade = node["grade"]
-    merged = dict(base["primary"])
+    merged = dict(_NEUTRAL_PRIMARY)
     for key in ("exposure_ev", "contrast", "saturation", "wb_temp_offset"):
         if key in grade:
             merged[key] = grade[key]
@@ -731,6 +734,7 @@ def apply_grade_state(
 
     _apply_input(pixels, gs["input"])
     if gs["schema"] in (SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16) and gs["graph"]["enabled"]:
+        _apply_primary(pixels, gs["primary"])
         _apply_graph(pixels, gs["graph"], gs, lut, style_lut, size)
     else:
         _apply_primary(pixels, gs["primary"])
@@ -741,7 +745,7 @@ def apply_grade_state(
             _apply_creative(pixels, gs["levels"], gs["split_tone"], gs["monochrome"])
         if gs["schema"] in (SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
             _apply_hue_sectors(pixels, gs["hue_sectors"])
-        if gs["schema"] in (SCHEMA_V14, SCHEMA_V15):
+        if gs["schema"] in (SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
             _apply_hue_curve(pixels, gs["hue_curve"])
         if gs["schema"] in (SCHEMA_V15, SCHEMA_V16):
             _apply_chroma_luma(pixels, gs["chroma_luma"])

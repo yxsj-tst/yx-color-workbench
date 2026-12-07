@@ -1,6 +1,6 @@
 # P7-UI-S9-GRADE-PREVIEW 本地图片调色预览
 
-状态：ready_to_try（作者实现、中文界面与自测完成；独立 review/QA 待执行；未推送）
+状态：review_fix_pending（独立审查发现 3 个阻断问题，已修复并补回归测试；待第二轮审查/QA；未推送）
 
 - 用户/问题与可观察目标：工作台已有调色参数与 `grade_state.v0` CPU 调色链，但界面没有画面；本任务在 C2 区加载一张静态图片，按当前 grade_state 显示 raw / graded，并可导出全分辨率 graded PNG。不接 OBS、不采集设备、不启动相机。
 - 范围与非目标：QImage 加载与缩放、NumPy 向量化快路径（与 `yx_cwb_s2.apply.apply_grade_state` 等价）、debounce 渲染、raw/graded 与全局 `preview_mode` 同步、导出 PNG。非目标为 OBS 实时画面/GPU 纹理、LUT 文件导入、视频/相机采集、色彩语义确认、P2/P4/P7 Gate。

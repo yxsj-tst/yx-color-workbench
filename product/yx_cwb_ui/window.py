@@ -812,6 +812,7 @@ class WorkbenchMainWindow(QMainWindow):
             self._bridge.set_graph_node_secondary_layer(node_id, layer)
         except Exception:
             pass
+        self.grade_preview.set_node_mask_layer(layer)
         self.refresh()
 
     def _on_graph_secondary_toggled(self, enabled: bool) -> None:
