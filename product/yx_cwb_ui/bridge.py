@@ -19,6 +19,7 @@ from yx_cwb_s2.grade_state import (
     neutral_grade_state_v10,
     neutral_grade_state_v11,
     neutral_grade_state_v12,
+    neutral_grade_state_v13,
     upgrade_grade_state,
     validate_grade_state,
 )
@@ -50,7 +51,7 @@ class WorkbenchUiBridge:
         texture_path: UiTexturePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
-        raw = neutral_grade_state_v12() if grade_state is None else grade_state
+        raw = neutral_grade_state_v13() if grade_state is None else grade_state
         self._grade = validate_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
         self._preview = (
@@ -317,7 +318,7 @@ class WorkbenchUiBridge:
 
     def reset_grade(self) -> dict:
         self._require_grade_editable()
-        return self._commit(neutral_grade_state_v12(revision=0))
+        return self._commit(neutral_grade_state_v13(revision=0))
 
     def update_primary_wheel(self, x: float, y: float) -> dict:
         self._require_grade_editable()
@@ -342,6 +343,49 @@ class WorkbenchUiBridge:
         require(type(value) is float, "cdl.saturation must be float")
         draft = copy.deepcopy(self._grade)
         draft["cdl"]["saturation"] = value
+        return self._commit(draft)
+
+    def _default_node_secondary(self) -> dict:
+        return {
+            "enabled": True,
+            "name": "节点二级",
+            "qualifier": {
+                "hue_center": 0.0,
+                "hue_width": 180.0,
+                "sat_range": [0.0, 1.0],
+                "luma_range": [0.0, 1.0],
+                "softness": 0.2,
+            },
+            "window": {
+                "enabled": True,
+                "left": 0.25,
+                "right": 0.75,
+                "top": 0.25,
+                "bottom": 0.75,
+                "feather": 0.2,
+            },
+            "adjust": {"exposure_ev": 0.3, "saturation": 1.0, "hue_shift": 0.0},
+        }
+
+    def set_graph_node_secondary(self, node_id: int, enabled: bool) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        node = next((item for item in draft["graph"]["nodes"] if item["id"] == node_id), None)
+        if node is None or node["type"] != 1:
+            raise ProtocolError("node is not a grade node")
+        layer = node["grade"].setdefault("secondary", self._default_node_secondary())
+        layer["enabled"] = as_bool(enabled, label="enabled")
+        return self._commit(draft)
+
+    def update_graph_node_secondary(self, node_id: int, field: str, value: float) -> dict:
+        self._require_grade_editable()
+        require(field in ("exposure_ev", "saturation"), "unknown node secondary field")
+        draft = copy.deepcopy(self._grade)
+        node = next((item for item in draft["graph"]["nodes"] if item["id"] == node_id), None)
+        if node is None or node["type"] != 1:
+            raise ProtocolError("node is not a grade node")
+        layer = node["grade"].setdefault("secondary", self._default_node_secondary())
+        layer["adjust"][field] = float(value)
         return self._commit(draft)
 
     def update_hdr_zones(self, *, enabled=None, peak_nits=None, protect=None) -> dict:

@@ -24,6 +24,7 @@ from .grade_state import (
     SCHEMA_V10,
     SCHEMA_V11,
     SCHEMA_V12,
+    SCHEMA_V13,
     validate_grade_state,
 )
 from .curve import curve_value
@@ -128,7 +129,7 @@ _NEUTRAL_MONO = {"enabled": False, "amount": 1.0}
 
 
 def _apply_graph_node(
-    pixels: list[list[float]], node: dict, base: dict, lut_data, style_data
+    pixels: list[list[float]], node: dict, base: dict, lut_data, style_data, size
 ) -> None:
     grade = node["grade"]
     merged = dict(base["primary"])
@@ -150,6 +151,8 @@ def _apply_graph_node(
         )
     if "hue_sectors" in grade:
         _apply_hue_sectors(pixels, grade["hue_sectors"])
+    if "secondary" in grade:
+        _apply_secondaries(pixels, [grade["secondary"]], size)
     if "lut" in grade:
         spec = grade["lut"]
         if spec["slot"] == 0:
@@ -167,7 +170,7 @@ def _apply_graph_node(
 
 
 def _apply_graph(
-    pixels: list[list[float]], graph: dict, base: dict, lut_data=None, style_data=None
+    pixels: list[list[float]], graph: dict, base: dict, lut_data=None, style_data=None, size=None
 ) -> None:
     by_id = {node["id"]: node for node in graph["nodes"]}
     incoming = {edge["to"]: edge for edge in graph["edges"]}
@@ -193,7 +196,7 @@ def _apply_graph(
         for lane, chain in zip(lanes, chains):
             for node in chain:
                 if node["enabled"]:
-                    _apply_graph_node(lane, node, base, lut_data, style_data)
+                    _apply_graph_node(lane, node, base, lut_data, style_data, size)
         if not mix["enabled"]:
             t = 0.0
         else:
@@ -208,7 +211,7 @@ def _apply_graph(
     while True:
         node = by_id[current]
         if node["type"] == 1 and node["enabled"]:
-            _apply_graph_node(pixels, node, base, lut_data, style_data)
+            _apply_graph_node(pixels, node, base, lut_data, style_data, size)
         if node["type"] == 5:
             break
         current = outgoing[current]
@@ -621,22 +624,22 @@ def apply_grade_state(
     pixels = _as_pixels(rgb)
 
     _apply_input(pixels, gs["input"])
-    if gs["schema"] in (SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12) and gs["graph"]["enabled"]:
-        _apply_graph(pixels, gs["graph"], gs, lut, style_lut)
+    if gs["schema"] in (SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13) and gs["graph"]["enabled"]:
+        _apply_graph(pixels, gs["graph"], gs, lut, style_lut, size)
     else:
         _apply_primary(pixels, gs["primary"])
-    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12):
+    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13):
         _apply_curves(pixels, gs["curve"])
         _apply_cdl(pixels, gs["cdl"])
-        if gs["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12):
+        if gs["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13):
             _apply_creative(pixels, gs["levels"], gs["split_tone"], gs["monochrome"])
-        if gs["schema"] in (SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12):
+        if gs["schema"] in (SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13):
             _apply_hue_sectors(pixels, gs["hue_sectors"])
-        if gs["schema"] == SCHEMA_V12:
+        if gs["schema"] in (SCHEMA_V12, SCHEMA_V13):
             _apply_hdr_zones(pixels, gs["hdr_zones"])
-        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12):
+        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13):
             _apply_secondaries(pixels, gs["secondaries"], size)
-        if gs["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12):
+        if gs["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13):
             _apply_lut_v2(pixels, gs["lut"], lut)
             _apply_lut_v2(pixels, gs["style_lut"], style_lut)
         else:

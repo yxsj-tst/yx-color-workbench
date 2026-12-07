@@ -26,6 +26,7 @@ from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V10,
     SCHEMA_V11,
     SCHEMA_V12,
+    SCHEMA_V13,
     ProtocolError,
     content_hash,
     neutral_grade_state_v1,
@@ -81,7 +82,7 @@ class SecondaryValidationTests(unittest.TestCase):
 
     def test_upgrade_v1_to_v3_adds_empty_secondaries(self):
         upgraded = upgrade_grade_state(neutral_grade_state_v1())
-        self.assertEqual(upgraded["schema"], SCHEMA_V12)
+        self.assertEqual(upgraded["schema"], SCHEMA_V13)
         self.assertEqual(upgraded["secondaries"], [])
 
     def test_rejects_bad_layers(self):

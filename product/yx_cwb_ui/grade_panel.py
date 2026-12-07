@@ -67,6 +67,8 @@ class GradeControlsPanel(QWidget):
     graph_parallel_requested = Signal()
     hdr_changed = Signal(str, object)
     hdr_zone_changed = Signal(int, str, float)
+    graph_node_secondary_toggled = Signal(bool)
+    graph_node_secondary_adjust = Signal(str, float)
     input_changed = Signal(str, float)
     input_profile_changed = Signal(str)
     input_range_changed = Signal(str)
@@ -319,6 +321,21 @@ class GradeControlsPanel(QWidget):
         node_form.addRow(self.graph_lut_enabled)
         node_form.addRow("LUT 槽", self.graph_lut_slot)
         node_form.addRow("LUT 强度", self.graph_lut_intensity)
+        self.graph_secondary_enabled = QCheckBox("节点二级（中心窗口）")
+        self.graph_secondary_exposure = _spin(-4.0, 4.0, 0.05, 2)
+        self.graph_secondary_saturation = _spin(0.0, 4.0, 0.05, 2)
+        self.graph_secondary_enabled.toggled.connect(
+            self.graph_node_secondary_toggled.emit
+        )
+        self.graph_secondary_exposure.valueChanged.connect(
+            lambda value: self.graph_node_secondary_adjust.emit("exposure_ev", float(value))
+        )
+        self.graph_secondary_saturation.valueChanged.connect(
+            lambda value: self.graph_node_secondary_adjust.emit("saturation", float(value))
+        )
+        node_form.addRow(self.graph_secondary_enabled)
+        node_form.addRow("二级曝光", self.graph_secondary_exposure)
+        node_form.addRow("二级饱和", self.graph_secondary_saturation)
         self._graph_nodes = {}
         self.tabs.addTab(node_page, "节点")
 
@@ -613,6 +630,9 @@ class GradeControlsPanel(QWidget):
             self.graph_lut_enabled.setEnabled(is_grade)
             self.graph_lut_slot.setEnabled(is_grade)
             self.graph_lut_intensity.setEnabled(is_grade)
+            self.graph_secondary_enabled.setEnabled(is_grade)
+            self.graph_secondary_exposure.setEnabled(is_grade)
+            self.graph_secondary_saturation.setEnabled(is_grade)
             if is_grade:
                 self.graph_exposure.setValue(float(node["grade"].get("exposure_ev", 0.0)))
                 self.graph_contrast.setValue(float(node["grade"].get("contrast", 1.0)))
@@ -623,6 +643,14 @@ class GradeControlsPanel(QWidget):
                 self.graph_lut_enabled.setChecked(bool(lut_spec["enabled"]))
                 self.graph_lut_slot.setCurrentIndex(int(lut_spec["slot"]))
                 self.graph_lut_intensity.setValue(float(lut_spec["intensity"]))
+                layer = node["grade"].get("secondary")
+                self.graph_secondary_enabled.setChecked(bool(layer and layer["enabled"]))
+                self.graph_secondary_exposure.setValue(
+                    float(layer["adjust"]["exposure_ev"]) if layer else 0.3
+                )
+                self.graph_secondary_saturation.setValue(
+                    float(layer["adjust"]["saturation"]) if layer else 1.0
+                )
             self.graph_mix.setValue(float(node["mix"]))
         finally:
             self._syncing = False
@@ -808,6 +836,9 @@ class GradeControlsPanel(QWidget):
                 self.graph_lut_enabled,
                 self.graph_lut_slot,
                 self.graph_lut_intensity,
+                self.graph_secondary_enabled,
+                self.graph_secondary_exposure,
+                self.graph_secondary_saturation,
                 self.hdr_enabled,
                 self.hdr_protect,
                 self.hdr_peak,

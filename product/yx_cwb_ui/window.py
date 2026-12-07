@@ -158,6 +158,8 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.graph_parallel_requested.connect(self._on_graph_parallel)
         self.grade_panel.hdr_changed.connect(self._on_hdr)
         self.grade_panel.hdr_zone_changed.connect(self._on_hdr_zone)
+        self.grade_panel.graph_node_secondary_toggled.connect(self._on_graph_secondary_toggled)
+        self.grade_panel.graph_node_secondary_adjust.connect(self._on_graph_secondary_adjust)
         self.grade_panel.secondary_changed.connect(self._on_secondary)
         self.grade_panel.eyedropper_toggled.connect(self.grade_preview.set_pick_mode)
         self.grade_panel.mask_toggled.connect(self.grade_preview.set_mask_view)
@@ -748,6 +750,30 @@ class WorkbenchMainWindow(QMainWindow):
     def _on_graph_node_removed(self, node_id: int) -> None:
         try:
             self._bridge.remove_graph_grade_node(int(node_id))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_graph_secondary_toggled(self, enabled: bool) -> None:
+        item = self.grade_panel.graph_list.currentItem()
+        if item is None:
+            return
+        try:
+            self._bridge.set_graph_node_secondary(
+                int(item.data(Qt.ItemDataRole.UserRole)), bool(enabled)
+            )
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_graph_secondary_adjust(self, field: str, value: float) -> None:
+        item = self.grade_panel.graph_list.currentItem()
+        if item is None:
+            return
+        try:
+            self._bridge.update_graph_node_secondary(
+                int(item.data(Qt.ItemDataRole.UserRole)), field, float(value)
+            )
         except Exception:
             pass
         self.refresh()
