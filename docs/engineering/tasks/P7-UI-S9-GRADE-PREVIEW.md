@@ -1,6 +1,6 @@
 # P7-UI-S9-GRADE-PREVIEW 本地图片调色预览
 
-状态：review_fix_pending（独立审查发现 3 个阻断问题，已修复并补回归测试；待第二轮审查/QA；未推送）
+状态：qa_pending（代码审查第三轮通过，605 单测/portable 通过；独立 QA 与 OBS 实机待执行；不能签完成；未推送）
 
 - 用户/问题与可观察目标：工作台已有调色参数与 `grade_state.v0` CPU 调色链，但界面没有画面；本任务在 C2 区加载一张静态图片，按当前 grade_state 显示 raw / graded，并可导出全分辨率 graded PNG。不接 OBS、不采集设备、不启动相机。
 - 范围与非目标：QImage 加载与缩放、NumPy 向量化快路径（与 `yx_cwb_s2.apply.apply_grade_state` 等价）、debounce 渲染、raw/graded 与全局 `preview_mode` 同步、导出 PNG。非目标为 OBS 实时画面/GPU 纹理、LUT 文件导入、视频/相机采集、色彩语义确认、P2/P4/P7 Gate。
@@ -15,7 +15,7 @@
 - 依赖与待拍板项：LUT 仍是现有占位 look，不是文件加载；真实 OBS GPU 输出与本地 CPU 参考可能有差异，需后续 GPU 任务对齐。
 - 分支/Issue/PR：`codex/p7-ui-s9-grade-preview`；Issue 待建（需授权）；PR 待建。
 - 作者测试与原始输出：定向 `test_grade_render.py` 8 OK、`test_grade_lut.py` 6 OK、`test_ui_grade_preview.py` 13 OK、`test_ui_color_scopes.py` 7 OK、`test_ui_grade.py` 8 OK、`test_s2_grade_state_v1.py` 14 OK、`test_ui_curve_lut.py` 7 OK；全量 `python -B -m unittest discover -s product/tests -p "test_*.py"` → 589 OK。LUT 基准：33³ 烘焙约 7.7 ms、65³ 约 75.6 ms；720p 直接链约 70.7 ms，LUT 采样约 107.5 ms（CPU 不更快，故预览保持直接链）（2 项既有 DXGI skip）；`python -B tools/ci/run_checks.py --suite portable` → pass。性能：720 px 预览约 70 ms/次；3840×2160 导出约 2.2 s。
-- 独立review记录/版本/结论：pending。
+- 独立review记录/版本/结论：AI 子 agent 三轮审查，第三轮通过（可进入 QA，不等于可签完成）；记录 `docs/engineering/evidence/P7-UI-S9-v16-review-and-qa.md`。
 - QA记录/版本/结论：pending。
 - 合并/发布授权：pending；不构成 OBS 运行、P2 Gate 关闭、`isolation_pass` 或客户安装。
 - 未验证项与交接：视频、相机/OBS 实时画面、GPU 纹理、3D LUT 文件、外观评审、跨机器性能。
