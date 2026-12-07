@@ -1,6 +1,8 @@
 # P7-UI-S9-STABILIZE-01 恢复产品测试与 CI 门禁可信度
 
-状态：review
+状态：superseded（验收归并至 `P7-UI-S9-STABILITY-BUNDLE-01`）
+
+> 本卡保留历史设计与作者证据，不再作为独立任务签收。
 
 - 用户/问题与可观察目标：当前 UI-S9 工作树的产品测试因旧版 neutral state 缺少 `curve` 而失败，但 portable CI 仍通过；目标是让所有受支持 schema 的中性状态可判定，并让产品测试成为 CI 必过项。
 - 范围与非目标：修复 `neutral_check` 的 v0–v16 兼容；增加版本矩阵回归测试；新增独立 CI product job 并接入总门禁和合并前检查。非目标为新增调色功能、启动 OBS、改变颜色数学、发布、安装或关闭 P2 Gate。
@@ -14,7 +16,7 @@
 - 依赖与待拍板项：GitHub hosted runner 首次执行仍需远端验证；本地验证不能替代云端作业实际运行。
 - 分支/Issue/PR：`codex/p7-ui-s9-grade-preview`；未创建 Issue/PR，未授权推送。
 - 作者测试与原始输出：初始失败为全量产品测试 `KeyError: 'curve'`，且portable未运行产品测试；修复后针对性v0–v16 neutral矩阵通过。独立初审另复现四依赖全部成功时 `check_gate.py` 因仍要求3项而退出1；修复后四成功退出0、三项缺依赖退出1，workflow product/needs守卫通过。最终全量 `python -B -m unittest discover -s product/tests -p "test_*.py"` → `Ran 616 tests in 59.852s`、`OK (skipped=2)`；`python -B tools/ci/run_checks.py --suite portable` → passed，其中CI测试33项通过；`git diff --check`通过。OBS/GPU/设备/安装均未运行。
-- 独立review记录/版本/结论：pending；拆分提交后按精确commit复核。
+- 独立review记录/版本/结论：由权威归并任务统一复核。
 - QA记录/版本/结论：pending
 - 合并/发布授权：pending；本任务不授权合并、发布或安装。
 - 未验证项与交接：GitHub product job 的实际 hosted-runner 结果；OBS、GPU、设备、安装均 not_run。

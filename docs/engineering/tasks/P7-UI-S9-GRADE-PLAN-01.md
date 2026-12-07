@@ -1,6 +1,8 @@
 # P7-UI-S9-GRADE-PLAN-01 统一调色计划计算入口
 
-状态：review
+状态：superseded（验收归并至 `P7-UI-S9-STABILITY-BUNDLE-01`）
+
+> 本卡保留历史设计与作者证据，不再作为独立任务签收。
 
 - 用户/问题与可观察目标：预览中性判断与LUT导出的空间能力判断分散在UI模块，且各自处理历史schema；目标是用一个纯计算入口生成v16规范状态和能力结论。
 - 范围与非目标：新增 `compile_grade_plan(raw_state) -> GradePlan`，集中 `is_neutral`、`has_spatial_effects`、`can_bake_3d_lut`，让中性检查、LUT烘焙、误差测量和缓存键复用。非目标为改变颜色数学、grade schema、OBS/GPU路径或产品交互。
@@ -15,7 +17,7 @@
 - 依赖与待拍板项：本任务只统一当前三个能力字段；后续渲染资源解析、GPU计划或缓存生命周期另立任务。
 - 分支/Issue/PR：`codex/p7-ui-s9-grade-preview`；未创建Issue/PR，未授权推送。
 - 作者测试与原始输出：初始TDD红灯 `python -B -m unittest product.tests.test_grade_plan -v` → 缺少 `yx_cwb_s2.grade_plan`；review修复测试先复现四依赖CI Gate失败、禁用/中性二级误判和v0 LUT蓝通道0.05偏差。最终针对性 GradePlan/LUT/render/v16 回归39项通过；全量 `python -B -m unittest discover -s product/tests -p "test_*.py"` → `Ran 616 tests in 59.852s`、`OK (skipped=2)`；`python -B tools/ci/run_checks.py --suite portable` → passed，CI测试33项通过。OBS/GPU/设备/安装均未运行。
-- 独立review记录/版本/结论：pending；拆分提交后按精确commit复核。
+- 独立review记录/版本/结论：由权威归并任务统一复核。
 - QA记录/版本/结论：pending
 - 合并/发布授权：pending；不授权合并、发布或安装。
 - 未验证项与交接：OBS、GPU、设备、安装均not_run。

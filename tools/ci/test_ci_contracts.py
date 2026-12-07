@@ -49,8 +49,12 @@ class GateTests(unittest.TestCase):
         result = self._run_ci_gate('success,success,success,success')
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_ci_gate_rejects_missing_product_dependency(self):
-        result = self._run_ci_gate('success,success,success')
+    def test_ci_gate_does_not_duplicate_workflow_dependency_count(self):
+        result = self._run_ci_gate('success,success,success,success,success')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_ci_gate_rejects_unsuccessful_dependency(self):
+        result = self._run_ci_gate('success,failure,success,success')
         self.assertNotEqual(result.returncode, 0)
 
     def test_workflow_wires_product_into_aggregate_gate(self):

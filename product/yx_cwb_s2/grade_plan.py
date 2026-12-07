@@ -66,19 +66,120 @@ def _layer_spatial(layer: dict) -> bool:
     )
 
 
+def _effective_graph_nodes(graph: dict) -> list[dict]:
+    if not graph.get("enabled"):
+        return []
+    nodes = graph.get("nodes", [])
+    mix_nodes = [node for node in nodes if node["type"] == 2]
+    if not mix_nodes:
+        return [
+            node
+            for node in nodes
+            if node["type"] == 1 and node["enabled"] and node["mix"] > 1e-9
+        ]
+
+    mix = mix_nodes[0]
+    blend = mix["mix"] if mix["enabled"] else 0.0
+    input_id = next(node["id"] for node in nodes if node["type"] == 0)
+    by_id = {node["id"]: node for node in nodes}
+    incoming = {edge["to"]: edge for edge in graph["edges"]}
+    effective: list[dict] = []
+    for port, lane_weight in ((0, 1.0 - blend), (1, blend)):
+        if lane_weight <= 1e-9:
+            continue
+        edge = next(
+            item
+            for item in graph["edges"]
+            if item["to"] == mix["id"] and item["toPort"] == port
+        )
+        current = edge["from"]
+        while current != input_id:
+            node = by_id[current]
+            if node["type"] == 1 and node["enabled"] and node["mix"] > 1e-9:
+                effective.append(node)
+            current = incoming[current]["from"]
+    return effective
+
+
 def _has_spatial_effects(state: dict) -> bool:
     if any(_layer_spatial(layer) for layer in state.get("secondaries", [])):
         return True
-    graph = state.get("graph", {})
-    if not graph.get("enabled"):
-        return False
-    for node in graph.get("nodes", []):
-        if not node.get("enabled"):
-            continue
+    for node in _effective_graph_nodes(state.get("graph", {})):
         layer = node.get("grade", {}).get("secondary")
         if layer and _layer_spatial(layer):
             return True
     return False
+
+
+def _curve_neutral(curve: dict) -> bool:
+    return all(
+        len(curve[key]) == 2
+        and curve[key][0] == [0.0, 0.0]
+        and curve[key][1] == [1.0, 1.0]
+        for key in ("master", "r", "g", "b")
+    )
+
+
+def _cdl_neutral(cdl: dict) -> bool:
+    return (
+        all(math.isclose(value, 1.0) for value in cdl["slope"])
+        and all(math.isclose(value, 0.0) for value in cdl["offset"])
+        and all(math.isclose(value, 1.0) for value in cdl["power"])
+        and math.isclose(cdl["saturation"], 1.0)
+    )
+
+
+def _levels_neutral(levels: dict) -> bool:
+    return all(
+        math.isclose(item["in"], 0.0)
+        and math.isclose(item["gamma"], 1.0)
+        and math.isclose(item["out"], 1.0)
+        for item in levels.values()
+    )
+
+
+def _node_neutral(node: dict) -> bool:
+    grade = node["grade"]
+    primary_defaults = {
+        "exposure_ev": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "wb_temp_offset": 0.0,
+    }
+    if any(
+        key in grade and not math.isclose(grade[key], neutral)
+        for key, neutral in primary_defaults.items()
+    ):
+        return False
+    if "curve" in grade and not _curve_neutral(grade["curve"]):
+        return False
+    if "cdl" in grade and not _cdl_neutral(grade["cdl"]):
+        return False
+    if "levels" in grade and not _levels_neutral(grade["levels"]):
+        return False
+    split = grade.get("split_tone")
+    if split and split["enabled"] and (
+        not math.isclose(split["shadow_strength"], 0.0)
+        or not math.isclose(split["highlight_strength"], 0.0)
+    ):
+        return False
+    mono = grade.get("monochrome")
+    if mono and mono["enabled"] and not math.isclose(mono["amount"], 0.0):
+        return False
+    sectors = grade.get("hue_sectors")
+    if sectors and sectors["enabled"] and any(
+        not math.isclose(value, 0.0)
+        for key in ("hue_shift", "saturation", "luma")
+        for value in sectors[key]
+    ):
+        return False
+    secondary = grade.get("secondary")
+    if secondary and secondary["enabled"] and _adjustment_active(secondary):
+        return False
+    lut = grade.get("lut")
+    if lut and lut["enabled"] and lut["intensity"] > 1e-9:
+        return False
+    return True
 
 
 def _is_neutral(state: dict) -> bool:
@@ -97,32 +198,19 @@ def _is_neutral(state: dict) -> bool:
         and math.isclose(primary["wb_temp_offset"], 0.0)
         and math.isclose(primary["contrast"], 1.0)
         and math.isclose(primary["saturation"], 1.0)
-        and all(math.isclose(value, 1.0) for value in cdl["slope"])
-        and all(math.isclose(value, 0.0) for value in cdl["offset"])
-        and all(math.isclose(value, 1.0) for value in cdl["power"])
-        and math.isclose(cdl["saturation"], 1.0)
+        and _cdl_neutral(cdl)
         and math.isclose(output["black"], 0.0)
         and math.isclose(output["white"], 1.0)
         and math.isclose(output["softclip"], 0.0)
     ):
         return False
-    curve = state["curve"]
-    for key in ("master", "r", "g", "b"):
-        points = curve[key]
-        if len(points) != 2 or points[0] != [0.0, 0.0] or points[1] != [1.0, 1.0]:
-            return False
+    if not _curve_neutral(state["curve"]):
+        return False
     if any(layer["enabled"] and _adjustment_active(layer) for layer in state["secondaries"]):
         return False
     if state["lut"]["enabled"] or state["style_lut"]["enabled"]:
         return False
-    if any(
-        not (
-            math.isclose(item["in"], 0.0)
-            and math.isclose(item["gamma"], 1.0)
-            and math.isclose(item["out"], 1.0)
-        )
-        for item in state["levels"].values()
-    ):
+    if not _levels_neutral(state["levels"]):
         return False
     for key in (
         "split_tone",
@@ -135,7 +223,7 @@ def _is_neutral(state: dict) -> bool:
     ):
         if state[key]["enabled"]:
             return False
-    return not state["graph"]["enabled"]
+    return all(_node_neutral(node) for node in _effective_graph_nodes(state["graph"]))
 
 
 def compile_grade_plan(raw_state: dict) -> GradePlan:

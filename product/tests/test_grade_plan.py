@@ -49,6 +49,28 @@ def _secondary(
     }
 
 
+def _graph_with_node(grade: dict, *, mix: float = 1.0) -> dict:
+    return {
+        "enabled": True,
+        "nodes": [
+            {"id": 1, "type": 0, "name": "输入", "enabled": True, "mix": 1.0, "grade": {}},
+            {
+                "id": 2,
+                "type": 1,
+                "name": "调色节点",
+                "enabled": True,
+                "mix": mix,
+                "grade": grade,
+            },
+            {"id": 3, "type": 5, "name": "输出", "enabled": True, "mix": 1.0, "grade": {}},
+        ],
+        "edges": [
+            {"from": 1, "to": 2, "fromPort": 0, "toPort": 0},
+            {"from": 2, "to": 3, "fromPort": 0, "toPort": 0},
+        ],
+    }
+
+
 class GradePlanTests(unittest.TestCase):
     def test_compiles_legacy_neutral_state_to_current_identity_plan(self):
         plan = compile_grade_plan(neutral_grade_state(revision=7))
@@ -102,30 +124,36 @@ class GradePlanTests(unittest.TestCase):
 
     def test_active_graph_node_spatial_secondary_prevents_lut_bake(self):
         state = neutral_grade_state_v16()
-        state["graph"] = {
-            "enabled": True,
-            "nodes": [
-                {"id": 1, "type": 0, "name": "输入", "enabled": True, "mix": 1.0, "grade": {}},
-                {
-                    "id": 2,
-                    "type": 1,
-                    "name": "节点窗口",
-                    "enabled": True,
-                    "mix": 1.0,
-                    "grade": {"secondary": _secondary(exposure_ev=0.5)},
-                },
-                {"id": 3, "type": 5, "name": "输出", "enabled": True, "mix": 1.0, "grade": {}},
-            ],
-            "edges": [
-                {"from": 1, "to": 2, "fromPort": 0, "toPort": 0},
-                {"from": 2, "to": 3, "fromPort": 0, "toPort": 0},
-            ],
-        }
+        state["graph"] = _graph_with_node(
+            {"secondary": _secondary(exposure_ev=0.5)}
+        )
 
         plan = compile_grade_plan(state)
 
         self.assertTrue(plan.has_spatial_effects)
         self.assertFalse(plan.can_bake_3d_lut)
+
+    def test_identity_graph_is_neutral(self):
+        state = neutral_grade_state_v16()
+        state["graph"] = _graph_with_node({})
+
+        plan = compile_grade_plan(state)
+
+        self.assertTrue(plan.is_neutral)
+        self.assertFalse(plan.has_spatial_effects)
+
+    def test_zero_mix_spatial_node_is_inert(self):
+        state = neutral_grade_state_v16()
+        state["graph"] = _graph_with_node(
+            {"secondary": _secondary(exposure_ev=0.5)},
+            mix=0.0,
+        )
+
+        plan = compile_grade_plan(state)
+
+        self.assertTrue(plan.is_neutral)
+        self.assertFalse(plan.has_spatial_effects)
+        self.assertTrue(plan.can_bake_3d_lut)
 
     def test_plan_state_isolated_from_input_and_callers(self):
         raw = neutral_grade_state_v16()
