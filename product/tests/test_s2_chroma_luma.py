@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "product"))
 from yx_cwb_s2.apply import apply_grade_state  # noqa: E402
 from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V15,
+    SCHEMA_V16,
     neutral_grade_state_v14,
     neutral_grade_state_v15,
     upgrade_grade_state,
@@ -29,7 +30,7 @@ def _state() -> dict:
 class ChromaLumaSchemaTests(unittest.TestCase):
     def test_upgrade_v14_adds_grid(self):
         upgraded = upgrade_grade_state(neutral_grade_state_v14())
-        self.assertEqual(upgraded["schema"], SCHEMA_V15)
+        self.assertEqual(upgraded["schema"], SCHEMA_V16)
         self.assertEqual(len(upgraded["chroma_luma"]["cb"]), 16)
         self.assertFalse(upgraded["chroma_luma"]["enabled"])
 

@@ -162,6 +162,9 @@ class WorkbenchMainWindow(QMainWindow):
         self.grade_panel.hue_curve_shift_changed.connect(self._on_hue_curve_shift)
         self.grade_panel.chroma_luma_enabled_changed.connect(self._on_chroma_luma_enabled)
         self.grade_panel.chroma_luma_value_changed.connect(self._on_chroma_luma_value)
+        self.grade_panel.warper_enabled_changed.connect(self._on_warper_enabled)
+        self.grade_panel.warper_amount_changed.connect(self._on_warper_amount)
+        self.grade_panel.warper_anchor_changed.connect(self._on_warper_anchor)
         self.grade_panel.graph_node_secondary_toggled.connect(self._on_graph_secondary_toggled)
         self.grade_panel.graph_node_secondary_adjust.connect(self._on_graph_secondary_adjust)
         self.grade_panel.graph_secondary_edit_requested.connect(self._on_graph_secondary_edit)
@@ -816,6 +819,27 @@ class WorkbenchMainWindow(QMainWindow):
             self._bridge.update_graph_node_secondary(
                 int(item.data(Qt.ItemDataRole.UserRole)), field, float(value)
             )
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_warper_enabled(self, enabled: bool) -> None:
+        try:
+            self._bridge.update_color_warper_enabled(bool(enabled))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_warper_amount(self, amount: float) -> None:
+        try:
+            self._bridge.update_color_warper_amount(float(amount))
+        except Exception:
+            pass
+        self.refresh()
+
+    def _on_warper_anchor(self, ring: int, anchor: int, field: str, value: float) -> None:
+        try:
+            self._bridge.update_color_warper_anchor(int(ring), int(anchor), field, float(value))
         except Exception:
             pass
         self.refresh()

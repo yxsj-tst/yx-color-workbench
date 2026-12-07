@@ -22,6 +22,7 @@ from yx_cwb_s2.grade_state import (
     neutral_grade_state_v13,
     neutral_grade_state_v14,
     neutral_grade_state_v15,
+    neutral_grade_state_v16,
     upgrade_grade_state,
     validate_grade_state,
 )
@@ -53,7 +54,7 @@ class WorkbenchUiBridge:
         texture_path: UiTexturePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
-        raw = neutral_grade_state_v15() if grade_state is None else grade_state
+        raw = neutral_grade_state_v16() if grade_state is None else grade_state
         self._grade = validate_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
         self._preview = (
@@ -320,7 +321,7 @@ class WorkbenchUiBridge:
 
     def reset_grade(self) -> dict:
         self._require_grade_editable()
-        return self._commit(neutral_grade_state_v15(revision=0))
+        return self._commit(neutral_grade_state_v16(revision=0))
 
     def update_primary_wheel(self, x: float, y: float) -> dict:
         self._require_grade_editable()
@@ -397,6 +398,29 @@ class WorkbenchUiBridge:
             raise ProtocolError("node is not a grade node")
         layer = node["grade"].setdefault("secondary", self._default_node_secondary())
         layer["adjust"][field] = float(value)
+        return self._commit(draft)
+
+    def update_color_warper_enabled(self, enabled: bool) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        draft["color_warper"]["enabled"] = as_bool(enabled, label="enabled")
+        return self._commit(draft)
+
+    def update_color_warper_amount(self, amount: float) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        draft["color_warper"]["amount"] = float(amount)
+        return self._commit(draft)
+
+    def update_color_warper_anchor(
+        self, ring_index: int, anchor_index: int, field: str, value: float
+    ) -> dict:
+        self._require_grade_editable()
+        require(type(ring_index) is int and 0 <= ring_index < 3, "warper ring out of range")
+        require(type(anchor_index) is int and 0 <= anchor_index < 6, "warper anchor out of range")
+        require(field in ("hue_shift", "sat_scale"), "unknown warper field")
+        draft = copy.deepcopy(self._grade)
+        draft["color_warper"]["rings"][ring_index][field][anchor_index] = float(value)
         return self._commit(draft)
 
     def update_chroma_luma_enabled(self, enabled: bool) -> dict:

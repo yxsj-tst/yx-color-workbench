@@ -75,6 +75,9 @@ class GradeControlsPanel(QWidget):
     hue_curve_shift_changed = Signal(int, float)
     chroma_luma_enabled_changed = Signal(bool)
     chroma_luma_value_changed = Signal(str, int, float)
+    warper_enabled_changed = Signal(bool)
+    warper_amount_changed = Signal(float)
+    warper_anchor_changed = Signal(int, int, str, float)
     input_changed = Signal(str, float)
     input_profile_changed = Signal(str)
     input_range_changed = Signal(str)
@@ -430,6 +433,38 @@ class GradeControlsPanel(QWidget):
         chroma_form.addRow(grid_widget)
         self.tabs.addTab(chroma_page, "Chroma-Luma")
 
+        # ColorWarper
+        warper_page = QWidget()
+        warper_form = QFormLayout(warper_page)
+        self.warper_enabled = QCheckBox("启用 ColorWarper")
+        self.warper_enabled.toggled.connect(self.warper_enabled_changed.emit)
+        self.warper_amount = _spin(0.0, 1.0, 0.05)
+        self.warper_amount.valueChanged.connect(self.warper_amount_changed.emit)
+        self.warper_ring = QComboBox()
+        self.warper_ring.addItems(["低饱和环", "中饱和环", "高饱和环"])
+        self.warper_anchor = QComboBox()
+        for index, hue in enumerate((0, 60, 120, 180, 240, 300)):
+            self.warper_anchor.addItem(f"{hue}° 锚点")
+        self.warper_shift = _spin(-60.0, 60.0, 1.0, 1)
+        self.warper_scale = _spin(0.0, 2.0, 0.05, 2)
+        self.warper_shift.valueChanged.connect(
+            lambda value: self._emit_warper_anchor("hue_shift", float(value))
+        )
+        self.warper_scale.valueChanged.connect(
+            lambda value: self._emit_warper_anchor("sat_scale", float(value))
+        )
+        self.warper_ring.currentIndexChanged.connect(self._load_warper_anchor)
+        self.warper_anchor.currentIndexChanged.connect(self._load_warper_anchor)
+        warper_form.addRow(self.warper_enabled)
+        warper_form.addRow("混合", self.warper_amount)
+        warper_form.addRow("环", self.warper_ring)
+        warper_form.addRow("色相锚点", self.warper_anchor)
+        warper_form.addRow("色相偏移°", self.warper_shift)
+        warper_form.addRow("饱和缩放", self.warper_scale)
+        self._warper = None
+        self.tabs.addTab(warper_page, "ColorWarper")
+
+
 
 
 
@@ -666,6 +701,27 @@ class GradeControlsPanel(QWidget):
 
 
 
+
+    def _load_warper_anchor(self, _index: int = 0) -> None:
+        if self._syncing or not self._warper:
+            return
+        ring = self._warper["rings"][self.warper_ring.currentIndex()]
+        anchor = self.warper_anchor.currentIndex()
+        self._syncing = True
+        try:
+            self.warper_shift.setValue(float(ring["hue_shift"][anchor]))
+            self.warper_scale.setValue(float(ring["sat_scale"][anchor]))
+        finally:
+            self._syncing = False
+
+    def _emit_warper_anchor(self, field: str, value: float) -> None:
+        if self._syncing or not self._warper:
+            return
+        ring = self.warper_ring.currentIndex()
+        anchor = self.warper_anchor.currentIndex()
+        self._warper["rings"][ring][field][anchor] = value
+        self.warper_anchor_changed.emit(ring, anchor, field, value)
+
     def _chroma_key(self) -> str:
         return ("cb", "cr", "luma")[self.chroma_component.currentIndex()]
 
@@ -829,6 +885,10 @@ class GradeControlsPanel(QWidget):
             self._hue_sectors["luma"] = list(state["hue_sectors"]["luma"])
             self.hue_sectors_enabled.setChecked(bool(state["hue_sectors"]["enabled"]))
             self._load_hue_sector(self.hue_sector_combo.currentIndex())
+            self.warper_enabled.setChecked(bool(state["color_warper"]["enabled"]))
+            self.warper_amount.setValue(float(state["color_warper"]["amount"]))
+            self._warper = state["color_warper"]
+            self._load_warper_anchor()
             self.chroma_luma_enabled.setChecked(bool(state["chroma_luma"]["enabled"]))
             self._chroma_values = {
                 key: list(state["chroma_luma"][key]) for key in ("cb", "cr", "luma")
@@ -930,6 +990,12 @@ class GradeControlsPanel(QWidget):
                 self.graph_secondary_exposure,
                 self.graph_secondary_saturation,
                 self.graph_secondary_edit_btn,
+                self.warper_enabled,
+                self.warper_amount,
+                self.warper_ring,
+                self.warper_anchor,
+                self.warper_shift,
+                self.warper_scale,
                 self.chroma_luma_enabled,
                 self.chroma_component,
                 *self.chroma_spins,

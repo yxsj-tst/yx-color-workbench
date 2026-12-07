@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "product"))
 
 from yx_cwb_s2.grade_state import (  # noqa: E402
     content_hash,
-    neutral_grade_state_v15,
+    neutral_grade_state_v16,
 )
 from yx_cwb_s3.stages import GRADE_STAGE_ID  # noqa: E402
 from yx_cwb_ui.bridge import WorkbenchUiBridge  # noqa: E402
@@ -92,7 +92,7 @@ class GradeBridgeTests(unittest.TestCase):
         bridge.select_stage(GRADE_STAGE_ID)
         bridge.update_primary(contrast=1.5)
         out = bridge.reset_grade()
-        neutral = neutral_grade_state_v15(revision=out["state"]["revision"])
+        neutral = neutral_grade_state_v16(revision=out["state"]["revision"])
         self.assertEqual(out["state"]["primary"], neutral["primary"])
         self.assertEqual(out["content_hash"], content_hash(neutral))
 

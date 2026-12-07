@@ -31,6 +31,9 @@ SCHEMA_V12 = "yx-color-workbench.grade-state.v12"
 SCHEMA_V13 = "yx-color-workbench.grade-state.v13"
 SCHEMA_V14 = "yx-color-workbench.grade-state.v14"
 SCHEMA_V15 = "yx-color-workbench.grade-state.v15"
+SCHEMA_V16 = "yx-color-workbench.grade-state.v16"
+WARPER_RINGS = 3
+WARPER_ANCHORS = 6
 CHROMA_LUMA_GRID = 4
 HUE_CURVE_STOPS = 5
 HDR_ZONES = 6
@@ -67,6 +70,7 @@ _ROOT_V12 = _ROOT_V11 | {"hdr_zones"}
 _ROOT_V13 = _ROOT_V12
 _ROOT_V14 = _ROOT_V13 | {"hue_curve"}
 _ROOT_V15 = _ROOT_V14 | {"chroma_luma"}
+_ROOT_V16 = _ROOT_V15 | {"color_warper"}
 _RANGE_VALUES = frozenset({"full", "limited"})
 _SECONDARY = {"enabled", "name", "qualifier", "window", "adjust"}
 _QUALIFIER = {"hue_center", "hue_width", "sat_range", "luma_range", "softness"}
@@ -126,6 +130,14 @@ def neutral_hue_sectors() -> dict:
         "saturation": [0.0] * HUE_SECTORS,
         "luma": [0.0] * HUE_SECTORS,
     }
+
+
+def neutral_grade_state_v16(*, revision: int = 0) -> dict:
+    """Current neutral state: v15 plus the ColorWarper."""
+    state = neutral_grade_state_v15(revision=revision)
+    state["schema"] = SCHEMA_V16
+    state["color_warper"] = neutral_color_warper()
+    return state
 
 
 def neutral_grade_state_v15(*, revision: int = 0) -> dict:
@@ -510,6 +522,46 @@ def _validate_chroma_luma(raw) -> dict:
     return result
 
 
+def neutral_color_warper() -> dict:
+    return {
+        "enabled": False,
+        "amount": 1.0,
+        "rings": [
+            {
+                "sat_level": level,
+                "hue_shift": [0.0] * WARPER_ANCHORS,
+                "sat_scale": [1.0] * WARPER_ANCHORS,
+            }
+            for level in (0.25, 0.6, 1.0)
+        ],
+    }
+
+
+def _validate_color_warper(raw) -> dict:
+    exact_fields(raw, {"enabled", "amount", "rings"}, "color_warper")
+    enabled = as_bool(raw["enabled"], label="color_warper.enabled")
+    amount = as_number(raw["amount"], label="color_warper.amount")
+    require(0.0 <= amount <= 1.0, "color_warper.amount out of range")
+    rings_raw = raw["rings"]
+    require(type(rings_raw) is list and len(rings_raw) == WARPER_RINGS, "color_warper.rings needs 3")
+    rings = []
+    for index, ring_raw in enumerate(rings_raw):
+        label = f"color_warper.rings[{index}]"
+        exact_fields(ring_raw, {"sat_level", "hue_shift", "sat_scale"}, label)
+        level = as_number(ring_raw["sat_level"], label=f"{label}.sat_level")
+        require(0.0 <= level <= 1.0, f"{label}.sat_level out of range")
+        shifts = ring_raw["hue_shift"]
+        scales = ring_raw["sat_scale"]
+        require(type(shifts) is list and len(shifts) == WARPER_ANCHORS, f"{label}.hue_shift needs 6")
+        require(type(scales) is list and len(scales) == WARPER_ANCHORS, f"{label}.sat_scale needs 6")
+        shift_values = [as_number(item, label=f"{label}.hue_shift") for item in shifts]
+        scale_values = [as_number(item, label=f"{label}.sat_scale") for item in scales]
+        require(all(-60.0 <= item <= 60.0 for item in shift_values), f"{label}.hue_shift out of range")
+        require(all(0.0 <= item <= 2.0 for item in scale_values), f"{label}.sat_scale out of range")
+        rings.append({"sat_level": level, "hue_shift": shift_values, "sat_scale": scale_values})
+    return {"enabled": enabled, "amount": amount, "rings": rings}
+
+
 def _validate_secondaries(raw, with_hue_shift: bool = False) -> list[dict]:
     require(type(raw) is list and len(raw) <= MAX_SECONDARIES, "secondaries out of range")
     return [
@@ -844,6 +896,30 @@ def _validate_graph(raw) -> dict:
 def validate_grade_state(raw: dict) -> dict:
     require(type(raw) is dict, "grade_state must be an object")
     schema = raw.get("schema")
+    if schema == SCHEMA_V16:
+        exact_fields(raw, _ROOT_V16, "grade_state")
+        require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
+        return {
+            "schema": SCHEMA_V16,
+            "revision": raw["revision"],
+            "input": _validate_input(raw["input"], with_range=True),
+            "primary": _validate_primary(raw["primary"]),
+            "curve": _validate_curve(raw["curve"]),
+            "cdl": _validate_cdl(raw["cdl"]),
+            "lut": _validate_lut_v2(raw["lut"]),
+            "style_lut": _validate_lut_v2(raw["style_lut"]),
+            "output": _validate_output(raw["output"]),
+            "secondaries": _validate_secondaries(raw["secondaries"], with_hue_shift=True),
+            "levels": _validate_levels(raw["levels"]),
+            "split_tone": _validate_split_tone(raw["split_tone"]),
+            "monochrome": _validate_monochrome(raw["monochrome"]),
+            "hue_sectors": _validate_hue_sectors(raw["hue_sectors"]),
+            "graph": _validate_graph(raw["graph"]),
+            "hdr_zones": _validate_hdr_zones(raw["hdr_zones"]),
+            "hue_curve": _validate_hue_curve(raw["hue_curve"]),
+            "chroma_luma": _validate_chroma_luma(raw["chroma_luma"]),
+            "color_warper": _validate_color_warper(raw["color_warper"]),
+        }
     if schema == SCHEMA_V15:
         exact_fields(raw, _ROOT_V15, "grade_state")
         require(type(raw["revision"]) is int and 0 <= raw["revision"] < 2**63, "revision out of range")
@@ -1137,7 +1213,7 @@ def validate_grade_state(raw: dict) -> dict:
 def upgrade_grade_state(raw: dict) -> dict:
     """Return a v3 state; older schemas are lifted with identity/empty additions."""
     state = validate_grade_state(raw)
-    if state["schema"] == SCHEMA_V15:
+    if state["schema"] == SCHEMA_V16:
         return state
     if state["schema"] == SCHEMA:
         upgraded = copy.deepcopy(state)
@@ -1162,7 +1238,8 @@ def upgrade_grade_state(raw: dict) -> dict:
     for layer in layers:
         layer["adjust"].setdefault("hue_shift", 0.0)
     final = copy.deepcopy(state)
-    final["schema"] = SCHEMA_V15
+    final["schema"] = SCHEMA_V16
+    final["color_warper"] = neutral_color_warper()
     final["chroma_luma"] = neutral_chroma_luma()
     final["hue_curve"] = neutral_hue_curve()
     final["hdr_zones"] = neutral_hdr_zones()
@@ -1221,6 +1298,9 @@ __all__ = [
     "SCHEMA_V13",
     "SCHEMA_V14",
     "SCHEMA_V15",
+    "SCHEMA_V16",
+    "WARPER_RINGS",
+    "WARPER_ANCHORS",
     "CHROMA_LUMA_GRID",
     "HUE_CURVE_STOPS",
     "HDR_ZONES",
@@ -1246,6 +1326,8 @@ __all__ = [
     "neutral_grade_state_v13",
     "neutral_grade_state_v14",
     "neutral_grade_state_v15",
+    "neutral_grade_state_v16",
+    "neutral_color_warper",
     "neutral_chroma_luma",
     "neutral_hue_curve",
     "neutral_hdr_zones",

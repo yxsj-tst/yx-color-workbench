@@ -15,6 +15,7 @@ from yx_cwb_s2.apply import apply_grade_state  # noqa: E402
 from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V14,
     SCHEMA_V15,
+    SCHEMA_V16,
     neutral_grade_state_v13,
     neutral_grade_state_v14,
     upgrade_grade_state,
@@ -30,7 +31,7 @@ def _state() -> dict:
 class HueCurveSchemaTests(unittest.TestCase):
     def test_upgrade_v13_adds_curve(self):
         upgraded = upgrade_grade_state(neutral_grade_state_v13())
-        self.assertEqual(upgraded["schema"], SCHEMA_V15)
+        self.assertEqual(upgraded["schema"], SCHEMA_V16)
         self.assertEqual(len(upgraded["hue_curve"]["shifts"]), 5)
         self.assertFalse(upgraded["hue_curve"]["enabled"])
 

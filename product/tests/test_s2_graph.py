@@ -20,6 +20,7 @@ from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V13,
     SCHEMA_V14,
     SCHEMA_V15,
+    SCHEMA_V16,
     ProtocolError,
     neutral_grade_state_v8,
     neutral_grade_state_v9,
@@ -122,7 +123,7 @@ class GraphToolNodeTests(unittest.TestCase):
 class GraphSchemaTests(unittest.TestCase):
     def test_upgrade_v8_adds_graph_skeleton(self):
         upgraded = upgrade_grade_state(neutral_grade_state_v8())
-        self.assertEqual(upgraded["schema"], SCHEMA_V15)
+        self.assertEqual(upgraded["schema"], SCHEMA_V16)
         self.assertFalse(upgraded["graph"]["enabled"])
         self.assertEqual(len(upgraded["graph"]["nodes"]), 2)
 

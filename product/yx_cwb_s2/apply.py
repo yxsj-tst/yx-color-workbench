@@ -27,6 +27,7 @@ from .grade_state import (
     SCHEMA_V13,
     SCHEMA_V14,
     SCHEMA_V15,
+    SCHEMA_V16,
     validate_grade_state,
 )
 from .curve import curve_value
@@ -568,6 +569,46 @@ def _grid_weights(u: float, v: float) -> list[tuple[int, float]]:
     ]
 
 
+_WARPER_ANCHOR_HUES = (0.0, 60.0, 120.0, 180.0, 240.0, 300.0)
+
+
+def _apply_color_warper(pixels: list[list[float]], warper: dict) -> None:
+    if not warper["enabled"] or warper["amount"] <= 0.0:
+        return
+    amount = warper["amount"]
+    for pixel in pixels:
+        original = (pixel[0], pixel[1], pixel[2])
+        red, green, blue = (_clamp01(original[0]), _clamp01(original[1]), _clamp01(original[2]))
+        hue, sat, value = colorsys.rgb_to_hsv(red, green, blue)
+        hue_deg = hue * 360.0
+        shift = 0.0
+        scale = 0.0
+        total = 0.0
+        for ring in warper["rings"]:
+            radial = max(0.0, 1.0 - abs(sat - ring["sat_level"]) / 0.5)
+            if radial <= 0.0:
+                continue
+            for anchor_index, anchor_hue in enumerate(_WARPER_ANCHOR_HUES):
+                distance = abs(hue_deg - anchor_hue)
+                distance = min(distance, 360.0 - distance)
+                hue_weight = max(0.0, 1.0 - distance / 60.0)
+                weight = radial * hue_weight
+                if weight <= 0.0:
+                    continue
+                shift += weight * ring["hue_shift"][anchor_index]
+                scale += weight * ring["sat_scale"][anchor_index]
+                total += weight
+        if total <= 0.0:
+            continue
+        shift /= total
+        scale /= total
+        new_hue = ((hue_deg + shift) % 360.0) / 360.0
+        new_sat = min(2.0, max(0.0, sat * scale))
+        warped = colorsys.hsv_to_rgb(new_hue, new_sat, value)
+        for channel in range(3):
+            pixel[channel] = _finite_work(original[channel] * (1 - amount) + warped[channel] * amount)
+
+
 def _apply_chroma_luma(pixels: list[list[float]], table: dict) -> None:
     if not table["enabled"]:
         return
@@ -689,26 +730,28 @@ def apply_grade_state(
     pixels = _as_pixels(rgb)
 
     _apply_input(pixels, gs["input"])
-    if gs["schema"] in (SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15) and gs["graph"]["enabled"]:
+    if gs["schema"] in (SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16) and gs["graph"]["enabled"]:
         _apply_graph(pixels, gs["graph"], gs, lut, style_lut, size)
     else:
         _apply_primary(pixels, gs["primary"])
-    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15):
+    if gs["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
         _apply_curves(pixels, gs["curve"])
         _apply_cdl(pixels, gs["cdl"])
-        if gs["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15):
+        if gs["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
             _apply_creative(pixels, gs["levels"], gs["split_tone"], gs["monochrome"])
-        if gs["schema"] in (SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15):
+        if gs["schema"] in (SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
             _apply_hue_sectors(pixels, gs["hue_sectors"])
         if gs["schema"] in (SCHEMA_V14, SCHEMA_V15):
             _apply_hue_curve(pixels, gs["hue_curve"])
-        if gs["schema"] == SCHEMA_V15:
+        if gs["schema"] in (SCHEMA_V15, SCHEMA_V16):
             _apply_chroma_luma(pixels, gs["chroma_luma"])
-        if gs["schema"] in (SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15):
+        if gs["schema"] == SCHEMA_V16:
+            _apply_color_warper(pixels, gs["color_warper"])
+        if gs["schema"] in (SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
             _apply_hdr_zones(pixels, gs["hdr_zones"])
-        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15):
+        if gs["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
             _apply_secondaries(pixels, gs["secondaries"], size)
-        if gs["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15):
+        if gs["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
             _apply_lut_v2(pixels, gs["lut"], lut)
             _apply_lut_v2(pixels, gs["style_lut"], style_lut)
         else:

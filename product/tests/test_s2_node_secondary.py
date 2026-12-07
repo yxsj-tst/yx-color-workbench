@@ -16,6 +16,7 @@ from yx_cwb_s2.grade_state import (  # noqa: E402
     SCHEMA_V13,
     SCHEMA_V14,
     SCHEMA_V15,
+    SCHEMA_V16,
     ProtocolError,
     neutral_grade_state_v13,
     validate_grade_state,
