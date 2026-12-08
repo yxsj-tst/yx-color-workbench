@@ -17,6 +17,6 @@
 - 分支/Issue/PR：`codex/p7-ui-s9-grade-preview`；未创建 Issue/PR，未授权推送。
 - 作者测试与原始输出：初始失败为全量产品测试 `KeyError: 'curve'`，且portable未运行产品测试；修复后针对性v0–v16 neutral矩阵通过。独立初审另复现四依赖全部成功时 `check_gate.py` 因仍要求3项而退出1；修复后四成功退出0、三项缺依赖退出1，workflow product/needs守卫通过。最终全量 `python -B -m unittest discover -s product/tests -p "test_*.py"` → `Ran 616 tests in 59.852s`、`OK (skipped=2)`；`python -B tools/ci/run_checks.py --suite portable` → passed，其中CI测试33项通过；`git diff --check`通过。OBS/GPU/设备/安装均未运行。
 - 独立review记录/版本/结论：由权威归并任务统一复核。
-- QA记录/版本/结论：pending
+- QA记录/版本/结论：已归并至 `P7-UI-S9-STABILITY-BUNDLE-01`；本历史子卡不再单独签收。
 - 合并/发布授权：pending；本任务不授权合并、发布或安装。
 - 未验证项与交接：GitHub product job 的实际 hosted-runner 结果；OBS、GPU、设备、安装均 not_run。

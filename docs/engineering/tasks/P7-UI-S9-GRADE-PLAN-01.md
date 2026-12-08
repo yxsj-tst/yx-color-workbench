@@ -18,6 +18,6 @@
 - 分支/Issue/PR：`codex/p7-ui-s9-grade-preview`；未创建Issue/PR，未授权推送。
 - 作者测试与原始输出：初始TDD红灯 `python -B -m unittest product.tests.test_grade_plan -v` → 缺少 `yx_cwb_s2.grade_plan`；review修复测试先复现四依赖CI Gate失败、禁用/中性二级误判和v0 LUT蓝通道0.05偏差。最终针对性 GradePlan/LUT/render/v16 回归39项通过；全量 `python -B -m unittest discover -s product/tests -p "test_*.py"` → `Ran 616 tests in 59.852s`、`OK (skipped=2)`；`python -B tools/ci/run_checks.py --suite portable` → passed，CI测试33项通过。OBS/GPU/设备/安装均未运行。
 - 独立review记录/版本/结论：由权威归并任务统一复核。
-- QA记录/版本/结论：pending
+- QA记录/版本/结论：已归并至 `P7-UI-S9-STABILITY-BUNDLE-01`；本历史子卡不再单独签收。
 - 合并/发布授权：pending；不授权合并、发布或安装。
 - 未验证项与交接：OBS、GPU、设备、安装均not_run。

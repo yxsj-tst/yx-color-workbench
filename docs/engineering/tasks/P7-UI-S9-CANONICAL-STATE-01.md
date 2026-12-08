@@ -16,6 +16,6 @@
 - 分支/Issue/PR：`codex/p7-ui-s9-grade-preview`；未创建Issue/PR，未授权推送。
 - 作者测试与原始输出：针对性 `python -B -m unittest product.tests.test_ui_grade -v` → 12 OK；全量 `python -B -m unittest discover -s product/tests -p "test_*.py"` → `Ran 608 tests in 60.176s`、`OK (skipped=2)`；`python -B tools/ci/run_checks.py --suite portable` → passed，CI守卫30 OK。OBS/GPU/设备/安装均未运行。
 - 独立review记录/版本/结论：由权威归并任务统一复核。
-- QA记录/版本/结论：pending
+- QA记录/版本/结论：已归并至 `P7-UI-S9-STABILITY-BUNDLE-01`；本历史子卡不再单独签收。
 - 合并/发布授权：pending；不授权合并、发布或安装。
 - 未验证项与交接：OBS、GPU、设备、安装均not_run。
