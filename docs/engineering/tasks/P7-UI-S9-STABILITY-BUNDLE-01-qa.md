@@ -17,3 +17,11 @@
 - 负责人验收/部署授权另行记录：未授权推送、合并、发布或客户安装。
 
 私有原始证据：`review/runtime-private/independent-qa-c40e6af/`；原始JSON SHA-256 `BA97BA824847D01A630C17CCB020F68EA693F0FF9F832117709ED1835B11DEC6`，LUT `20D4AC31197C477CA922156A8E003A1B3885B1B54C753F30211F54B6F0F3DA2F`，截图 `F6335DB7ADBD925C7DE91715EC53B2DC72D02F6598A998A330907C528F235067`。
+
+## Closeout 增量QA
+
+- 版本：`27ea3b68b3fcd6256f571fbee27f88df8c8049c9`；范围 `c40e6af..27ea3b68`；独立只读QA，开始与结束工作树均干净。
+- 代码路径：旧tip中 `_graph_order` 仅有定义、无调用；新tip无该符号。独立AST比较确认删除该函数后其余36个函数逐项相同。
+- 文档一致性：7份 `P7-UI-S9*.md` 中无伪换行、`ready_to_try` 或遗留review/QA pending；历史卡为 `superseded`，权威卡状态唯一；AC-01～AC-63无缺失或重复。
+- 针对性回归：`apply/graph/v16/GradePlan` 共60项通过；增量diff卫生通过。
+- 结论：PASS，新增缺陷0。未重复运行OBS/GPU或硬件；既有隔离OBS/GPU结论仍绑定 `c40e6af`，GitHub hosted、客户OBS、安装、采集设备、真实相机、4K60与HDR显示仍not_run。本结论不授权推送、合并、发布或安装。
