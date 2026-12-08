@@ -1,7 +1,8 @@
-"""Deterministic float-RGB apply chain for grade_state v0 and v1. No OBS/GPU.
+"""Deterministic float-RGB reference chain for grade_state v0-v16. No OBS/GPU.
 
-v0 keeps the historical placeholder LUT.  v1 adds master/RGB curves and a real
-3D LUT supplied by the caller as ``{"size": n, "data": [r,g,b, ...]}`` ordered
+v0 keeps the historical placeholder LUT. Current schemas add curves, CDL,
+creative tools, secondaries, LUTs, the node graph and HDR zones; a real 3D LUT
+is supplied by the caller as ``{"size": n, "data": [r,g,b, ...]}`` ordered
 red-fastest (the .cube order).
 """
 
@@ -102,21 +103,6 @@ def _soft_toward_lo(x: float, lo: float, soft: float) -> float:
         return x
     t = knee - x
     return lo + soft * math.exp(-t / soft)
-
-
-def _graph_order(graph: dict) -> list[dict]:
-    by_id = {node["id"]: node for node in graph["nodes"]}
-    outgoing = {edge["from"]: edge["to"] for edge in graph["edges"]}
-    start = next(node["id"] for node in graph["nodes"] if node["type"] == 0)
-    order: list[dict] = []
-    current = start
-    while current in by_id:
-        node = by_id[current]
-        order.append(node)
-        if node["type"] == 5:
-            break
-        current = outgoing[current]
-    return order
 
 
 _NEUTRAL_LEVELS = {channel: {"in": 0.0, "gamma": 1.0, "out": 1.0} for channel in ("r", "g", "b")}
