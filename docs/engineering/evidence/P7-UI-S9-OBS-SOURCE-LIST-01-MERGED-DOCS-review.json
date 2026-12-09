@@ -1,0 +1,15 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-UI-S9-OBS-SOURCE-LIST-01-MERGED-DOCS",
+  "role": "review",
+  "implementation_context": "codex-author.p7-ui-s9-obs-source-list-merged-docs",
+  "context": "dsh-review.p7-ui-s9-obs-source-list-merged-docs.r1",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {"id": "AC-01", "result": "pass", "evidence": "At aa7e6c3 the OBS source-list card status line is merged with PR #78 and 852e7d9; the appended merge record carries PR #78, full merge commit 852e7d987f11e2d3904706d0e9176be7acbd8fda, base 01e889030a99d2a19abb0909c0536c5e46147c9e, PR head 3419059ea605b5085af04f69aa10ad2536bb8d31, signoff comments 7561764422/7561765307/7561781323 and runs 48375114341/48375891326 (plus 48375098606), states that no merge_preflight output is archived and notes that line 20 pending is pre-merge text with authorization comment 7561781323; git diff origin/main...aa7e6c3 shows only the status line replaced plus appended lines (numstat 9/1), historical AC-01..AC-04, author-test and review/QA paragraphs unchanged; gh pr view 78, cat-file parents, the three attestations, Get-FileHash evidence digests and the CI runs all match."},
+    {"id": "AC-02", "result": "pass", "evidence": "At aa7e6c3 the README diff is 2 insertions and 2 deletions on line 5 (current stage) and line 25 (P7) only; wording is now OBS 输入源列表 (GetInputList, excluding scenes/groups) instead of 全源, plus PR #78 -> 852e7d9, 627 product tests, portable and hosted CI success, all independently confirmed; scan of added lines for 已发布/客户可用/客户安装完成/已交付 finds only the AC-02 prohibition wording and '已发布的 review/QA 结论'; carried-over 客户机安装/客户交付物 phrases are identical to the base line; isolation_pass still false and F05 still not_run are retained."},
+    {"id": "AC-03", "result": "pass", "evidence": "git diff --name-status origin/main...aa7e6c3 lists only README.md, docs/engineering/tasks/P7-UI-S9-OBS-SOURCE-LIST-01.md and the new MERGED-DOCS card; diff of docs/engineering/evidence, contracts, tools, product, tests and review is empty; git diff --check exit 0 for both 23e85e7..aa7e6c3 and origin/main...aa7e6c3; portable rerun at aa7e6c3 passed (files=1564, frozen_pins=7, 36 tests OK, ci_suite=portable: passed; OBS_runtime_device_delivery=not_run) and the 627-test product suite passed at 23e85e7, both exit 0; the card claims no OBS run, customer install, device, 4K60 or HDR result."}
+  ]
+}
