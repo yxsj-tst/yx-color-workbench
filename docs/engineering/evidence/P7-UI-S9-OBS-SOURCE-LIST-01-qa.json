@@ -1,0 +1,16 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-UI-S9-OBS-SOURCE-LIST-01",
+  "role": "qa",
+  "implementation_context": "codex-author.p7-ui-s9-obs-source-list",
+  "context": "dsh-qa.p7-ui-s9-obs-source-list.r1",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {"id": "AC-01", "result": "pass", "evidence": "P7-UI-S9-OBS-SOURCE-LIST-01-qa.md; at 492afd0 probe_obs lists every source with empty filter/enabled=false when no clut_filter while targets stays LUT-only, and failed filter-list responses now raise; 627 product tests OK (skipped=2), 67 targeted OK"},
+    {"id": "AC-02", "result": "pass", "evidence": "P7-UI-S9-OBS-SOURCE-LIST-01-qa.md; isolated run 66113eb7 at 492afd0 first_push.created=true creates YX 调色 LUT (clut_filter, image_path set, clut_amount=1.0) and second_push.created=false reuses it; unit tests also cover created name suffix, failed create response and reuse of an existing LUT when the named filter is gone"},
+    {"id": "AC-03", "result": "pass", "evidence": "P7-UI-S9-OBS-SOURCE-LIST-01-qa.md; unchanged UI tests assert all-source dropdown, new-filter label and N/M status; no-source and create_filter=False keep the old error without Create/Set writes; 67 targeted OK"},
+    {"id": "AC-04", "result": "pass", "evidence": "P7-UI-S9-OBS-SOURCE-LIST-01-qa.md; isolated portable OBS 30 run 66113eb7 status=pass, max_diff=204, mean_diff=109.9224, changed_pixels=57600/57600, targets_after contains the filter, config_restored=true, global.ini SHA-256 unchanged, portable OBS exited while user OBS PID 31472 stayed alive; summary SHA-256 3c78fecc411e96df2893665b6751442012b7d406797490fad47d62fc07398833"}
+  ]
+}
