@@ -140,8 +140,129 @@ class ObsPushTests(unittest.TestCase):
                 push_lut_to_obs(cube, connect=lambda *args: fake)
             with self.assertRaises(ObsPushError):
                 push_lut_to_obs(
-                    cube, source_name="YX LUT Source", connect=lambda *args: fake
+                    cube,
+                    source_name="YX LUT Source",
+                    create_filter=False,
+                    connect=lambda *args: fake,
                 )
+
+    def test_push_creates_filter_when_source_has_none(self):
+        fake = FakeWs(_hello(), _responses([]))
+        with tempfile.TemporaryDirectory() as directory:
+            cube = self._cube(directory)
+            result = push_lut_to_obs(
+                cube, source_name="Image", connect=lambda *args: fake
+            )
+        self.assertTrue(result["created"])
+        self.assertEqual(result["filter"], "YX 调色 LUT")
+        created = [
+            message
+            for message in fake.sent
+            if message.get("d", {}).get("requestType") == "CreateSourceFilter"
+        ]
+        self.assertEqual(len(created), 1)
+        data = created[0]["d"]["requestData"]
+        self.assertEqual(data["sourceName"], "Image")
+        self.assertEqual(data["filterKind"], "clut_filter")
+        self.assertEqual(data["filterSettings"]["image_path"], str(cube))
+        self.assertEqual(data["filterSettings"]["clut_amount"], 1.0)
+        updates = [
+            message
+            for message in fake.sent
+            if message.get("d", {}).get("requestType") == "SetSourceFilterSettings"
+        ]
+        self.assertEqual(updates, [])
+
+    def test_push_reuses_existing_filter_after_creation(self):
+        fake = FakeWs(
+            _hello(),
+            _responses([{"filterName": "YX 调色 LUT", "filterKind": "clut_filter"}]),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            cube = self._cube(directory)
+            result = push_lut_to_obs(
+                cube, source_name="Image", connect=lambda *args: fake
+            )
+        self.assertFalse(result["created"])
+        self.assertEqual(result["filter"], "YX 调色 LUT")
+        updates = [
+            message
+            for message in fake.sent
+            if message.get("d", {}).get("requestType") == "SetSourceFilterSettings"
+        ]
+        self.assertEqual(len(updates), 1)
+
+    def test_push_creates_unique_name_when_taken(self):
+        fake = FakeWs(
+            _hello(),
+            _responses([{"filterName": "YX 调色 LUT", "filterKind": "color_filter"}]),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            cube = self._cube(directory)
+            result = push_lut_to_obs(
+                cube, source_name="Image", connect=lambda *args: fake
+            )
+        self.assertEqual(result["filter"], "YX 调色 LUT 2")
+        created = [
+            message
+            for message in fake.sent
+            if message.get("d", {}).get("requestType") == "CreateSourceFilter"
+        ]
+        self.assertEqual(created[0]["d"]["requestData"]["filterName"], "YX 调色 LUT 2")
+
+    def test_probe_lists_all_sources_with_lut_flag(self):
+        def filters_for(request):
+            if request.get("sourceName") == "Image":
+                return {
+                    "filters": [
+                        {
+                            "filterName": "LUT",
+                            "filterKind": "clut_filter",
+                            "filterEnabled": True,
+                        }
+                    ]
+                }
+            return {"filters": [{"filterName": "Color", "filterKind": "color_filter"}]}
+
+        fake = FakeWs(
+            _hello(),
+            {
+                "GetVersion": {
+                    "obsVersion": "30.0.0",
+                    "obsWebSocketVersion": "5.3.3",
+                    "rpcVersion": 1,
+                },
+                "GetInputList": {
+                    "inputs": [
+                        {"inputName": "Camera", "inputKind": "dshow_input"},
+                        {"inputName": "Image", "inputKind": "image_source"},
+                    ]
+                },
+                "GetSourceFilterList": filters_for,
+            },
+        )
+        result = probe_obs(connect=lambda *args: fake)
+        self.assertEqual(
+            result["targets"],
+            [{"source": "Image", "filter": "LUT", "enabled": True}],
+        )
+        self.assertEqual(
+            result["sources"],
+            [
+                {
+                    "source": "Camera",
+                    "kind": "dshow_input",
+                    "filter": "",
+                    "enabled": False,
+                },
+                {
+                    "source": "Image",
+                    "kind": "image_source",
+                    "filter": "LUT",
+                    "enabled": True,
+                },
+            ],
+        )
 
     def test_named_filter_wins(self):
         fake = FakeWs(

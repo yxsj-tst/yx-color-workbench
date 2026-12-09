@@ -19,6 +19,7 @@ except ImportError:  # pragma: no cover - packaging guard
     websocket = None
 
 LUT_FILTER_KIND = "clut_filter"
+LUT_FILTER_NAME = "YX 调色 LUT"
 DEFAULT_TIMEOUT = 10.0
 
 
@@ -169,11 +170,12 @@ def probe_obs(
     timeout: float = DEFAULT_TIMEOUT,
     connect=None,
 ) -> dict:
-    """Connect to OBS and return versions plus every LUT-capable target."""
+    """Connect to OBS and return versions plus every source and LUT target."""
     connector = connect or _default_connect
     ws = connector(host, int(port), float(timeout))
     session = _Session(ws, float(timeout))
     targets: list[dict] = []
+    sources: list[dict] = []
     try:
         hello = _identify(ws, password)
         version = session.request("GetVersion").get("responseData", {})
@@ -181,8 +183,11 @@ def probe_obs(
             source = str(candidate.get("inputName", ""))
             if not source:
                 continue
+            clut: dict | None = None
             for entry in list_filters(session, source):
                 if entry.get("filterKind") == LUT_FILTER_KIND:
+                    if clut is None:
+                        clut = entry
                     targets.append(
                         {
                             "source": source,
@@ -190,6 +195,14 @@ def probe_obs(
                             "enabled": bool(entry.get("filterEnabled", True)),
                         }
                     )
+            sources.append(
+                {
+                    "source": source,
+                    "kind": str(candidate.get("inputKind", "")),
+                    "filter": str(clut.get("filterName", "")) if clut else "",
+                    "enabled": bool(clut.get("filterEnabled", True)) if clut else False,
+                }
+            )
     finally:
         session.close()
     return {
@@ -199,6 +212,7 @@ def probe_obs(
         ),
         "rpc_version": version.get("rpcVersion"),
         "targets": targets,
+        "sources": sources,
     }
 
 
@@ -264,10 +278,17 @@ def push_lut_to_obs(
     password: str = "",
     source_name: str | None = None,
     filter_name: str | None = None,
+    create_filter: bool = True,
     timeout: float = DEFAULT_TIMEOUT,
     connect=None,
 ) -> dict:
-    """Set an OBS LUT filter's image path to ``cube_path``; returns the target."""
+    """Set an OBS LUT filter's image path to ``cube_path``; returns the target.
+
+    When ``source_name`` names a source without an OBS "Apply LUT" filter and
+    ``create_filter`` is true (the default), one is created first.  Calls that
+    do not name a source keep the previous behaviour: pick an existing filter
+    and never modify the scene.
+    """
     cube = Path(cube_path)
     if not cube.is_file() or cube.stat().st_size <= 0:
         raise ObsPushError(f"LUT 文件不存在或为空：{cube}")
@@ -286,7 +307,35 @@ def push_lut_to_obs(
             filters = list_filters(session, name)
             chosen = choose_filter(filters, filter_name)
             if chosen is None:
-                continue
+                if not (source_name and create_filter):
+                    continue
+                wanted = filter_name or LUT_FILTER_NAME
+                taken = {str(entry.get("filterName", "")) for entry in filters}
+                new_name = wanted
+                suffix = 2
+                while new_name in taken:
+                    new_name = f"{wanted} {suffix}"
+                    suffix += 1
+                session.request(
+                    "CreateSourceFilter",
+                    {
+                        "sourceName": name,
+                        "filterName": new_name,
+                        "filterKind": LUT_FILTER_KIND,
+                        "filterSettings": {
+                            "image_path": str(cube),
+                            "clut_amount": 1.0,
+                        },
+                    },
+                )
+                return {
+                    "source": name,
+                    "filter": new_name,
+                    "filter_kind": LUT_FILTER_KIND,
+                    "cube": str(cube),
+                    "websocket_version": hello.get("obsWebSocketVersion", ""),
+                    "created": True,
+                }
             session.request(
                 "SetSourceFilterSettings",
                 {
@@ -304,19 +353,23 @@ def push_lut_to_obs(
                 "filter_kind": chosen.get("filterKind"),
                 "cube": str(cube),
                 "websocket_version": hello.get("obsWebSocketVersion", ""),
+                "created": False,
             }
     finally:
         session.close()
     if source_name:
-        raise ObsPushError(
-            f"源 {source_name} 上没有找到 LUT 滤镜（先给源添加『应用 LUT』）"
-        )
+        if not create_filter:
+            raise ObsPushError(
+                f"源 {source_name} 上没有找到 LUT 滤镜（先给源添加『应用 LUT』）"
+            )
+        raise ObsPushError(f"源 {source_name} 上没有找到可写入的 LUT 滤镜")
     raise ObsPushError("OBS 里没有找到任何“应用 LUT”滤镜，请先给源添加")
 
 
 __all__ = [
     "DEFAULT_TIMEOUT",
     "LUT_FILTER_KIND",
+    "LUT_FILTER_NAME",
     "ObsAuthRequired",
     "ObsPushError",
     "detect_obs_port",
