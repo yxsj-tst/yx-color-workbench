@@ -62,6 +62,17 @@ class GateTests(unittest.TestCase):
         self.assertIn('  product:\n', workflow)
         self.assertIn('needs: [portable, product, windows, native]', workflow)
 
+    def test_product_job_installs_qt_egl_runtime(self):
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text(encoding='utf-8')
+        self.assertIn('sudo apt-get install --no-install-recommends -y libegl1', workflow)
+
+    def test_windows_job_owns_windows_pipe_runtime_test(self):
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text(encoding='utf-8')
+        self.assertIn(
+            'python -B -m unittest product.tests.test_runtime_write_path',
+            workflow,
+        )
+
     @staticmethod
     def _run_ci_gate(results):
         environment = os.environ.copy()

@@ -53,6 +53,7 @@ class RuntimeWritePathTests(unittest.TestCase):
         self.assertEqual(out["reason"], "awaiting_save_confirmation")
         self.assertEqual(out["result"]["state_hash"], grade_hash)
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows named-pipe runtime")
     def test_connect_write_session_requires_second_permit(self):
         binding = {
             "installation_id": str(uuid.uuid4()),
