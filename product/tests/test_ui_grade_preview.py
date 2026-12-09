@@ -573,6 +573,59 @@ class GradePreviewWindowTests(unittest.TestCase):
             self.assertEqual(restored.obs_password.text(), "")
             self.assertNotIn("obs/password", settings.allKeys())
 
+    def test_obs_targets_list_all_sources_and_new_filter_label(self):
+        from yx_cwb_ui.grade_preview import GradeImagePreview
+
+        preview = GradeImagePreview()
+        preview._on_obs_targets_loaded(
+            [
+                {
+                    "source": "视频采集设备",
+                    "kind": "dshow_input",
+                    "filter": "",
+                    "enabled": False,
+                },
+                {
+                    "source": "图像 5",
+                    "kind": "image_source",
+                    "filter": "YX 调色 LUT",
+                    "enabled": True,
+                },
+            ]
+        )
+        self.assertEqual(preview.obs_target.count(), 2)
+        self.assertEqual(preview.obs_target.currentData(), ("视频采集设备", ""))
+        self.assertIn("新建「应用 LUT」", preview.obs_target.itemText(0))
+        self.assertIn("图像 5 / YX 调色 LUT", preview.obs_target.itemText(1))
+        self.assertIn("2 个 OBS 源（1 个已有 LUT 滤镜）", preview.status.text())
+
+    def test_obs_probe_uses_sources_for_status(self):
+        from yx_cwb_ui.grade_preview import GradeImagePreview
+
+        preview = GradeImagePreview()
+        preview._on_obs_probe_loaded(
+            {
+                "detected_port": 4455,
+                "obs_version": "30.1.2",
+                "sources": [
+                    {
+                        "source": "A",
+                        "kind": "image_source",
+                        "filter": "",
+                        "enabled": False,
+                    },
+                    {
+                        "source": "B",
+                        "kind": "image_source",
+                        "filter": "L",
+                        "enabled": True,
+                    },
+                ],
+            }
+        )
+        self.assertIn("2 个源（1 个已有 LUT）", preview.obs_status.text())
+        self.assertEqual(preview.obs_target.currentData(), ("A", ""))
+
     def test_obs_auto_port_updates_field(self):
         from yx_cwb_ui.grade_preview import GradeImagePreview
 

@@ -1,0 +1,16 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-UI-S9-OBS-SOURCE-LIST-01",
+  "role": "review",
+  "implementation_context": "codex-author.p7-ui-s9-obs-source-list",
+  "context": "dsh-review.p7-ui-s9-obs-source-list.r1",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {"id": "AC-01", "result": "pass", "evidence": "At 492afd0, probe_obs returns sources for every GetInputList input (filter empty and enabled false when no LUT) while targets still lists every clut_filter; UI keeps a targets-only fallback; old consumer tools/run_obs_lut_gpu_case.py reads only targets; test_probe_lists_all_sources_with_lut_flag and test_obs_targets_list_all_sources_and_new_filter_label pass; the two-module suite is 67 tests OK."},
+    {"id": "AC-02", "result": "pass", "evidence": "At 492afd0, CreateSourceFilter sends sourceName/filterName/filterKind=clut_filter/filterSettings{image_path, clut_amount=1.0}; creation returns created=true; the second push reuses; same-name non-LUT collision yields 'YX 调色 LUT 2'/'YX 调色 LUT 3'; create_filter=False keeps the old error when no usable LUT exists and an absent source_name never creates; a failed requestStatus now raises ObsPushError; a missing filter_name with an existing LUT reuses it (F-02 closed); test_ui_obs_push is 22 tests OK."},
+    {"id": "AC-03", "result": "pass", "evidence": "At 492afd0, the target combo shows 'source / filter' or 'source · 推送时新建「应用 LUT」'; obs_status shows 'N 个源（M 个已有 LUT）' and status '找到 N 个 OBS 源（M 个已有 LUT 滤镜）'; empty-filter selection persistence was verified with a temp INI (currentData ('B','')); auto push passes the empty filter and the default create_filter=true creates; no OBS write without a selected source; the new UI tests pass."},
+    {"id": "AC-04", "result": "pass", "evidence": "Author isolated OBS 30.0.0 run 2a773488 at implementation commit 870251d (summary under gitignored review/runtime-private): first push created=true with filter 'YX 调色 LUT', filters_after contains image_path/clut_amount=1.0, before/after screenshots max_diff=204 and 57600/57600 changed pixels, second push created=false, targets_after finds the filter, config_restored=true. Reviewer inspected the artifact but did not rerun OBS at 492afd0; the 492afd0 client fixes do not change the normal success request path; no customer, device or install claim is made."}
+  ]
+}

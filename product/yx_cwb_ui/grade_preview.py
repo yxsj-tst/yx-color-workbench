@@ -523,35 +523,54 @@ class GradeImagePreview(QWidget):
         worker.start()
 
     def _on_obs_probe_loaded(self, result) -> None:
-        targets = result.get("targets", [])
+        sources = result.get("sources")
+        if sources is None:
+            sources = [
+                {
+                    "source": target.get("source", ""),
+                    "kind": "",
+                    "filter": target.get("filter", ""),
+                    "enabled": target.get("enabled", True),
+                }
+                for target in result.get("targets", [])
+            ]
         detected = result.get("detected_port")
         if detected:
             self.obs_port.blockSignals(True)
             self.obs_port.setValue(int(detected))
             self.obs_port.blockSignals(False)
         self._obs_connected = True
-        self._on_obs_targets_loaded(targets)
+        self._on_obs_targets_loaded(sources)
         version = result.get("obs_version") or "未知版本"
         port_text = f"端口 {int(detected)} · " if detected else ""
+        with_lut = sum(1 for source in sources if source.get("filter"))
         self.obs_status.setText(
-            f"OBS：已连接 · {port_text}{version} · {len(targets)} 个 LUT 目标"
+            f"OBS：已连接 · {port_text}{version} · {len(sources)} 个源（{with_lut} 个已有 LUT）"
         )
 
-    def _on_obs_targets_loaded(self, targets) -> None:
+    def _on_obs_targets_loaded(self, sources) -> None:
         self.obs_target.blockSignals(True)
         self.obs_target.clear()
-        if targets:
-            for target in targets:
-                label = f"{target['source']} / {target['filter']}"
-                self.obs_target.addItem(label, (target["source"], target["filter"]))
+        if sources:
+            for source in sources:
+                name = str(source.get("source", ""))
+                filter_name = str(source.get("filter", "") or "")
+                if filter_name:
+                    label = f"{name} / {filter_name}"
+                else:
+                    label = f"{name} · 推送时新建「应用 LUT」"
+                self.obs_target.addItem(label, (name, filter_name))
         else:
-            self.obs_target.addItem("（没有带 LUT 滤镜的源）", None)
+            self.obs_target.addItem("（OBS 里没有源）", None)
         self.obs_target.blockSignals(False)
-        if targets:
+        if sources:
             self._restore_obs_target()
-            self._set_status(f"找到 {len(targets)} 个 OBS LUT 目标")
+            with_lut = sum(1 for source in sources if source.get("filter"))
+            self._set_status(
+                f"找到 {len(sources)} 个 OBS 源（{with_lut} 个已有 LUT 滤镜）"
+            )
         else:
-            self._set_status("OBS 里没有带“应用 LUT”滤镜的源")
+            self._set_status("OBS 里没有源")
 
     def _on_obs_targets_failed(self, message: str) -> None:
         self._obs_connected = False
@@ -594,7 +613,7 @@ class GradeImagePreview(QWidget):
             return
         target = self.obs_target.currentData()
         if not target:
-            self._set_status("先刷新并选择 OBS 目标；OBS 里要先给源添加“应用 LUT”滤镜")
+            self._set_status("先刷新并选择一个 OBS 源")
             return
         self._save_obs_settings()
         params = {
@@ -614,7 +633,10 @@ class GradeImagePreview(QWidget):
         worker.start()
 
     def _on_obs_push_done(self, result) -> None:
-        self._set_status(f"已推送 LUT：{result['source']} / {result['filter']}")
+        suffix = "（新建滤镜）" if result.get("created") else ""
+        self._set_status(
+            f"已推送 LUT：{result['source']} / {result['filter']}{suffix}"
+        )
 
     def _on_obs_push_failed(self, message: str) -> None:
         self._set_status(f"推送失败：{message}")
