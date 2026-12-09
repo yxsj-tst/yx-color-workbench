@@ -2,7 +2,7 @@
 
 一个从零定义的 OBS 直播调色工作台，先服务内部调试团队，再部署到客户设备。
 
-**当前阶段：P7 进行中；S1–S6 + A1–A4 已合入；ADR 0008 已接受；UI-S1..S9 已合入（S9 即调色预览与 OBS LUT 工作流：PR #76 → `5b120a6`；后续 OBS 源列表与推送时自动建「应用 LUT」滤镜 PR #78 → `852e7d9`）；案例机 F01–F04 产品路径已合入（OBS 30；`isolation_pass` 仍 false；F05 仍 not_run）。** 负责人 2026-12-05 确认：当前不推进签名供应商选定/采购，也不做客户机安装；本机即案例机。下一优先是 P2 真机关单；案例机 Magewell 已取得不启动 OBS 的 DirectShow 活跃输入证据（接口协商 4K59.94 NV12 8-bit limited，窗口内观察到成对重复帧、上游源率未确认；相机型号/PP/InfoFrame/色彩解释仍未知）。F05（安装/升级/回滚）在无签名与客户安装授权前保持 not_run；未跑通 F01–F05 全套不得记 `isolation_pass`。F05 等仍是隔离原型证据，不是客户交付物。这里是新项目仓库，不是 `yx-grade` 或 `yx-grade-v2` 的续版。旧仓库和历史研究只作为可追溯的资料、经验和反例，不作为代码、契约、色彩算法或界面的默认基线。P2 真机未关。
+**当前阶段：P7 进行中；S1–S6 + A1–A4 已合入；ADR 0008 已接受；UI-S1..S9 已合入（S9 即调色预览与 OBS LUT 工作流：PR #76 → `5b120a6`；后续 OBS 输入源列表与推送时自动建「应用 LUT」滤镜 PR #78 → `852e7d9`）；案例机 F01–F04 产品路径已合入（OBS 30；`isolation_pass` 仍 false；F05 仍 not_run）。** 负责人 2026-12-05 确认：当前不推进签名供应商选定/采购，也不做客户机安装；本机即案例机。下一优先是 P2 真机关单；案例机 Magewell 已取得不启动 OBS 的 DirectShow 活跃输入证据（接口协商 4K59.94 NV12 8-bit limited，窗口内观察到成对重复帧、上游源率未确认；相机型号/PP/InfoFrame/色彩解释仍未知）。F05（安装/升级/回滚）在无签名与客户安装授权前保持 not_run；未跑通 F01–F05 全套不得记 `isolation_pass`。F05 等仍是隔离原型证据，不是客户交付物。这里是新项目仓库，不是 `yx-grade` 或 `yx-grade-v2` 的续版。旧仓库和历史研究只作为可追溯的资料、经验和反例，不作为代码、契约、色彩算法或界面的默认基线。P2 真机未关。
 
 ## 已确认的产品边界
 
@@ -22,7 +22,7 @@
 - P4 技术原型：**2026-12-03 有条件通过**（[F06 签收](docs/95-f06-consolidated-signoff.md)）。F01–F04 范围内有条件通过；F05 为 W1b 有条件（正式 T2 未验证通过，失败事实保留）。不等于 P2 关闭或产品发布。
 - P5：**2026-12-03 有条件通过**（路径 α；[docs/110](docs/110-p5-workbench-specification.md) §11；走查 [docs/114](docs/114-p5-walkthrough-results-2026-12-03.md)；F/备份→P6；无真实 OBS）。
 - P6：**2026-12-03 通过**（[docs/116](docs/116-p6-engineering-and-delivery-specification.md) §11；[docs/117](docs/117-delivery-backup-format-v0.md) accepted）。
-- P7：**2026-12-03 批准**（[docs/119](docs/119-p7-implementation-approval-pack.md) §7）。S1–S6 + A1–A4 已合入；ADR 0008 已接受；UI-S1..S7 已合入（PR #35 → `6dc113e`）；UI-S8 已合入（PR #37 → `4244885`）；UI-S9 已合入（PR #76 → `5b120a6`；v0–v16 调色、节点图、OBS LUT 推送、批量静帧与打包试用版；618 产品测试 + portable + 12 项 hosted CI 通过）；UI-S9 后续 OBS 全源列表与推送时自动建「应用 LUT」滤镜已合入（PR #78 → `852e7d9`；627 产品测试 + portable + hosted CI 通过）；案例机范围收口已合入（PR #39 → `6632fb2`；PR #40/#42 mark-merged）；F01 产品路径已合入（PR #41 → `fb28947`）；F02 断线/重连写门禁已合入（PR #43 → `dec2a59`）；F03 预览生命周期已合入（PR #45 → `034e9e6`）；F04 备份/恢复 B01–B06 已合入（PR #47 → `81135ee`；OBS 30 F01–F04 pass，F05 not_run，`isolation_pass` 仍 false）。
+- P7：**2026-12-03 批准**（[docs/119](docs/119-p7-implementation-approval-pack.md) §7）。S1–S6 + A1–A4 已合入；ADR 0008 已接受；UI-S1..S7 已合入（PR #35 → `6dc113e`）；UI-S8 已合入（PR #37 → `4244885`）；UI-S9 已合入（PR #76 → `5b120a6`；v0–v16 调色、节点图、OBS LUT 推送、批量静帧与打包试用版；618 产品测试 + portable + 12 项 hosted CI 通过）；UI-S9 后续 OBS 输入源列表（`GetInputList`，不含场景/分组）与推送时自动建「应用 LUT」滤镜已合入（PR #78 → `852e7d9`；627 产品测试 + portable + hosted CI 通过）；案例机范围收口已合入（PR #39 → `6632fb2`；PR #40/#42 mark-merged）；F01 产品路径已合入（PR #41 → `fb28947`）；F02 断线/重连写门禁已合入（PR #43 → `dec2a59`）；F03 预览生命周期已合入（PR #45 → `034e9e6`）；F04 备份/恢复 B01–B06 已合入（PR #47 → `81135ee`；OBS 30 F01–F04 pass，F05 not_run，`isolation_pass` 仍 false）。
 
 详见：
 
