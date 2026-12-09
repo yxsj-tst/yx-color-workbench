@@ -1,0 +1,17 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-UI-S9-STABILITY-BUNDLE-01",
+  "role": "qa",
+  "implementation_context": "codex-author.p7-ui-s9-stability-bundle",
+  "context": "codex-qa.p7-ui-s9-stability-bundle.q1",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {"id": "AC-01", "result": "pass", "evidence": "P7-UI-S9-STABILITY-BUNDLE-01-qa.md; 17 schemas, workflow membership and runtime failure closure passed"},
+    {"id": "AC-02", "result": "pass", "evidence": "P7-UI-S9-STABILITY-BUNDLE-01-qa.md; v0 revision preservation and incompatible-state rejection passed"},
+    {"id": "AC-03", "result": "pass", "evidence": "P7-UI-S9-STABILITY-BUNDLE-01-qa.md; isolation, spatial, inert and parallel-lane black-box matrix passed"},
+    {"id": "AC-04", "result": "pass", "evidence": "P7-UI-S9-STABILITY-BUNDLE-01-qa.md; upgrade delta 0.05 reproduced and v0 LUT delta 0.0 passed"},
+    {"id": "AC-05", "result": "pass", "evidence": "P7-UI-S9-STABILITY-BUNDLE-01-qa.md; product 618, portable 34, windows 149 and isolated OBS GPU thresholds passed"}
+  ]
+}

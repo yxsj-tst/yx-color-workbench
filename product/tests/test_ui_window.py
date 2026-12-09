@@ -67,6 +67,36 @@ class WindowSmokeTests(unittest.TestCase):
         self.assertIn("tex=live/ok", window.preview_label.text())
         self.assertIn("src=mock", window.preview_label.text())
 
+    def test_menu_bar_has_expected_sections(self):
+        window = create_main_window(WorkbenchUiBridge())
+        titles = [action.text() for action in window.menuBar().actions()]
+        for expected in ("文件", "编辑", "视图", "调色", "帮助"):
+            self.assertIn(expected, titles)
+
+    def test_session_summary_is_readable_chinese(self):
+        bridge = WorkbenchUiBridge()
+        window = create_main_window(bridge)
+        window.refresh()
+        text = window.a_summary.text()
+        self.assertIn("OBS", text)
+        self.assertIn("目标", text)
+        self.assertNotIn("connected=", text)
+
+    def test_undo_button_restores_previous_grade(self):
+        bridge = WorkbenchUiBridge()
+        window = create_main_window(bridge)
+        window.stage_list.setCurrentRow(GRADE_STAGE_ID)
+        window.refresh()
+        window.grade_panel.exposure.setValue(0.5)
+        window.btn_undo.click()
+        self.assertAlmostEqual(
+            float(bridge.grade_snapshot()["state"]["primary"]["exposure_ev"]), 0.0, places=6
+        )
+        window.btn_redo.click()
+        self.assertAlmostEqual(
+            float(bridge.grade_snapshot()["state"]["primary"]["exposure_ev"]), 0.5, places=6
+        )
+
     def test_grade_spin_updates_hash_via_bridge(self):
         bridge = WorkbenchUiBridge()
         window = create_main_window(bridge)

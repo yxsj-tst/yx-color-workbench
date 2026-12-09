@@ -1,0 +1,50 @@
+{
+  "schema": "yx-cwb.p7-ui-s9.obs-lut-gpu.v1",
+  "status": "pass",
+  "obs_exe": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench\\review\\runtime-private\\bin\\64bit\\obs64.exe",
+  "obs_version": "OBS Studio - 30.0.0",
+  "obs_exe_sha256": "c061f9ec41422e763017a58fc7080883049411dca19690909315ba3f4899ab8f",
+  "lut_size": 65,
+  "lut_sha256": "20d4ac31197c477ca922156a8e003a1b3885b1b54c753f30211f54b6f0f3da2f",
+  "collection_sha256": "8a41d5e11da6227576327e0847ec237a7eb3165aad8a8e085d17b2eb80341249",
+  "work_dir": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\a95e8b97a9",
+  "thresholds": {
+    "max_diff": 3,
+    "mean_diff": 0.5
+  },
+  "probe": {
+    "obs_version": "30.0.0",
+    "websocket_version": "5.3.3"
+  },
+  "targets": [
+    {
+      "source": "YX LUT Source",
+      "filter": "YX Grade LUT",
+      "enabled": true
+    }
+  ],
+  "push": {
+    "source": "YX LUT Source",
+    "filter": "YX Grade LUT",
+    "filter_kind": "clut_filter",
+    "cube": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\yx-cwb-obs-push.cube",
+    "websocket_version": "5.3.3"
+  },
+  "push_mode": "ui",
+  "obs_version_string": "30.0.0",
+  "websocket_version": "5.3.3",
+  "metrics": {
+    "max_diff": 3.0,
+    "mean_diff": 0.28414930555555556,
+    "pixels_over_2": 7,
+    "shape": [
+      180,
+      320,
+      3
+    ]
+  },
+  "screenshot": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\a95e8b97a9\\obs-screenshot.png",
+  "expected": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\a95e8b97a9\\expected.png",
+  "source": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\obs-lut-gpu\\a95e8b97a9\\source.png",
+  "collection": "D:\\Users\\Administrator\\Desktop\\\u8c03\u8272\u53f0\\yx-color-workbench\\review\\runtime-private\\config\\obs-studio\\basic\\scenes\\YXGPU3b1c73.json"
+}

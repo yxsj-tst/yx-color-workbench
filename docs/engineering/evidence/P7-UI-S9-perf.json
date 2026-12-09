@@ -1,0 +1,21 @@
+{
+  "schema": "yx-cwb.p7-ui-s9.perf.v1",
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "resolution": [
+    720,
+    1280
+  ],
+  "apply_grade_ms": 190.702,
+  "apply_grade_samples_ms": [
+    189.789,
+    187.607,
+    190.702,
+    190.777,
+    190.18,
+    193.348,
+    190.847
+  ],
+  "bake_33_ms": 6.922,
+  "bake_65_ms": 61.527
+}

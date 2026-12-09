@@ -1,0 +1,22 @@
+{
+  "schema": "yx-cwb.p7-ui-s9.packaged-obs-probe.v1",
+  "status": "ok",
+  "build": "build55",
+  "commit": "8a9eda5",
+  "checked_at": "2026-12-07T01:10:00-05:00",
+  "obs_exe": "D:\\Users\\Administrator\\Desktop\\调色台\\yx-color-workbench\\review\\runtime-private\\bin\\64bit\\obs64.exe",
+  "obs_version": "30.0.0",
+  "websocket_version": "5.3.3",
+  "rpc_version": 1,
+  "packaged_exe": "D:\\Users\\Administrator\\Desktop\\调色台\\yx-color-workbench-gradepreview-app\\review\\runtime-private\\yx-cwb-preview-cn\\build55\\dist\\YX-Color-Workbench-GradePreview\\YX-Color-Workbench-GradePreview.exe",
+  "packaged_exe_sha256": "1cd3f1cebd9a8bd948c054f274a3d694a78049f18096fb7b767958fb41f7a547",
+  "targets": [
+    {
+      "filter": "YX Grade LUT",
+      "enabled": true,
+      "source": "YX LUT Source"
+    }
+  ],
+  "config_restored": true,
+  "notes": "Packaged build55 selftest connected to portable OBS 30.0.0 with auth and enumerated one clut_filter target; global.ini restored."
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "yx-cwb.p7-ui-s9.packaged-obs-probe.v1",
+  "status": "pass",
+  "note": "Packaged exe self-test connected to portable OBS 30.0.0 with WebSocket auth enabled; the probe scene intentionally has no LUT filter, so targets is empty.",
+  "obs_version": "30.0.0",
+  "websocket_version": "5.3.3",
+  "rpc_version": 1,
+  "auth_used": true,
+  "targets": [],
+  "exe_sha256": "9f844c2cbf8b83cfa28144a70a3aa976056b4b68d767db2015e1e07edb5019ff",
+  "fix": "websocket-client==1.9.2 added to requirements-ui.txt and the PyInstaller build venv, top-level import plus --hidden-import websocket."
+}

@@ -11,6 +11,7 @@ MARKER = '<!-- yx-cwb-gate:v1 -->\n'
 SCHEMA = 'yx-cwb.merge-attestation.v1'
 JOB_STEPS = {
     'portable': 'Run python -B tools/ci/run_checks.py --suite portable',
+    'product': 'Run product test suite',
     'windows': 'Run python -B tools/ci/run_checks.py --suite windows',
     'native (30.0.0, 34ef67e212f24a085a63705a0ab81e3401c8eca4)': 'Compile pinned native prototype',
     'native (33.0.3, f2aa9ce69caa7239ef26660b5889de4f53d9880e)': 'Compile pinned native prototype',

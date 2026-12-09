@@ -5,7 +5,27 @@ from __future__ import annotations
 import copy
 
 from yx_cwb_s1.write_gate import WriteGateInput
-from yx_cwb_s2.grade_state import content_hash, neutral_grade_state, validate_grade_state
+from yx_cwb_s2.grade_state import (
+    content_hash,
+    neutral_grade_state_v1,
+    neutral_grade_state_v2,
+    neutral_grade_state_v3,
+    neutral_grade_state_v4,
+    neutral_grade_state_v5,
+    neutral_grade_state_v6,
+    neutral_grade_state_v7,
+    neutral_grade_state_v8,
+    neutral_grade_state_v9,
+    neutral_grade_state_v10,
+    neutral_grade_state_v11,
+    neutral_grade_state_v12,
+    neutral_grade_state_v13,
+    neutral_grade_state_v14,
+    neutral_grade_state_v15,
+    neutral_grade_state_v16,
+    upgrade_grade_state,
+    validate_grade_state,
+)
 from yx_cwb_s3.shell import WorkbenchShell
 
 from .protocol import ProtocolError, as_bool, require
@@ -17,6 +37,9 @@ from .texture_path import UiTexturePath
 _PRIMARY_KEYS = frozenset(
     {"exposure_ev", "wb_temp_offset", "contrast", "saturation"}
 )
+_INPUT_KEYS = frozenset({"black", "white", "gamma", "gain"})
+_OUTPUT_KEYS = frozenset({"black", "white", "softclip"})
+_CDL_VECTOR_KEYS = frozenset({"slope", "offset", "power"})
 
 
 class WorkbenchUiBridge:
@@ -31,14 +54,16 @@ class WorkbenchUiBridge:
         texture_path: UiTexturePath | None = None,
     ) -> None:
         self._shell = shell if shell is not None else WorkbenchShell()
-        raw = neutral_grade_state() if grade_state is None else grade_state
-        self._grade = validate_grade_state(raw)
+        raw = neutral_grade_state_v16() if grade_state is None else grade_state
+        self._grade = upgrade_grade_state(raw)
         self._path = write_path if write_path is not None else UiWritePath()
         self._preview = (
             preview_session if preview_session is not None else UiPreviewSession()
         )
         self._texture = texture_path if texture_path is not None else UiTexturePath()
         self._last_commit: dict | None = None
+        self._history: list[dict] = []
+        self._future: list[dict] = []
         self._preview_clock_ms: int = 0
 
     @property
@@ -290,13 +315,21 @@ class WorkbenchUiBridge:
             "obs_committed": committed,
             "obs_commit_reason": reason,
             "last_commit": last,
+            "can_undo": bool(self._history),
+            "can_redo": bool(self._future),
         }
 
     def reset_grade(self) -> dict:
         self._require_grade_editable()
-        nxt = neutral_grade_state(revision=int(self._grade["revision"]) + 1)
-        self._grade = validate_grade_state(nxt)
-        return self.grade_snapshot()
+        return self._commit(neutral_grade_state_v16(revision=0))
+
+    def update_primary_wheel(self, x: float, y: float) -> dict:
+        self._require_grade_editable()
+        require(-1.0 <= float(x) <= 1.0 and -1.0 <= float(y) <= 1.0, "wheel out of range")
+        draft = copy.deepcopy(self._grade)
+        draft["primary"]["wb_temp_offset"] = max(-1.0, min(1.0, float(x) * 0.5))
+        draft["primary"]["exposure_ev"] = max(-8.0, min(8.0, float(y) * 2.0))
+        return self._commit(draft)
 
     def update_primary(self, **fields: float) -> dict:
         self._require_grade_editable()
@@ -306,18 +339,343 @@ class WorkbenchUiBridge:
         for key, value in fields.items():
             require(isinstance(value, (int, float)) and type(value) is not bool, f"{key} must be number")
             draft["primary"][key] = float(value)
-        draft["revision"] = int(draft["revision"]) + 1
-        self._grade = validate_grade_state(draft)
-        return self.grade_snapshot()
+        return self._commit(draft)
 
     def update_cdl_saturation(self, value: float) -> dict:
         self._require_grade_editable()
         require(type(value) is float, "cdl.saturation must be float")
         draft = copy.deepcopy(self._grade)
         draft["cdl"]["saturation"] = value
-        draft["revision"] = int(draft["revision"]) + 1
-        self._grade = validate_grade_state(draft)
-        return self.grade_snapshot()
+        return self._commit(draft)
+
+    def _default_node_secondary(self) -> dict:
+        return {
+            "enabled": False,
+            "name": "节点二级",
+            "qualifier": {
+                "hue_center": 0.0,
+                "hue_width": 180.0,
+                "sat_range": [0.0, 1.0],
+                "luma_range": [0.0, 1.0],
+                "softness": 0.2,
+            },
+            "window": {
+                "enabled": True,
+                "left": 0.25,
+                "right": 0.75,
+                "top": 0.25,
+                "bottom": 0.75,
+                "feather": 0.2,
+            },
+            "adjust": {"exposure_ev": 0.0, "saturation": 1.0, "hue_shift": 0.0},
+        }
+
+    def set_graph_node_secondary_layer(self, node_id: int, layer: dict) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        node = next((item for item in draft["graph"]["nodes"] if item["id"] == node_id), None)
+        if node is None or node["type"] != 1:
+            raise ProtocolError("node is not a grade node")
+        node["grade"]["secondary"] = copy.deepcopy(layer)
+        return self._commit(draft)
+
+    def set_graph_node_secondary(self, node_id: int, enabled: bool) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        node = next((item for item in draft["graph"]["nodes"] if item["id"] == node_id), None)
+        if node is None or node["type"] != 1:
+            raise ProtocolError("node is not a grade node")
+        layer = node["grade"].get("secondary")
+        if layer is None:
+            if not enabled:
+                return self.grade_snapshot()
+            layer = self._default_node_secondary()
+            node["grade"]["secondary"] = layer
+        layer["enabled"] = as_bool(enabled, label="enabled")
+        return self._commit(draft)
+
+    def update_graph_node_secondary(self, node_id: int, field: str, value: float) -> dict:
+        self._require_grade_editable()
+        require(field in ("exposure_ev", "saturation"), "unknown node secondary field")
+        draft = copy.deepcopy(self._grade)
+        node = next((item for item in draft["graph"]["nodes"] if item["id"] == node_id), None)
+        if node is None or node["type"] != 1:
+            raise ProtocolError("node is not a grade node")
+        layer = node["grade"].get("secondary")
+        if layer is None:
+            raise ProtocolError("node has no secondary layer")
+        layer["adjust"][field] = float(value)
+        return self._commit(draft)
+
+    def update_color_warper_enabled(self, enabled: bool) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        draft["color_warper"]["enabled"] = as_bool(enabled, label="enabled")
+        return self._commit(draft)
+
+    def update_color_warper_amount(self, amount: float) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        draft["color_warper"]["amount"] = float(amount)
+        return self._commit(draft)
+
+    def update_color_warper_anchor(
+        self, ring_index: int, anchor_index: int, field: str, value: float
+    ) -> dict:
+        self._require_grade_editable()
+        require(type(ring_index) is int and 0 <= ring_index < 3, "warper ring out of range")
+        require(type(anchor_index) is int and 0 <= anchor_index < 6, "warper anchor out of range")
+        require(field in ("hue_shift", "sat_scale"), "unknown warper field")
+        draft = copy.deepcopy(self._grade)
+        draft["color_warper"]["rings"][ring_index][field][anchor_index] = float(value)
+        return self._commit(draft)
+
+    def update_chroma_luma_enabled(self, enabled: bool) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        draft["chroma_luma"]["enabled"] = as_bool(enabled, label="enabled")
+        return self._commit(draft)
+
+    def update_chroma_luma_value(self, component: str, index: int, value: float) -> dict:
+        self._require_grade_editable()
+        require(component in ("cb", "cr", "luma"), "unknown chroma-luma component")
+        require(type(index) is int and 0 <= index < 16, "chroma-luma index out of range")
+        draft = copy.deepcopy(self._grade)
+        draft["chroma_luma"][component][index] = float(value)
+        return self._commit(draft)
+
+    def update_hue_curve_enabled(self, enabled: bool) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        draft["hue_curve"]["enabled"] = as_bool(enabled, label="enabled")
+        return self._commit(draft)
+
+    def update_hue_curve_shift(self, index: int, value: float) -> dict:
+        self._require_grade_editable()
+        require(type(index) is int and 0 <= index < 5, "hue curve index out of range")
+        draft = copy.deepcopy(self._grade)
+        draft["hue_curve"]["shifts"][index] = float(value)
+        return self._commit(draft)
+
+    def update_hdr_zones(self, *, enabled=None, peak_nits=None, protect=None) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        if enabled is not None:
+            draft["hdr_zones"]["enabled"] = as_bool(enabled, label="enabled")
+        if peak_nits is not None:
+            draft["hdr_zones"]["peak_nits"] = float(peak_nits)
+        if protect is not None:
+            draft["hdr_zones"]["protect"] = as_bool(protect, label="protect")
+        return self._commit(draft)
+
+    def update_hdr_zone(self, index: int, field: str, value: float) -> dict:
+        self._require_grade_editable()
+        require(type(index) is int and 0 <= index < 6, "hdr zone index out of range")
+        require(field in ("exposure", "saturation"), "unknown hdr zone field")
+        draft = copy.deepcopy(self._grade)
+        draft["hdr_zones"][field][index] = float(value)
+        return self._commit(draft)
+
+    def update_graph_enabled(self, enabled: bool) -> dict:
+        self._require_grade_editable()
+        require(type(enabled) is bool, "enabled must be bool")
+        draft = copy.deepcopy(self._grade)
+        draft["graph"]["enabled"] = enabled
+        return self._commit(draft)
+
+    def add_graph_grade_node(self, name: str = "调色", branch: int | None = None) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        graph = draft["graph"]
+        if len(graph["nodes"]) >= 9:
+            raise ProtocolError("graph supports at most 9 nodes")
+        graph["enabled"] = True
+        new_id = max(node["id"] for node in graph["nodes"]) + 1
+        node = {
+            "id": new_id,
+            "type": 1,
+            "name": str(name)[:32] or "调色",
+            "enabled": True,
+            "mix": 1.0,
+            "grade": {},
+        }
+        mixes = [item for item in graph["nodes"] if item["type"] == 2]
+        if mixes:
+            require(branch in (0, 1), "parallel graph needs branch 0 or 1")
+            mix = mixes[0]
+            incoming = next(
+                edge
+                for edge in graph["edges"]
+                if edge["to"] == mix["id"] and edge["toPort"] == branch
+            )
+            previous = incoming["from"]
+            graph["edges"] = [edge for edge in graph["edges"] if edge is not incoming]
+            graph["edges"].append({"from": previous, "to": new_id, "fromPort": 0, "toPort": 0})
+            graph["edges"].append({"from": new_id, "to": mix["id"], "fromPort": 0, "toPort": branch})
+        else:
+            output = next(item for item in graph["nodes"] if item["type"] == 5)
+            previous_edge = next(edge for edge in graph["edges"] if edge["to"] == output["id"])
+            graph["edges"] = [edge for edge in graph["edges"] if edge is not previous_edge]
+            graph["edges"].append({"from": previous_edge["from"], "to": new_id, "fromPort": 0, "toPort": 0})
+            graph["edges"].append({"from": new_id, "to": output["id"], "fromPort": 0, "toPort": 0})
+        graph["nodes"].append(node)
+        return self._commit(draft)
+
+    def remove_graph_grade_node(self, node_id: int) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        graph = draft["graph"]
+        target = next((node for node in graph["nodes"] if node["id"] == node_id), None)
+        if target is None or target["type"] != 1:
+            raise ProtocolError("node is not a grade node")
+        incoming = next(edge for edge in graph["edges"] if edge["to"] == node_id)
+        outgoing = next(edge for edge in graph["edges"] if edge["from"] == node_id)
+        graph["edges"] = [
+            edge for edge in graph["edges"] if edge not in (incoming, outgoing)
+        ]
+        graph["edges"].append(
+            {
+                "from": incoming["from"],
+                "to": outgoing["to"],
+                "fromPort": 0,
+                "toPort": outgoing["toPort"],
+            }
+        )
+        graph["nodes"] = [node for node in graph["nodes"] if node["id"] != node_id]
+        if not any(node["type"] == 1 for node in graph["nodes"]):
+            graph["enabled"] = False
+        return self._commit(draft)
+
+    def make_parallel_graph(self) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        graph = draft["graph"]
+        if any(node["type"] == 2 for node in graph["nodes"]):
+            return self.grade_snapshot()
+        input_node = next(node for node in graph["nodes"] if node["type"] == 0)
+        output_node = next(node for node in graph["nodes"] if node["type"] == 5)
+        by_id = {node["id"]: node for node in graph["nodes"]}
+        outgoing = {edge["from"]: edge["to"] for edge in graph["edges"]}
+        chain = []
+        current = input_node["id"]
+        while current in outgoing:
+            current = outgoing[current]
+            if current == output_node["id"]:
+                break
+            chain.append(by_id[current])
+        grades = [node for node in chain if node["type"] == 1]
+        next_id = max(node["id"] for node in graph["nodes"]) + 1
+        mix_id = next_id
+        next_id += 1
+        if not grades:
+            branch_a = [
+                {"id": next_id, "type": 1, "name": "支路 A", "enabled": True, "mix": 1.0, "grade": {}}
+            ]
+            next_id += 1
+            branch_b = [
+                {"id": next_id, "type": 1, "name": "支路 B", "enabled": True, "mix": 1.0, "grade": {}}
+            ]
+            next_id += 1
+        else:
+            branch_a = grades
+            branch_b = [
+                {"id": next_id, "type": 1, "name": "支路 B", "enabled": True, "mix": 1.0, "grade": {}}
+            ]
+            next_id += 1
+        mix = {
+            "id": mix_id,
+            "type": 2,
+            "name": "并行混合",
+            "enabled": True,
+            "mix": 0.5,
+            "grade": {},
+            "inputCount": 2,
+        }
+        nodes = [input_node] + branch_a + branch_b + [mix, output_node]
+        if len(nodes) > 9:
+            raise ProtocolError("graph supports at most 9 nodes")
+        edges = []
+        previous = input_node["id"]
+        for node in branch_a:
+            edges.append({"from": previous, "to": node["id"], "fromPort": 0, "toPort": 0})
+            previous = node["id"]
+        edges.append({"from": previous, "to": mix_id, "fromPort": 0, "toPort": 0})
+        previous = input_node["id"]
+        for node in branch_b:
+            edges.append({"from": previous, "to": node["id"], "fromPort": 0, "toPort": 0})
+            previous = node["id"]
+        edges.append({"from": previous, "to": mix_id, "fromPort": 0, "toPort": 1})
+        edges.append({"from": mix_id, "to": output_node["id"], "fromPort": 0, "toPort": 0})
+        draft["graph"] = {"enabled": True, "nodes": nodes, "edges": edges}
+        return self._commit(draft)
+
+    def update_graph_node(self, node_id: int, field: str, value) -> dict:
+        self._require_grade_editable()
+        require(
+            field
+            in (
+                "name",
+                "enabled",
+                "mix",
+                "exposure_ev",
+                "contrast",
+                "saturation",
+                "wb_temp_offset",
+                "lut_enabled",
+                "lut_slot",
+                "lut_intensity",
+            ),
+            "unknown graph field",
+        )
+        draft = copy.deepcopy(self._grade)
+        node = next((item for item in draft["graph"]["nodes"] if item["id"] == node_id), None)
+        if node is None:
+            raise ProtocolError("unknown graph node")
+        if field in ("exposure_ev", "contrast", "saturation", "wb_temp_offset"):
+            if node["type"] != 1:
+                raise ProtocolError("node is not a grade node")
+            node["grade"][field] = value
+        elif field.startswith("lut_"):
+            if node["type"] != 1:
+                raise ProtocolError("node is not a grade node")
+            spec = node["grade"].setdefault(
+                "lut", {"enabled": False, "slot": 0, "intensity": 1.0}
+            )
+            spec[field[4:]] = value
+        else:
+            node[field] = value
+        return self._commit(draft)
+
+    def update_lut_domain(self, which: str, domain_min: list, domain_max: list) -> dict:
+        self._require_grade_editable()
+        require(which in ("personal", "style"), "unknown LUT slot")
+        key = "lut" if which == "personal" else "style_lut"
+        draft = copy.deepcopy(self._grade)
+        draft[key]["domain_min"] = [float(value) for value in domain_min]
+        draft[key]["domain_max"] = [float(value) for value in domain_max]
+        return self._commit(draft)
+
+    def update_style_lut(self, *, enabled: bool, intensity: float) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        draft["style_lut"]["enabled"] = as_bool(enabled, label="enabled")
+        draft["style_lut"]["intensity"] = float(intensity)
+        return self._commit(draft)
+
+    def set_style_lut_reference(self, *, name: str, sha256: str, size: int) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        intensity = float(draft["style_lut"]["intensity"])
+        draft["style_lut"].update(
+            {
+                "enabled": True,
+                "intensity": intensity if intensity > 0.0 else 1.0,
+                "name": str(name),
+                "sha256": str(sha256),
+                "size": int(size),
+            }
+        )
+        return self._commit(draft)
 
     def update_lut(self, *, enabled: bool, intensity: float) -> dict:
         self._require_grade_editable()
@@ -325,9 +683,194 @@ class WorkbenchUiBridge:
         draft = copy.deepcopy(self._grade)
         draft["lut"]["enabled"] = as_bool(enabled, label="lut.enabled")
         draft["lut"]["intensity"] = intensity
-        draft["revision"] = int(draft["revision"]) + 1
-        self._grade = validate_grade_state(draft)
+        return self._commit(draft)
+
+    def update_input(self, **fields: float) -> dict:
+        self._require_grade_editable()
+        require(len(fields) > 0, "input fields required")
+        require(set(fields) <= _INPUT_KEYS, "unknown input field")
+        draft = copy.deepcopy(self._grade)
+        for key, value in fields.items():
+            require(
+                isinstance(value, (int, float)) and type(value) is not bool,
+                f"{key} must be number",
+            )
+            draft["input"][key] = float(value)
+        return self._commit(draft)
+
+    def update_output(self, **fields: float) -> dict:
+        self._require_grade_editable()
+        require(len(fields) > 0, "output fields required")
+        require(set(fields) <= _OUTPUT_KEYS, "unknown output field")
+        draft = copy.deepcopy(self._grade)
+        for key, value in fields.items():
+            require(
+                isinstance(value, (int, float)) and type(value) is not bool,
+                f"{key} must be number",
+            )
+            draft["output"][key] = float(value)
+        return self._commit(draft)
+
+    def update_cdl_vector(self, key: str, channel: int, value: float) -> dict:
+        self._require_grade_editable()
+        require(key in _CDL_VECTOR_KEYS, "unknown cdl vector")
+        require(type(channel) is int and 0 <= channel <= 2, "invalid cdl channel")
+        require(isinstance(value, (int, float)) and type(value) is not bool, "cdl value must be number")
+        draft = copy.deepcopy(self._grade)
+        draft["cdl"][key][channel] = float(value)
+        return self._commit(draft)
+    def set_secondaries(self, layers: list) -> dict:
+        self._require_grade_editable()
+        require(type(layers) is list, "secondary layers must be a list")
+        draft = copy.deepcopy(self._grade)
+        draft["secondaries"] = copy.deepcopy(layers)
+        try:
+            return self._commit(draft)
+        except Exception as error:
+            raise ProtocolError(str(error)) from error
+
+    def update_secondary(self, layer: dict) -> dict:
+        self._require_grade_editable()
+        require(type(layer) is dict, "secondary layer must be an object")
+        draft = copy.deepcopy(self._grade)
+        draft["secondaries"] = [copy.deepcopy(layer)]
+        return self._commit(draft)
+
+    def update_hue_sectors_enabled(self, enabled: bool) -> dict:
+        self._require_grade_editable()
+        require(type(enabled) is bool, "enabled must be bool")
+        draft = copy.deepcopy(self._grade)
+        draft["hue_sectors"]["enabled"] = enabled
+        return self._commit(draft)
+
+    def update_hue_sector(self, field: str, index: int, value: float) -> dict:
+        self._require_grade_editable()
+        require(field in ("hue_shift", "saturation", "luma"), "unknown hue sector field")
+        require(type(index) is int and 0 <= index < 18, "hue sector index out of range")
+        draft = copy.deepcopy(self._grade)
+        draft["hue_sectors"][field][index] = float(value)
+        return self._commit(draft)
+
+    def update_levels(self, channel: str, field: str, value: float) -> dict:
+        self._require_grade_editable()
+        require(channel in ("r", "g", "b"), "unknown levels channel")
+        require(field in ("in", "gamma", "out"), "unknown levels field")
+        draft = copy.deepcopy(self._grade)
+        draft["levels"][channel][field] = float(value)
+        return self._commit(draft)
+
+    def update_split_tone(self, field: str, value) -> dict:
+        self._require_grade_editable()
+        require(
+            field
+            in (
+                "enabled",
+                "shadow_hue",
+                "shadow_strength",
+                "highlight_hue",
+                "highlight_strength",
+                "balance",
+            ),
+            "unknown split tone field",
+        )
+        draft = copy.deepcopy(self._grade)
+        draft["split_tone"][field] = value
+        return self._commit(draft)
+
+    def update_monochrome(self, field: str, value) -> dict:
+        self._require_grade_editable()
+        require(field in ("enabled", "amount"), "unknown monochrome field")
+        draft = copy.deepcopy(self._grade)
+        draft["monochrome"][field] = value
+        return self._commit(draft)
+
+    def update_input_range(self, range_value: str) -> dict:
+        self._require_grade_editable()
+        require(range_value in ("full", "limited"), "invalid input range")
+        draft = copy.deepcopy(self._grade)
+        draft["input"]["range"] = range_value
+        return self._commit(draft)
+
+    def update_input_profile(self, profile: str) -> dict:
+        self._require_grade_editable()
+        require(type(profile) is str, "profile must be a string")
+        draft = copy.deepcopy(self._grade)
+        draft["input"]["profile"] = profile
+        return self._commit(draft)
+
+    def update_curve(self, channel: str, points) -> dict:
+        self._require_grade_editable()
+        require(channel in ("master", "r", "g", "b"), "unknown curve channel")
+        require(type(points) is list and 2 <= len(points) <= 17, "invalid curve points")
+        draft = copy.deepcopy(self._grade)
+        draft["curve"][channel] = points
+        return self._commit(draft)
+
+    def set_lut_reference(self, *, name: str, sha256: str, size: int) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        intensity = float(draft["lut"]["intensity"])
+        draft["lut"].update(
+            {
+                "enabled": True,
+                "intensity": intensity if intensity > 0.0 else 1.0,
+                "name": str(name),
+                "sha256": str(sha256),
+                "size": int(size),
+            }
+        )
+        return self._commit(draft)
+
+    def clear_lut_reference(self) -> dict:
+        self._require_grade_editable()
+        draft = copy.deepcopy(self._grade)
+        draft["lut"] = {"enabled": False, "intensity": 0.0, "name": "", "sha256": "", "size": 0}
+        return self._commit(draft)
+
+    def _commit(self, draft: dict) -> dict:
+        draft = copy.deepcopy(draft)
+        draft["revision"] = int(self._grade["revision"]) + 1
+        new_state = validate_grade_state(draft)
+        self._history.append(copy.deepcopy(self._grade))
+        if len(self._history) > 200:
+            del self._history[0]
+        self._future.clear()
+        self._grade = new_state
         return self.grade_snapshot()
+
+    def undo_grade(self) -> dict:
+        self._require_grade_editable()
+        if not self._history:
+            raise ProtocolError("nothing to undo")
+        previous = self._history.pop()
+        self._future.append(copy.deepcopy(self._grade))
+        previous = copy.deepcopy(previous)
+        previous["revision"] = int(self._grade["revision"]) + 1
+        self._grade = validate_grade_state(previous)
+        return self.grade_snapshot()
+
+    def redo_grade(self) -> dict:
+        self._require_grade_editable()
+        if not self._future:
+            raise ProtocolError("nothing to redo")
+        nxt = self._future.pop()
+        self._history.append(copy.deepcopy(self._grade))
+        nxt = copy.deepcopy(nxt)
+        nxt["revision"] = int(self._grade["revision"]) + 1
+        self._grade = validate_grade_state(nxt)
+        return self.grade_snapshot()
+
+    def export_grade_state(self) -> dict:
+        return copy.deepcopy(validate_grade_state(self._grade))
+
+    def load_grade_state(self, state: dict) -> dict:
+        self._require_grade_editable()
+        try:
+            upgraded = upgrade_grade_state(state)
+        except Exception as error:
+            raise ProtocolError(str(error)) from error
+        self._last_commit = None
+        return self._commit(upgraded)
 
     def commit_grade_to_obs(self) -> dict:
         self._path.sync_gate(self._write_gate_input())
