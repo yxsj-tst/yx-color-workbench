@@ -10,7 +10,7 @@
 - 兼容/回退：不触碰冻结 `contracts/` 与任何证据文件；回退为逆序还原本任务的文档提交。
 - AC-01：`P7-UI-S9-STABILITY-BUNDLE-01.md` 状态为 `merged`，含 PR #76、merge commit `5b120a66b1bf664cb97db06591c7de9d3569b811`、review/QA/授权签收 comment ID（`7559679740`/`7559680484`/`7560284159`）与门禁结论；历史 AC 与证据原文未改。
 - AC-02：`README.md` 当前阶段与 P7 章节写明 UI-S1..S9 已合入（PR #76 → `5b120a6`）；不新增“已发布/客户可用”表述。
-- AC-03：`git diff --name-status origin/main...HEAD` 只含 `README.md` 与本任务卡/其 review、QA、evidence 文件；`python -B tools/ci/run_checks.py --suite portable` 通过；不声称 OBS 运行、客户安装、设备、4K60 或 HDR 通过。
+- AC-03：`git diff --name-status origin/main...HEAD` 只含 `README.md`、`docs/engineering/tasks/P7-UI-S9-STABILITY-BUNDLE-01.md` 与本任务卡/其 review、QA、evidence 文件；`python -B tools/ci/run_checks.py --suite portable` 通过；不声称 OBS 运行、客户安装、设备、4K60 或 HDR 通过。
 - 分支/Issue/PR：`codex/p7-ui-s9-merged-docs`；不新建 Issue（合并事实以 PR #76 与 merge commit 为准）。
 - 作者测试与原始输出：docs-only；改动后 `python -B tools/ci/run_checks.py --suite portable` → pass；`python -B -m unittest discover -s product/tests -p "test_*.py"` → 618 tests OK（2 skip）；`git diff --name-status origin/main...HEAD` 范围见 AC-03。
 - 独立review记录/版本/结论：待执行并回填（`P7-UI-S9-MERGED-DOCS-independent-review.md`、`docs/engineering/evidence/P7-UI-S9-MERGED-DOCS-review.json`）。
