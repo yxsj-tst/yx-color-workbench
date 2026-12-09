@@ -15,10 +15,10 @@
 - AC-03：GradePlan状态副本隔离；全局调整可烘焙；有效空间窗口拒绝3D LUT；禁用/中性二级、恒等图、零mix节点保持正确中性与LUT能力。
 - AC-04：历史v0 LUT烘焙保持来源schema像素语义；已复现的升级差异0.05不进入历史执行路径，LUT边界误差为0。
 - AC-05：精确提交tip上的全量产品测试、portable、Windows、CI守卫和diff卫生通过；隔离OBS/GPU扩展通过；GitHub hosted、采集设备、客户安装和真实相机链路明确not_run。
-- 分支/Issue/PR：`codex/p7-ui-s9-grade-preview`；本地提交，未推送，未创建Issue/PR。
+- 分支/Issue/PR：`codex/p7-ui-s9-grade-preview` 已推送；Draft PR #76；未创建独立Issue。
 - 作者测试与原始输出：在独立干净worktree、tip `c40e6af4721b19ff65839c1fb2547f6c162eed76` 执行全量产品测试 → 618项通过、2项skip；portable通过（CI测试34项）；Windows 149项通过；`git diff --check fd928cd..c40e6af`通过。独立QA另在同一tip完成隔离OBS/GPU 65³ LUT验证。closeout提交 `86125ce` 仅更新模块说明并删除零引用的 `_graph_order`；当前作者验证tip `90673aac65f09f97c05ae0381645f552603e16c6` 上，针对 `apply/graph/v16/GradePlan` 的60项回归通过、全量产品618项通过（2项skip）、portable通过、Windows 149项通过、diff check通过。最终独立复核待办；设备、客户安装和真实相机链路未运行。
 - 独立review记录/版本/结论：`P7-UI-S9-STABILITY-BUNDLE-01-independent-review.md`、`docs/engineering/evidence/P7-UI-S9-STABILITY-BUNDLE-01-review.json`；原实现候选 `c40e6af` 与closeout `27ea3b68` 均完成独立复核；最终Standards/Spec均0 findings。
 - QA记录/版本/结论：`P7-UI-S9-STABILITY-BUNDLE-01-qa.md`、`docs/engineering/evidence/P7-UI-S9-STABILITY-BUNDLE-01-qa.json`；`c40e6af` 隔离OBS/GPU QA pass；`27ea3b68` closeout增量QA pass，新增缺陷0。
-- 远端CI记录：Draft PR #76 首次 push/pull_request 两次 product job 均失败；Ubuntu 缺少 `libEGL.so.1` 导致25个Qt相关导入错误，Windows命名管道用例在Linux导入 `PipeConnection` 失败，聚合门禁正确失败关闭。修复为 product job 显式安装最小 `libegl1`、非Windows平台明确skip命名管道用例并由Windows job单独执行；新增两条workflow合同测试先红后绿。本地产品618项通过（2项skip）、CI合同13项通过、Windows命名管道2项通过、portable与Windows门禁通过；待推送新tip复验。
+- 远端CI记录：Draft PR #76 首次 push/pull_request 两次 product job 均失败；Ubuntu 缺少 `libEGL.so.1` 导致25个Qt相关导入错误，Windows命名管道用例在Linux导入 `PipeConnection` 失败，聚合门禁正确失败关闭。修复为 product job 显式安装最小 `libegl1`、非Windows平台明确skip命名管道用例并由Windows job单独执行；两条workflow合同测试先红后绿。修复tip `eae0068` 的 push 与 pull_request 两套 portable、product、Windows、OBS 30/33 native、ci-gate 共12项全部通过；本地产品618项通过（2项skip）、CI合同13项通过、Windows命名管道2项通过、portable与Windows门禁通过。
 - 合并/发布授权：pending；不授权推送、合并、发布或安装。
-- 未验证项与交接：GitHub hosted product job、采集设备、客户安装、真实相机链路、4K60和HDR显示均not_run；隔离OBS/GPU已通过，不外推为客户链路验收。
+- 未验证项与交接：`eae0068` GitHub hosted CI已通过；采集设备、客户安装、真实相机链路、4K60和HDR显示仍not_run；隔离OBS/GPU已通过，不外推为客户链路验收。

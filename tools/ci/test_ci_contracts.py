@@ -1,5 +1,6 @@
 """Meaningful failure paths for the new CI admission and aggregate gates."""
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -64,14 +65,24 @@ class GateTests(unittest.TestCase):
 
     def test_product_job_installs_qt_egl_runtime(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text(encoding='utf-8')
-        self.assertIn('sudo apt-get install --no-install-recommends -y libegl1', workflow)
+        product = self._job_block(workflow, 'product')
+        self.assertIn('sudo apt-get install --no-install-recommends -y libegl1', product)
 
     def test_windows_job_owns_windows_pipe_runtime_test(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text(encoding='utf-8')
+        windows = self._job_block(workflow, 'windows')
         self.assertIn(
             'python -B -m unittest product.tests.test_runtime_write_path',
-            workflow,
+            windows,
         )
+
+    @staticmethod
+    def _job_block(workflow, name):
+        marker = f'  {name}:\n'
+        start = workflow.index(marker) + len(marker)
+        remainder = workflow[start:]
+        next_job = re.search(r'^  [a-z][a-z0-9-]*:\n', remainder, re.MULTILINE)
+        return remainder[:next_job.start()] if next_job else remainder
 
     @staticmethod
     def _run_ci_gate(results):
