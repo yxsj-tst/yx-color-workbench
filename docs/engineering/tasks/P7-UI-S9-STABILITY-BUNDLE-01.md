@@ -14,7 +14,7 @@
 - AC-02：UI构造器注入合法v0后内部为v16，revision保持。
 - AC-03：GradePlan状态副本隔离；全局调整可烘焙；有效空间窗口拒绝3D LUT；禁用/中性二级、恒等图、零mix节点保持正确中性与LUT能力。
 - AC-04：历史v0 LUT烘焙保持来源schema像素语义；已复现的升级差异0.05不进入历史执行路径，LUT边界误差为0。
-- AC-05：精确提交tip上的全量产品测试、portable、Windows、CI守卫和diff卫生通过；隔离OBS/GPU扩展通过；`eae0068` GitHub hosted CI已通过，当前 `7abe636` rerun待完成；采集设备、客户安装和真实相机链路明确not_run。
+- AC-05：精确提交tip上的全量产品测试、portable、Windows、CI守卫和diff卫生通过；隔离OBS/GPU扩展通过；`eae0068` GitHub hosted CI已通过，其后的合同/证据提交须以当前PR head重跑并在完成前保持pending；采集设备、客户安装和真实相机链路明确not_run。
 - 分支/Issue/PR：`codex/p7-ui-s9-grade-preview` 已推送；Draft PR #76；未创建独立Issue。
 - 作者测试与原始输出：在独立干净worktree、tip `c40e6af4721b19ff65839c1fb2547f6c162eed76` 执行全量产品测试 → 618项通过、2项skip；portable通过（CI测试34项）；Windows 149项通过；`git diff --check fd928cd..c40e6af`通过。独立QA另在同一tip完成隔离OBS/GPU 65³ LUT验证。closeout提交 `86125ce` 仅更新模块说明并删除零引用的 `_graph_order`；当前作者验证tip `90673aac65f09f97c05ae0381645f552603e16c6` 上，针对 `apply/graph/v16/GradePlan` 的60项回归通过、全量产品618项通过（2项skip）、portable通过、Windows 149项通过、diff check通过。最终独立复核待办；设备、客户安装和真实相机链路未运行。
 - 独立review记录/版本/结论：`P7-UI-S9-STABILITY-BUNDLE-01-independent-review.md`、`docs/engineering/evidence/P7-UI-S9-STABILITY-BUNDLE-01-review.json`；原实现候选 `c40e6af` 与closeout `27ea3b68` 均完成独立复核；最终Standards/Spec均0 findings。
