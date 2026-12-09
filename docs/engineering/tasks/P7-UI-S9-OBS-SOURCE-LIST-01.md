@@ -1,6 +1,6 @@
 # P7-UI-S9-OBS-SOURCE-LIST-01 OBS 源列表与自动 LUT 滤镜
 
-状态：ready_to_merge（PR #78；独立 review pass；QA pass；最终 tip CI 待跑）
+状态：merged（PR #78 → merge commit `852e7d9`；2026-12-09 合入 main；合并前的 review/QA/授权签收与 CI 记录见本卡末尾「合并记录」）
 
 - 用户/问题与可观察目标：试用版“连接 / 刷新 OBS”只列带 OBS 内置「应用 LUT」（`clut_filter`）的源；案例机 OBS 的 6 个源没有该滤镜（源上只有 `yx_grade_filter`、JYYS 桥接或无色校正），界面因此显示 0 个目标，看起来像没连上。目标：列出 OBS 里全部源；推送时若源没有 `clut_filter`，自动创建一个再写入 LUT；已有滤镜时沿用，不重复创建。
 - 范围与非目标：`product/yx_cwb_ui/obs_push.py`（probe 增加 `sources`、push 支持自动建滤镜）、`product/yx_cwb_ui/grade_preview.py`（目标下拉/状态/选中保存）、对应测试；隔离便携 OBS 30 实测。非目标：不驱动 `yx_grade_filter`/JYYS 桥接滤镜；不改冻结 `contracts/`；不改颜色数学；不做客户安装或签名。
@@ -19,3 +19,11 @@
 - 远端CI记录：PR #78 最终 tip 的 pull_request 运行；合并前以 `tools/ci/merge_preflight.py` 的 `CI_run_id` 与 required jobs success 为准。
 - 合并/发布授权：pending；不授权合并、发布或客户安装。
 - 未验证项与交接：未在客户播出的 OBS 上运行；`yx_grade_filter`/JYYS 桥接滤镜不驱动；真实相机、采集卡、4K60、HDR 与客户安装仍 not_run。
+
+## 合并记录（2026-12-09）
+
+- PR [#78](https://github.com/yxsj-tst/yx-color-workbench/pull/78) → merge commit `852e7d987f11e2d3904706d0e9176be7acbd8fda`（简称 `852e7d9`），由负责人账号 `1997deng-alt` 于 `2026-12-09T18:36:26Z` 合并；merge commit 的两个 parent 为 base `01e889030a99d2a19abb0909c0536c5e46147c9e` 与 PR head `3419059ea605b5085af04f69aa10ad2536bb8d31`（即 `3419059`，含本卡与两份 review/QA 记录）。
+- 签收（PR 评论，均为 `<!-- yx-cwb-gate:v1 -->` 结构）：review `7561764422`（context `dsh-review.p7-ui-s9-obs-source-list.r1`，decision=pass，evidence `P7-UI-S9-OBS-SOURCE-LIST-01-review.json`，SHA-256 `2a96ecb56fad7762e97ccb3eecdd6564a1f37b54ed93bc8f0a3210a08d9b2d90`）；QA `7561765307`（context `dsh-qa.p7-ui-s9-obs-source-list.r1`，decision=pass，evidence `P7-UI-S9-OBS-SOURCE-LIST-01-qa.json`，SHA-256 `60037109129a50cd799e32204be8fd69c85c5583fa175ec03c7d61b178e4c4ee`）；合并授权 `7561781323`（decision=approve-merge，绑定 head `3419059` 与 base `01e8890`，引用上述两条签收 ID）。
+- 远端 CI：最终 tip `3419059` 的 pull_request run `48375114341` success（portable / product / windows / native(30.0.0) / native(33.0.3) / ci-gate 六项）；同 tip push run `48375098606` success；合并提交 `852e7d9` 的 push run `48375891326` success。仓库内没有保存 `merge_preflight` 的 `eligible_for_manual_merge` 原文；本收口只读核对上述 PR 状态、评论与 run（PR 已 MERGED，工具要求 open 状态，无法重跑），不把该结论写成新的门禁证据。
+- 结论边界：AC-04 的隔离 OBS 30.0.0 证据沿用作者运行（`review/runtime-private/obs-source-list/66113eb7/summary.json`，`code_commit=492afd0`）；独立 review 的 N-01..N-07 非阻塞观察、`isolation_pass=false` 与 F05 `not_run` 原样保留，交接项转入 `P7-UI-S9-OBS-SOURCE-LIST-01-MERGED-DOCS`。
+- 阅读提示：本卡第 20 行「合并/发布授权：pending」是合并前的原文，按「历史记录追加保留」约定不改；合并授权以本段授权评论 `7561781323` 为准，发布、客户安装与签名仍不授权。
