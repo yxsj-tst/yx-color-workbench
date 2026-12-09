@@ -67,11 +67,19 @@ class _Session:
         self._ws.send(json.dumps(payload))
         while True:
             message = json.loads(self._ws.recv())
-            if message.get("op") == 7 and message.get("d", {}).get("requestId") == request_id:
-                return message["d"]
             if message.get("op") == 9:
-                comment = message.get("d", {}).get("comment", "OBS request failed")
-                raise ObsPushError(f"OBS 拒绝请求 {request_type}：{comment}")
+                # RequestBatchResponse: this session never sends batches; skip it.
+                continue
+            event = message.get("d", {})
+            if message.get("op") != 7 or event.get("requestId") != request_id:
+                continue
+            status = event.get("requestStatus")
+            if isinstance(status, dict) and status.get("result") is False:
+                comment = str(status.get("comment") or "OBS 请求失败")
+                code = status.get("code")
+                suffix = f"（code {code}）" if code is not None else ""
+                raise ObsPushError(f"OBS 拒绝请求 {request_type}：{comment}{suffix}")
+            return event
 
     def close(self) -> None:
         try:
@@ -306,6 +314,10 @@ def push_lut_to_obs(
                 continue
             filters = list_filters(session, name)
             chosen = choose_filter(filters, filter_name)
+            if chosen is None:
+                # The caller named a filter that is gone: reuse any Apply LUT
+                # filter already on this source instead of stacking a second.
+                chosen = choose_filter(filters, None)
             if chosen is None:
                 if not (source_name and create_filter):
                     continue

@@ -41,18 +41,20 @@ class FakeWs:
             response = self.responses.get(request["requestType"], {})
             if callable(response):
                 response = response(request.get("requestData", {}))
-            self.inbox.append(
-                json.dumps(
-                    {
-                        "op": 7,
-                        "d": {
-                            "requestType": request["requestType"],
-                            "requestId": request["requestId"],
-                            "responseData": response,
-                        },
-                    }
-                )
-            )
+            payload = {
+                "requestType": request["requestType"],
+                "requestId": request["requestId"],
+            }
+            if isinstance(response, dict) and response.get("__failed__"):
+                payload["requestStatus"] = {
+                    "result": False,
+                    "code": response.get("code", 600),
+                    "comment": response.get("comment", "request failed"),
+                }
+            else:
+                payload["responseData"] = response
+                payload["requestStatus"] = {"result": True, "code": 100}
+            self.inbox.append(json.dumps({"op": 7, "d": payload}))
 
     def recv(self) -> str:
         return self.inbox.pop(0)
@@ -209,6 +211,61 @@ class ObsPushTests(unittest.TestCase):
             if message.get("d", {}).get("requestType") == "CreateSourceFilter"
         ]
         self.assertEqual(created[0]["d"]["requestData"]["filterName"], "YX 调色 LUT 2")
+
+    def test_failed_create_filter_response_raises(self):
+        fake = FakeWs(
+            _hello(),
+            {
+                "GetInputList": {"inputs": [{"inputName": "Image"}]},
+                "GetSourceFilterList": {"filters": []},
+                "CreateSourceFilter": {
+                    "__failed__": True,
+                    "code": 600,
+                    "comment": "No source was found by the name of `Image`.",
+                },
+            },
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            cube = self._cube(directory)
+            with self.assertRaises(ObsPushError):
+                push_lut_to_obs(cube, source_name="Image", connect=lambda *args: fake)
+
+    def test_failed_filter_list_response_raises(self):
+        fake = FakeWs(
+            _hello(),
+            {
+                "GetInputList": {"inputs": [{"inputName": "Image"}]},
+                "GetSourceFilterList": {
+                    "__failed__": True,
+                    "code": 600,
+                    "comment": "Resource not found",
+                },
+            },
+        )
+        with self.assertRaises(ObsPushError):
+            probe_obs(connect=lambda *args: fake)
+
+    def test_existing_lut_is_reused_when_named_filter_is_gone(self):
+        fake = FakeWs(
+            _hello(),
+            _responses([{"filterName": "Existing LUT", "filterKind": "clut_filter"}]),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            cube = self._cube(directory)
+            result = push_lut_to_obs(
+                cube,
+                source_name="Image",
+                filter_name="Missing LUT",
+                connect=lambda *args: fake,
+            )
+        self.assertFalse(result["created"])
+        self.assertEqual(result["filter"], "Existing LUT")
+        created = [
+            message
+            for message in fake.sent
+            if message.get("d", {}).get("requestType") == "CreateSourceFilter"
+        ]
+        self.assertEqual(created, [])
 
     def test_probe_lists_all_sources_with_lut_flag(self):
         def filters_for(request):
