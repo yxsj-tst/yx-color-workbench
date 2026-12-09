@@ -215,6 +215,12 @@ def screenshot(session: _Session, path: Path) -> None:
 
 
 def main(port: int = DEFAULT_PORT) -> int:
+    import socket
+
+    with socket.socket() as probe_socket:
+        probe_socket.settimeout(0.5)
+        if probe_socket.connect_ex(("127.0.0.1", port)) == 0:
+            raise SystemExit(f"port {port} already in use; refusing to start")
     run_dir = HOST / "obs-source-list" / uuid.uuid4().hex[:8]
     run_dir.mkdir(parents=True, exist_ok=True)
     global_ini = HOST / "config" / "obs-studio" / "global.ini"
@@ -253,7 +259,6 @@ def main(port: int = DEFAULT_PORT) -> int:
         "source_image": str(image_path),
         "cube": str(cube_path),
         "collection": str(collection_path),
-        "user_obs_untouched": True,
     }
     obs = None
     ws = None
