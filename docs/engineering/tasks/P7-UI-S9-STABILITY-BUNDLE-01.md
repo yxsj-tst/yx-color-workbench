@@ -1,6 +1,6 @@
 # P7-UI-S9-STABILITY-BUNDLE-01 状态与门禁稳定化包
 
-状态：review（Draft PR #76；首次hosted product job失败已复现并修复，待新tip CI与独立复核）
+状态：merged（PR #76 → merge commit `5b120a6`；2026-12-09 合入 main；合并前的 review/QA/授权签收与合并门禁记录见本卡末尾「合并记录」）
 
 - 用户/问题与可观察目标：UI-S9 工作树存在产品测试未进入CI、UI运行时保留历史schema、能力判断分散及历史LUT语义风险；目标是在一个权威任务中恢复测试门禁并建立统一GradePlan入口。
 - 权威范围：本卡归并并取代 `P7-UI-S9-CANONICAL-STATE-01`、`P7-UI-S9-GRADE-PLAN-01`、`P7-UI-S9-STABILIZE-01` 三张实施子卡的验收状态；子卡保留为历史设计/作者证据，不再作为独立任务签收。
@@ -20,5 +20,12 @@
 - 独立review记录/版本/结论：`P7-UI-S9-STABILITY-BUNDLE-01-independent-review.md`、`docs/engineering/evidence/P7-UI-S9-STABILITY-BUNDLE-01-review.json`；原实现候选 `c40e6af` 与closeout `27ea3b68` 均完成独立复核；最终Standards/Spec均0 findings。
 - QA记录/版本/结论：`P7-UI-S9-STABILITY-BUNDLE-01-qa.md`、`docs/engineering/evidence/P7-UI-S9-STABILITY-BUNDLE-01-qa.json`；`c40e6af` 隔离OBS/GPU QA pass；`27ea3b68` closeout增量QA pass，新增缺陷0。
 - 远端CI记录：Draft PR #76 首次 push/pull_request 两次 product job 均失败；Ubuntu 缺少 `libEGL.so.1` 导致25个Qt相关导入错误，Windows命名管道用例在Linux导入 `PipeConnection` 失败，聚合门禁正确失败关闭。修复为 product job 显式安装最小 `libegl1`、非Windows平台明确skip命名管道用例并由Windows job单独执行；两条workflow合同测试先红后绿。修复tip `eae0068` 的 push 与 pull_request 两套 portable、product、Windows、OBS 30/33 native、ci-gate 共12项全部通过；本地产品618项通过（2项skip）、CI合同13项通过、Windows命名管道2项通过、portable与Windows门禁通过。
-- 合并/发布授权：pending；不授权推送、合并、发布或安装。
+- 合并/发布授权：负责人 2026-12-09 明确授权合并，PR #76 已按门禁合入 main（详见末尾「合并记录」）；不构成 OBS 运行、客户安装或发布授权。
 - 未验证项与交接：`eae0068` GitHub hosted CI已通过；采集设备、客户安装、真实相机链路、4K60和HDR显示仍not_run；隔离OBS/GPU已通过，不外推为客户链路验收。
+
+## 合并记录（2026-12-09）
+
+- 授权：负责人 2026-12-09 在会话中明确授权把 PR #76 转正、以负责人名义发布合并授权签收并合并到 main。
+- PR/合并：PR [#76](https://github.com/yxsj-tst/yx-color-workbench/pull/76) 于 2026-12-09T17:40:58Z 合并，merge commit `5b120a66b1bf664cb97db06591c7de9d3569b811`；main 由此包含 S9 分支全部 80 个提交。
+- 门禁：`python -B tools/ci/merge_preflight.py --pr 76 --review-comment 7559679740 --qa-comment 7559680484 --authorization-comment 7560284159` → `eligible_for_manual_merge`；CI run `48359202344`，required jobs 全部 success。
+- 历史不变：本卡 AC 与证据原文保留；`isolation_pass` 仍 false，P2/P4/P7 Gate、客户安装与发布均未因合并改变。

@@ -1,0 +1,15 @@
+{
+  "schema": "yx-cwb.assessment.v1",
+  "task_id": "P7-UI-S9-MERGED-DOCS",
+  "role": "review",
+  "implementation_context": "codex-author.p7-ui-s9-merged-docs",
+  "context": "dsh-review.p7-ui-s9-merged-docs.r1",
+  "independence": "independent",
+  "decision": "pass",
+  "open_findings": 0,
+  "acceptance": [
+    {"id": "AC-01", "result": "pass", "evidence": "At d4612d2, P7-UI-S9-STABILITY-BUNDLE-01.md status is merged; PR #76; merge commit 5b120a66b1bf664cb97db06591c7de9d3569b811; comments 7559679740/7559680484/7560284159; gate conclusion eligible_for_manual_merge; historical AC/evidence text unchanged."},
+    {"id": "AC-02", "result": "pass", "evidence": "README current-stage and P7 lines updated to UI-S1..S9 (PR #76 -> 5b120a6); isolation_pass false and F05 not_run retained; no published/customer-available/customer-installed wording added."},
+    {"id": "AC-03", "result": "pass", "evidence": "At d4612d2, git diff --name-status origin/main...HEAD has exactly README.md, docs/engineering/tasks/P7-UI-S9-MERGED-DOCS.md and docs/engineering/tasks/P7-UI-S9-STABILITY-BUNDLE-01.md, matching AC-03 after the F-01 fix; portable suite passed (36 tests OK); no OBS/GPU/device/install claims."}
+  ]
+}
