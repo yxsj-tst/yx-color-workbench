@@ -5,36 +5,170 @@ from __future__ import annotations
 import copy
 import math
 
-from .grade_state import upgrade_grade_state, validate_grade_state
+from .grade_state import (
+    SCHEMA,
+    SCHEMA_V1,
+    SCHEMA_V2,
+    SCHEMA_V3,
+    SCHEMA_V4,
+    SCHEMA_V5,
+    SCHEMA_V6,
+    SCHEMA_V7,
+    SCHEMA_V8,
+    SCHEMA_V9,
+    SCHEMA_V10,
+    SCHEMA_V11,
+    SCHEMA_V12,
+    SCHEMA_V13,
+    SCHEMA_V14,
+    SCHEMA_V15,
+    SCHEMA_V16,
+    upgrade_grade_state,
+    validate_grade_state,
+)
+
+
+STAGE_INPUT = "input"
+STAGE_PRIMARY = "primary"
+STAGE_GRAPH = "graph"
+STAGE_CURVES = "curves"
+STAGE_CDL = "cdl"
+STAGE_CREATIVE = "creative"
+STAGE_HUE_SECTORS = "hue_sectors"
+STAGE_HUE_CURVE = "hue_curve"
+STAGE_CHROMA_LUMA = "chroma_luma"
+STAGE_COLOR_WARPER = "color_warper"
+STAGE_HDR_ZONES = "hdr_zones"
+STAGE_SECONDARIES = "secondaries"
+STAGE_PERSONAL_LUT = "personal_lut"
+STAGE_STYLE_LUT = "style_lut"
+STAGE_OUTPUT = "output"
+
+LUT_UNAVAILABLE = "unavailable"
+LUT_PLACEHOLDER = "placeholder"
+LUT_CUBE = "cube"
+LUT_CUBE_DOMAIN = "cube_domain"
+
+_SCHEMA_ORDER = (
+    SCHEMA,
+    SCHEMA_V1,
+    SCHEMA_V2,
+    SCHEMA_V3,
+    SCHEMA_V4,
+    SCHEMA_V5,
+    SCHEMA_V6,
+    SCHEMA_V7,
+    SCHEMA_V8,
+    SCHEMA_V9,
+    SCHEMA_V10,
+    SCHEMA_V11,
+    SCHEMA_V12,
+    SCHEMA_V13,
+    SCHEMA_V14,
+    SCHEMA_V15,
+    SCHEMA_V16,
+)
+_SCHEMA_INDEX = {schema: index for index, schema in enumerate(_SCHEMA_ORDER)}
+_STAGE_ORDER = (
+    STAGE_INPUT,
+    STAGE_PRIMARY,
+    STAGE_GRAPH,
+    STAGE_CURVES,
+    STAGE_CDL,
+    STAGE_CREATIVE,
+    STAGE_HUE_SECTORS,
+    STAGE_HUE_CURVE,
+    STAGE_CHROMA_LUMA,
+    STAGE_COLOR_WARPER,
+    STAGE_HDR_ZONES,
+    STAGE_SECONDARIES,
+    STAGE_PERSONAL_LUT,
+    STAGE_STYLE_LUT,
+    STAGE_OUTPUT,
+)
+_STAGE_INTRODUCED = {
+    STAGE_INPUT: 0,
+    STAGE_PRIMARY: 0,
+    STAGE_GRAPH: 9,
+    STAGE_CURVES: 1,
+    STAGE_CDL: 0,
+    STAGE_CREATIVE: 5,
+    STAGE_HUE_SECTORS: 6,
+    STAGE_HUE_CURVE: 14,
+    STAGE_CHROMA_LUMA: 15,
+    STAGE_COLOR_WARPER: 16,
+    STAGE_HDR_ZONES: 12,
+    STAGE_SECONDARIES: 2,
+    STAGE_PERSONAL_LUT: 0,
+    STAGE_STYLE_LUT: 7,
+    STAGE_OUTPUT: 0,
+}
 
 
 class GradePlan:
-    """Canonical grade state plus capabilities shared by UI and exporters."""
+    """Immutable renderer-facing semantics compiled from one grade state."""
 
-    __slots__ = ("_state", "_render_state", "_is_neutral", "_has_spatial_effects")
+    __slots__ = (
+        "_state",
+        "_render_state",
+        "_source_schema",
+        "_stages",
+        "_personal_lut_mode",
+        "_style_lut_mode",
+        "_is_neutral",
+        "_has_spatial_effects",
+    )
 
     def __init__(
         self,
         state: dict,
         *,
         render_state: dict,
+        source_schema: str,
+        stages: tuple[str, ...],
+        personal_lut_mode: str,
+        style_lut_mode: str,
         is_neutral: bool,
         has_spatial_effects: bool,
     ):
         self._state = copy.deepcopy(state)
         self._render_state = copy.deepcopy(render_state)
+        self._source_schema = source_schema
+        self._stages = tuple(stages)
+        self._personal_lut_mode = personal_lut_mode
+        self._style_lut_mode = style_lut_mode
         self._is_neutral = bool(is_neutral)
         self._has_spatial_effects = bool(has_spatial_effects)
 
     @property
     def state(self) -> dict:
-        """Return an isolated copy so callers cannot mutate the compiled plan."""
+        """Return a lossless current state, or the source state when no such upgrade exists."""
         return copy.deepcopy(self._state)
 
     @property
     def render_state(self) -> dict:
         """Return the validated source-schema state that preserves pixel semantics."""
         return copy.deepcopy(self._render_state)
+
+    @property
+    def source_schema(self) -> str:
+        return self._source_schema
+
+    @property
+    def stages(self) -> tuple[str, ...]:
+        """Ordered stages a renderer must execute for this source schema."""
+        return self._stages
+
+    def has_stage(self, stage: str) -> bool:
+        return stage in self._stages
+
+    @property
+    def personal_lut_mode(self) -> str:
+        return self._personal_lut_mode
+
+    @property
+    def style_lut_mode(self) -> str:
+        return self._style_lut_mode
 
     @property
     def is_neutral(self) -> bool:
@@ -229,13 +363,74 @@ def _is_neutral(state: dict) -> bool:
 def compile_grade_plan(raw_state: dict) -> GradePlan:
     """Validate and upgrade a state, then derive its render capabilities."""
     render_state = validate_grade_state(raw_state)
-    state = upgrade_grade_state(render_state)
+    source_schema = render_state["schema"]
+    schema_index = _SCHEMA_INDEX[source_schema]
+    placeholder_active = bool(
+        schema_index == 0 and render_state["lut"]["enabled"]
+    )
+    if placeholder_active:
+        # v0's synthetic placeholder look has no lossless Cube-LUT equivalent.
+        # Keep it as the public plan state and use a disabled copy only for
+        # capability analysis; renderers consume render_state plus LUT mode.
+        analysis_source = copy.deepcopy(render_state)
+        analysis_source["lut"]["enabled"] = False
+        state_for_analysis = upgrade_grade_state(analysis_source)
+        state = render_state
+    else:
+        state = upgrade_grade_state(render_state)
+        state_for_analysis = state
+    stages = tuple(
+        stage
+        for stage in _STAGE_ORDER
+        if schema_index >= _STAGE_INTRODUCED[stage]
+        and (stage != STAGE_GRAPH or bool(render_state.get("graph", {}).get("enabled")))
+    )
+    personal_lut_mode = (
+        LUT_PLACEHOLDER
+        if schema_index == 0
+        else LUT_CUBE_DOMAIN
+        if schema_index >= 8
+        else LUT_CUBE
+    )
+    style_lut_mode = (
+        LUT_UNAVAILABLE
+        if schema_index < 7
+        else LUT_CUBE_DOMAIN
+        if schema_index >= 8
+        else LUT_CUBE
+    )
     return GradePlan(
         state,
         render_state=render_state,
-        is_neutral=_is_neutral(state),
-        has_spatial_effects=_has_spatial_effects(state),
+        source_schema=source_schema,
+        stages=stages,
+        personal_lut_mode=personal_lut_mode,
+        style_lut_mode=style_lut_mode,
+        is_neutral=False if placeholder_active else _is_neutral(state_for_analysis),
+        has_spatial_effects=_has_spatial_effects(state_for_analysis),
     )
 
 
-__all__ = ["GradePlan", "compile_grade_plan"]
+__all__ = [
+    "GradePlan",
+    "compile_grade_plan",
+    "STAGE_INPUT",
+    "STAGE_PRIMARY",
+    "STAGE_GRAPH",
+    "STAGE_CURVES",
+    "STAGE_CDL",
+    "STAGE_CREATIVE",
+    "STAGE_HUE_SECTORS",
+    "STAGE_HUE_CURVE",
+    "STAGE_CHROMA_LUMA",
+    "STAGE_COLOR_WARPER",
+    "STAGE_HDR_ZONES",
+    "STAGE_SECONDARIES",
+    "STAGE_PERSONAL_LUT",
+    "STAGE_STYLE_LUT",
+    "STAGE_OUTPUT",
+    "LUT_UNAVAILABLE",
+    "LUT_PLACEHOLDER",
+    "LUT_CUBE",
+    "LUT_CUBE_DOMAIN",
+]

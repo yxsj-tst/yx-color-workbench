@@ -15,27 +15,24 @@ from PySide6.QtGui import QImage
 
 from yx_cwb_s2.apply import apply_grade_state
 from yx_cwb_s2.curve import curve_tangents
-from yx_cwb_s2.grade_plan import compile_grade_plan
-from yx_cwb_s2.grade_state import (
-    SCHEMA_V1,
-    SCHEMA_V2,
-    SCHEMA_V3,
-    SCHEMA_V4,
-    SCHEMA_V5,
-    SCHEMA_V6,
-    SCHEMA_V7,
-    SCHEMA_V8,
-    SCHEMA_V9,
-    SCHEMA_V10,
-    SCHEMA_V11,
-    SCHEMA_V12,
-    SCHEMA_V13,
-    SCHEMA_V14,
-    SCHEMA_V15,
-    SCHEMA_V16,
-    HUE_SECTORS,
-    validate_grade_state,
+from yx_cwb_s2.grade_plan import (
+    LUT_CUBE,
+    LUT_CUBE_DOMAIN,
+    LUT_PLACEHOLDER,
+    GradePlan,
+    STAGE_CHROMA_LUMA,
+    STAGE_COLOR_WARPER,
+    STAGE_CREATIVE,
+    STAGE_CURVES,
+    STAGE_GRAPH,
+    STAGE_HDR_ZONES,
+    STAGE_HUE_CURVE,
+    STAGE_HUE_SECTORS,
+    STAGE_SECONDARIES,
+    STAGE_STYLE_LUT,
+    compile_grade_plan,
 )
+from yx_cwb_s2.grade_state import HUE_SECTORS
 from yx_cwb_s2.hlg import (
     BT2020_LUMA,
     RGB2020_TO_XYZ,
@@ -726,14 +723,20 @@ def _apply_graph_array(
     return out
 
 
-def apply_grade_array(rgb: np.ndarray, state: dict, lut=None, style_lut=None) -> np.ndarray:
-    """Apply a validated grade_state to an (h, w, 3) float array; returns a new array."""
+def apply_grade_array(
+    rgb: np.ndarray,
+    state: dict | GradePlan,
+    lut=None,
+    style_lut=None,
+) -> np.ndarray:
+    """Apply a grade state or compiled plan to an (h, w, 3) float array."""
     pixels = np.asarray(rgb, dtype=np.float64)
     if pixels.ndim != 3 or pixels.shape[2] != 3:
         raise ValueError("rgb must have shape (h, w, 3)")
     if not np.isfinite(pixels).all():
         raise ValueError("rgb must be finite")
-    grade = validate_grade_state(state)
+    plan = state if isinstance(state, GradePlan) else compile_grade_plan(state)
+    grade = plan.render_state
     out = pixels.copy()
 
     if grade["input"].get("range") == "limited":
@@ -759,13 +762,13 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None, style_lut=None) ->
             out = np.maximum(0.0, (out - black) / span)
             out = gain * _pow_safe(out, 1.0 / gamma)
 
-    if grade["schema"] in (SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16) and grade["graph"]["enabled"]:
+    if plan.has_stage(STAGE_GRAPH):
         out = _apply_primary_array(out, grade["primary"])
         out = _apply_graph_array(out, grade["graph"], grade, lut, style_lut)
     else:
         out = _apply_primary_array(out, grade["primary"])
 
-    if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
+    if plan.has_stage(STAGE_CURVES):
         grid = np.linspace(0.0, 1.0, _CURVE_TABLE_SIZE)
         master_table = _apply_curve_array(grid, grade["curve"]["master"])
         for channel, key in enumerate(("r", "g", "b")):
@@ -776,45 +779,47 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None, style_lut=None) ->
     out = _apply_cdl_array(out, grade["cdl"])
     out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
 
-    if grade["schema"] in (SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
+    if plan.has_stage(STAGE_CREATIVE):
         levels_neutral = all(
             level["in"] == 0.0 and level["gamma"] == 1.0 and level["out"] == 1.0
             for level in grade["levels"].values()
         )
         if not levels_neutral or grade["split_tone"]["enabled"] or grade["monochrome"]["enabled"]:
             out = _apply_creative_array(out, grade)
-    if grade["schema"] in (SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
+    if plan.has_stage(STAGE_HUE_SECTORS):
         out = _apply_hue_sectors_array(out, grade["hue_sectors"])
-    if grade["schema"] in (SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
+    if plan.has_stage(STAGE_HUE_CURVE):
         out = _apply_hue_curve_array(out, grade["hue_curve"])
-    if grade["schema"] in (SCHEMA_V15, SCHEMA_V16):
+    if plan.has_stage(STAGE_CHROMA_LUMA):
         out = _apply_chroma_luma_array(out, grade["chroma_luma"])
-    if grade["schema"] == SCHEMA_V16:
+    if plan.has_stage(STAGE_COLOR_WARPER):
         out = _apply_color_warper_array(out, grade["color_warper"])
-    if grade["schema"] in (SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
+    if plan.has_stage(STAGE_HDR_ZONES):
         out = _apply_hdr_zones_array(out, grade["hdr_zones"])
 
-    if grade["schema"] in (SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
+    if plan.has_stage(STAGE_SECONDARIES):
         out = _apply_secondaries_array(out, grade["secondaries"])
 
     lut_state = grade["lut"]
     if lut_state["enabled"] and lut_state["intensity"] > 0.0:
         t = float(lut_state["intensity"])
-        if grade["schema"] in (SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
+        if plan.personal_lut_mode in (LUT_CUBE, LUT_CUBE_DOMAIN):
             if lut is None:
                 raise ValueError("enabled v1 LUT requires lut data")
             looked = _sample_lut_array(
                 lut,
                 int(lut_state["size"]),
                 out,
-                lut_state.get("domain_min") if grade["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16) else None,
-                lut_state.get("domain_max") if grade["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16) else None,
+                lut_state.get("domain_min") if plan.personal_lut_mode == LUT_CUBE_DOMAIN else None,
+                lut_state.get("domain_max") if plan.personal_lut_mode == LUT_CUBE_DOMAIN else None,
             )
-        else:
+        elif plan.personal_lut_mode == LUT_PLACEHOLDER:
             looked = 0.5 + 0.92 * (out - 0.5)
+        else:  # pragma: no cover - compiler and validator keep this unreachable
+            raise ValueError("unsupported personal LUT semantics")
         out = (1.0 - t) * out + t * looked
         out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
-    if grade["schema"] in (SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16):
+    if plan.has_stage(STAGE_STYLE_LUT):
         style = grade["style_lut"]
         if style["enabled"] and style["intensity"] > 0.0:
             if style_lut is None:
@@ -824,8 +829,8 @@ def apply_grade_array(rgb: np.ndarray, state: dict, lut=None, style_lut=None) ->
                 style_lut,
                 int(style["size"]),
                 out,
-                style.get("domain_min") if grade["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16) else None,
-                style.get("domain_max") if grade["schema"] in (SCHEMA_V8, SCHEMA_V9, SCHEMA_V10, SCHEMA_V11, SCHEMA_V12, SCHEMA_V13, SCHEMA_V14, SCHEMA_V15, SCHEMA_V16) else None,
+                style.get("domain_min") if plan.style_lut_mode == LUT_CUBE_DOMAIN else None,
+                style.get("domain_max") if plan.style_lut_mode == LUT_CUBE_DOMAIN else None,
             )
             out = (1.0 - t) * out + t * looked
             out = np.clip(out, -_WORK_LIMIT, _WORK_LIMIT)
