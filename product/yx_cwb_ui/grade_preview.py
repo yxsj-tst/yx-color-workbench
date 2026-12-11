@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from yx_cwb_s2.grade_plan import GradePlan, compile_grade_plan
 
 from .grade_lut import DEFAULT_GRID, bake_grade_lut, read_cube, write_cube
 from .obs_push import ObsPushError, detect_obs_port, probe_obs, push_lut_to_obs
@@ -176,6 +177,7 @@ class GradeImagePreview(QWidget):
         )
         self._source: QImage | None = None
         self._state: dict | None = None
+        self._plan: GradePlan | None = None
         self._mode = "raw"
         self._shown: QImage | None = None
         self._shown_array = None
@@ -394,6 +396,10 @@ class GradeImagePreview(QWidget):
     def grade_state(self) -> dict | None:
         return self._state
 
+    @property
+    def grade_plan(self) -> GradePlan | None:
+        return self._plan
+
     def shown_image(self) -> QImage | None:
         return self._shown
 
@@ -432,7 +438,13 @@ class GradeImagePreview(QWidget):
     def set_grade_state(self, state: dict | None) -> None:
         if state is not None and self._state is not None and state == self._state:
             return
-        self._state = state
+        if state is None:
+            self._state = None
+            self._plan = None
+        else:
+            plan = compile_grade_plan(state)
+            self._state = plan.render_state
+            self._plan = plan
         self._schedule()
         self._maybe_auto_push()
 
@@ -457,12 +469,12 @@ class GradeImagePreview(QWidget):
         filter: str = "",
         size: int = 65,
     ) -> dict:
-        if self._state is None:
+        if self._plan is None:
             raise ValueError("还没有调色参数")
         cube = Path(tempfile.gettempdir()) / "yx-cwb-obs-push.cube"
         write_cube(
             bake_grade_lut(
-                self._state, size, lut=self._lut_data, style_lut=self._style_lut_data
+                self._plan, size, lut=self._lut_data, style_lut=self._style_lut_data
             ),
             cube,
             title="YX Color Workbench OBS push",
@@ -608,7 +620,7 @@ class GradeImagePreview(QWidget):
         worker.start()
 
     def _on_obs_push_clicked(self) -> None:
-        if self._state is None:
+        if self._plan is None:
             self._set_status("还没有调色参数")
             return
         target = self.obs_target.currentData()
@@ -755,10 +767,10 @@ class GradeImagePreview(QWidget):
         started = time.perf_counter()
         preview = preview_scale(self._source, self.MAX_PREVIEW_EDGE)
         split = bool(self.split_compare.isChecked()) and self._mode == "graded"
-        if self._mode == "graded" and self._state is not None:
+        if self._mode == "graded" and self._plan is not None:
             try:
                 graded = render_qimage(
-                    preview, self._state, "graded", self._lut_data, self._style_lut_data
+                    preview, self._plan, "graded", self._lut_data, self._style_lut_data
                 )
             except ValueError as error:
                 self._set_status(f"调色失败：{error}")
@@ -879,7 +891,7 @@ class GradeImagePreview(QWidget):
         self._update_pixmap()
 
     def batch_render(self, files, output_dir, on_progress=None) -> list[Path]:
-        if self._state is None:
+        if self._plan is None:
             raise ValueError("还没有调色参数")
         if len(files) > 10000:
             raise ValueError("单批最多 10000 张，整批未开始")
@@ -901,7 +913,7 @@ class GradeImagePreview(QWidget):
             if image.isNull():
                 raise ValueError(f"无法加载图片：{source}")
             graded = render_qimage(
-                image, self._state, "graded", self._lut_data, self._style_lut_data
+                image, self._plan, "graded", self._lut_data, self._style_lut_data
             )
             stem = Path(source).stem
             used_names[stem] = used_names.get(stem, 0) + 1
@@ -936,12 +948,12 @@ class GradeImagePreview(QWidget):
     def export_comparison(self, path: str | Path, gap: int = 8) -> Path:
         if self._source is None:
             raise ValueError("还没有加载图片")
-        if self._state is None:
+        if self._plan is None:
             raise ValueError("还没有调色参数")
         raw = qimage_to_array(self._source)
         graded = qimage_to_array(
             render_qimage(
-                self._source, self._state, "graded", self._lut_data, self._style_lut_data
+                self._source, self._plan, "graded", self._lut_data, self._style_lut_data
             )
         )
         if raw.shape[:2] != graded.shape[:2]:
@@ -959,10 +971,10 @@ class GradeImagePreview(QWidget):
     def export_graded(self, path: str | Path) -> Path:
         if self._source is None:
             raise ValueError("还没有加载图片")
-        if self._state is None:
+        if self._plan is None:
             raise ValueError("还没有调色参数")
         graded = render_qimage(
-            self._source, self._state, "graded", self._lut_data, self._style_lut_data
+            self._source, self._plan, "graded", self._lut_data, self._style_lut_data
         )
         target = Path(path)
         if not graded.save(str(target), "PNG"):
@@ -970,10 +982,10 @@ class GradeImagePreview(QWidget):
         return target
 
     def export_grade_cube(self, path: str | Path, size: int = DEFAULT_GRID) -> Path:
-        if self._state is None:
+        if self._plan is None:
             raise ValueError("还没有调色参数")
         lut = bake_grade_lut(
-            self._state, size, lut=self._lut_data, style_lut=self._style_lut_data
+            self._plan, size, lut=self._lut_data, style_lut=self._style_lut_data
         )
         return write_cube(lut, path, title="YX Color Workbench grade")
 
@@ -1012,7 +1024,7 @@ class GradeImagePreview(QWidget):
                 self._set_status(str(error))
 
     def _on_batch_clicked(self) -> None:
-        if self._state is None:
+        if self._plan is None:
             self._set_status("还没有调色参数")
             return
         files, _ = QFileDialog.getOpenFileNames(

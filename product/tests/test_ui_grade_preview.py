@@ -82,6 +82,47 @@ class GradePreviewWidgetTests(unittest.TestCase):
             raw = qimage_to_array(_gradient_image())
             self.assertLessEqual(float(np.abs(graded - raw).max()), 1.0 / 255.0 + 1e-9)
 
+    def test_state_compiles_once_and_render_reuses_plan(self):
+        from unittest.mock import patch
+
+        from yx_cwb_ui import grade_preview as grade_preview_module
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "source.png"
+            _gradient_image().save(str(path))
+            widget = GradeImagePreview()
+            widget.load_image(path)
+            state = _neutral()
+            state["primary"]["exposure_ev"] = 0.5
+            original = grade_preview_module.compile_grade_plan
+            with patch.object(
+                grade_preview_module,
+                "compile_grade_plan",
+                wraps=original,
+            ) as compiler:
+                widget.set_grade_state(state)
+                widget.set_grade_state(state)
+                widget.set_mode("graded")
+                widget.render_now()
+                widget.render_now()
+
+            self.assertEqual(compiler.call_count, 1)
+            self.assertIsNotNone(widget.grade_plan)
+
+    def test_invalid_state_does_not_replace_cached_plan(self):
+        widget = GradeImagePreview()
+        widget.set_grade_state(_neutral())
+        original_plan = widget.grade_plan
+        original_state = widget.grade_state
+        invalid = _neutral()
+        del invalid["primary"]
+
+        with self.assertRaises(ValueError):
+            widget.set_grade_state(invalid)
+
+        self.assertIs(widget.grade_plan, original_plan)
+        self.assertEqual(widget.grade_state, original_state)
+
     def test_export_graded_writes_full_resolution_png(self):
         with tempfile.TemporaryDirectory() as directory:
             source_path = Path(directory) / "source.png"

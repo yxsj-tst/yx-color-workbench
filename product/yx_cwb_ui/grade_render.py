@@ -877,7 +877,11 @@ def array_to_qimage(rgb: np.ndarray) -> QImage:
 
 
 def render_qimage(
-    image: QImage, state: dict, mode: str = "graded", lut=None, style_lut=None
+    image: QImage,
+    state: dict | GradePlan,
+    mode: str = "graded",
+    lut=None,
+    style_lut=None,
 ) -> QImage:
     """Return raw or graded pixels for one image."""
     if mode == "raw":

@@ -6,13 +6,16 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "product"))
 
+from yx_cwb_s2.grade_plan import compile_grade_plan  # noqa: E402
 from yx_cwb_s2.grade_state import neutral_grade_state  # noqa: E402
+from yx_cwb_ui import grade_lut as grade_lut_module  # noqa: E402
 from yx_cwb_ui.grade_render import apply_grade_array  # noqa: E402
 from yx_cwb_ui.grade_lut import (  # noqa: E402
     GRID_SIZES,
@@ -62,6 +65,16 @@ class GradeLutTests(unittest.TestCase):
         sampled = sample_grade_lut(bake_grade_lut(state, 17), pixels)
 
         np.testing.assert_allclose(sampled, direct, atol=1e-6)
+
+    def test_bake_reuses_compiled_plan(self):
+        plan = compile_grade_plan(_mild_state())
+        with mock.patch.object(
+            grade_lut_module,
+            "compile_grade_plan",
+            side_effect=AssertionError("compiled plan must not be compiled again"),
+        ):
+            lut = bake_grade_lut(plan, 17)
+        self.assertEqual(lut.shape, (17, 17, 17, 3))
 
     def test_error_decreases_with_grid(self):
         state = _mild_state()
